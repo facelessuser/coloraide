@@ -117,7 +117,7 @@ default, uses a value of `#!py 5` regardless of the rounding mode. How the numbe
 the rounding mode.
 
 `precision` adjusts the significant figures, decimals, or digits, depending on the rounding method, to which the numbers
-are rounded. When dealing with ignificant figures, it refers to non-leading zero digits. So `#!py 100.003` has 6
+are rounded. When dealing with significant figures, it refers to non-leading zero digits. So `#!py 100.003` has 6
 significant figures and `#!py 0.000345` has 3 significant figures.
 
 /// tab | `digits`
