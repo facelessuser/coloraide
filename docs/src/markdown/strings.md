@@ -45,7 +45,7 @@ When in the default state, `alpha` will only be shown if the alpha channel has a
 > programming languages, all calculations use "half even" logic, or bankers rounding, to minimize floating point error.
 > "Half up" is only used when serializing or explicitly requesting rounded coordinates through the API.
 
-There are various ways to approach rounding of data. ColorAide implements a few approaches in an attempt accommodate
+There are various ways to approach rounding of data. ColorAide implements a few approaches in an attempt to accommodate
 most needs. The following modes can be selected via the `rounding` parameter:
 
 1. `sigfig` is a rounding approach that ensures a specific number of significant figures, the default being 5.
@@ -84,7 +84,7 @@ most needs. The following modes can be selected via the `rounding` parameter:
     This can be good for being precise about how many decimals of precision a current color space may be accurate to,
     but it doesn't scale very well as a default for various color spaces which may have reference ranges that
     differ by orders of magnitude. For this reason, it is recommended to use this if you are working in a specific color
-    space and which to control the rounding to an exact precision.
+    space and wish to control the rounding to an exact precision.
 
     If negative values are used, the color will be rounded to the integer decimal place, `#!py -1` representing the ones
     place, `#!py -2` the tens place, etc.
@@ -116,8 +116,9 @@ most needs. The following modes can be selected via the `rounding` parameter:
 default, uses a value of `#!py 5` regardless of the rounding mode. How the number is handled is purely dependent on
 the rounding mode.
 
-`precision` adjusts the significant figures to which the numbers are rounded. Significant figures are non-leading zero
-digits. So `#!py 100.003` has 6 significant figures and `#!py 0.000345` has 3 significant figures.
+`precision` adjusts the significant figures, decimals, or digits, depending on the rounding method, to which the numbers
+are rounded. When dealing with ignificant figures, it refers to non-leading zero digits. So `#!py 100.003` has 6
+significant figures and `#!py 0.000345` has 3 significant figures.
 
 /// tab | `digits`
 ```py play
