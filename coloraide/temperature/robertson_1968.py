@@ -164,7 +164,6 @@ class Robertson1968(CCT):
         """Calculate a color's CCT."""
 
         dip = kelvin = duv = 0.0
-        sign = -1
         u, v = color.split_chromaticity(self.CHROMATICITY)[:-1]
         end = len(self.table) - 1
 
@@ -193,7 +192,9 @@ class Robertson1968(CCT):
                 mired = (pmired - factor * (pmired - current.mired))
                 kelvin = 1.0E6 / mired if mired else math.inf
 
-                # Calculate Duv
+                # Calculate Duv. The isotherm slopes turn positive at low temperatures (around 1600K),
+                # so the sign must follow the slopes, just like in `from_cct()`.
+                sign = 1.0 if not (slope * previous.slope) < 0 and slope >= 0 else -1.0
                 du, dv = self.calc_du_dv(previous, current, 1 - factor)
                 duv = sign * (
                     du * (u - alg.lerp(previous.u, current.u, factor)) +

@@ -5,6 +5,8 @@ icon: lucide/scroll-text
 
 ## 8.17.2
 
+-   **FIX**: Robertson 1968 CCT now returns the correct Duv sign for colors below 1600K, part of the range extended
+    down to 1000K. Previously, the sign was flipped there, so colors above the Planckian locus got a negative Duv.
 -   **FIX**: `Color.match()` now returns `None` instead of raising a `ValueError` for a CSS `color()` function that
     uses an angle unit on a non-hue channel or alpha, or a percentage on a hue channel, such as `color(srgb 1deg 0 0)`.
 

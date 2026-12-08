@@ -38,6 +38,28 @@ class TestRobertson1968(util.ColorAssertsPyTest):
             assert math.isclose(cct2, cct, rel_tol=0.00001, abs_tol=0.00001)
             assert math.isclose(duv2, duv, rel_tol=0.00001, abs_tol=0.00001)
 
+    @pytest.mark.parametrize('cct', list(range(1000, 1667, 50)))
+    @pytest.mark.parametrize('duv', [-0.03, -0.01, 0.0, 0.01, 0.03])
+    def test_cct_extended_range(self, cct, duv):
+        """
+        Test CCT methods in the extended range.
+
+        Isotherm slopes are positive at 1600K and below, and change sign between 1667K and 1600K.
+        """
+
+        cct2, duv2 = Color.blackbody(
+            'xyz-d65', cct, duv, scale=False, method='robertson-1968'
+        ).cct(method='robertson-1968')
+        assert math.isclose(cct2, cct, rel_tol=0.00001, abs_tol=0.00001)
+        assert math.isclose(duv2, duv, rel_tol=0.00001, abs_tol=0.00001)
+
+    @pytest.mark.parametrize('cct', [1000, 1200, 1500])
+    def test_duv_sign_extended_range(self, cct):
+        """Test that the Duv sign below 1667K agrees with Ohno 2013."""
+
+        color = Color.blackbody('xyz-d65', cct, 0.02, scale=False, method='ohno-2013')
+        assert math.isclose(color.cct(method='robertson-1968')[1], 0.02, rel_tol=0.001, abs_tol=0.0001)
+
 
 class TestOhno2013Color(util.ColorAssertsPyTest):
     """Test Ohno 2013."""
