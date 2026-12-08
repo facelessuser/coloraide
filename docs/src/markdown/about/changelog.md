@@ -3,6 +3,11 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
+## 8.17.2
+
+-   **FIX**: Robertson 1968 CCT now returns the correct Duv sign for colors below 1600K, part of the range extended
+    down to 1000K. Previously, the sign was flipped there, so colors above the Planckian locus got a negative Duv.
+
 ## 8.17.1
 
 -   **FIX**: Interpolation: A domain whose first and last values are equal no longer raises a `ZeroDivisionError`.
