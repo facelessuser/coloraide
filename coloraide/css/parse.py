@@ -187,24 +187,30 @@ def parse_color(tokens: dict[str, Any], space: Space) -> tuple[Vector, float] | 
     if values != num_channels:
         return None
 
-    # Angle units are only valid on hue channels, and hue channels do not accept percentages.
-    for i, value in enumerate(tokens['func']['values']):
-        is_angle = i < num_channels and bool(space.CHANNELS[i].flags & FLG_ANGLE)
-        if value['type'] == ('percent' if is_angle else 'degree'):
+    alpha = 1.0
+    if tokens['func']['slash']:
+        value = tokens['func']['values'][-1]
+        if value['type'] == 'degree':
             return None
-
-    alpha = norm_alpha_channel(tokens['func']['values'][-1]['value'].lower()) if tokens['func']['slash'] else 1.0
+        alpha = norm_alpha_channel(value['value'].lower())
 
     channels = []
     properties = space.CHANNELS
     for i in range(num_channels):
-        c = tokens['func']['values'][i]['value']
+        value = tokens['func']['values'][i]
+        c = value['value'].lower()
         channel = properties[i]
         if channel.flags & FLG_ANGLE:
-            v = norm_angle_channel(c.lower())
+            # Hue channels do not accept percentages
+            if value['type'] == 'percent':
+                return None
+            v = norm_angle_channel(c)
             channels.append(v * (channel.high / 360) if channel.angle != ANGLE_DEG else v)
         else:
-            channels.append(norm_color_channel(c.lower(), channel.span, channel.offset))
+            # Angle units are only valid on hue channels
+            if value['type'] == 'degree':
+                return None
+            channels.append(norm_color_channel(c, channel.span, channel.offset))
     return (channels, alpha)
 
 
