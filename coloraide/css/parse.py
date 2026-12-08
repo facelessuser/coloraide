@@ -187,6 +187,12 @@ def parse_color(tokens: dict[str, Any], space: Space) -> tuple[Vector, float] | 
     if values != num_channels:
         return None
 
+    # Angle units are only valid on hue channels, and hue channels do not accept percentages.
+    for i, value in enumerate(tokens['func']['values']):
+        is_angle = i < num_channels and bool(space.CHANNELS[i].flags & FLG_ANGLE)
+        if value['type'] == ('percent' if is_angle else 'degree'):
+            return None
+
     alpha = norm_alpha_channel(tokens['func']['values'][-1]['value'].lower()) if tokens['func']['slash'] else 1.0
 
     channels = []

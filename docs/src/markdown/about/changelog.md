@@ -3,6 +3,11 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
+## 8.17.2
+
+-   **FIX**: `Color.match()` now returns `None` instead of raising a `ValueError` for a CSS `color()` function that
+    uses an angle unit on a non-hue channel or alpha, or a percentage on a hue channel, such as `color(srgb 1deg 0 0)`.
+
 ## 8.17.1
 
 -   **FIX**: Interpolation: A domain whose first and last values are equal no longer raises a `ZeroDivisionError`.

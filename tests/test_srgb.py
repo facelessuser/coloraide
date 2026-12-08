@@ -86,6 +86,16 @@ class TestsRGB(util.ColorAssertsPyTest):
         else:
             self.assertColorEqual(Color(color1).convert('srgb'), Color(color2), color=True)
 
+    @pytest.mark.parametrize('color', [
+        'color(srgb 1deg 0 0)',
+        'color(srgb 1 0 0 / 50deg)',
+        'color(--hsl 50% 50% 50%)'
+    ])
+    def test_match_bad_units(self, color):
+        """Test that matching a color with misplaced units fails instead of raising an exception."""
+
+        assert Color.match(color) is None
+
 
 class TestsRGBSerialize(util.ColorAssertsPyTest):
     """Test sRGB serialization."""
