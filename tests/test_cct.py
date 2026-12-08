@@ -41,7 +41,11 @@ class TestRobertson1968(util.ColorAssertsPyTest):
     @pytest.mark.parametrize('cct', list(range(1000, 1667, 50)))
     @pytest.mark.parametrize('duv', [-0.03, -0.01, 0.0, 0.01, 0.03])
     def test_cct_extended_range(self, cct, duv):
-        """Test CCT methods below 1667K, where the isotherm slopes are positive."""
+        """
+        Test CCT methods in the extended range.
+
+        Isotherm slopes are positive at 1600K and below, and change sign between 1667K and 1600K.
+        """
 
         cct2, duv2 = Color.blackbody(
             'xyz-d65', cct, duv, scale=False, method='robertson-1968'
