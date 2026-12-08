@@ -8,6 +8,7 @@ Uses Robertson 1968 method.
 """
 from __future__ import annotations
 import math
+from bisect import bisect_left
 from . import planck
 from .. import algebra as alg
 from .. import util
@@ -163,48 +164,45 @@ class Robertson1968(CCT):
     def to_cct(self, color: Color, **kwargs: Any) -> Vector:
         """Calculate a color's CCT."""
 
-        dip = kelvin = duv = 0.0
         u, v = color.split_chromaticity(self.CHROMATICITY)[:-1]
         end = len(self.table) - 1
 
-        # Search for line pair coordinate is between.
-        for index, current in enumerate(self.table):
-            # Get the distance
-            # If a table was generated with values down to 1000K,
-            # we would get a positive slope, so to keep logic the
-            # same, adjust distance calculation such that negative
-            # is still what we are looking for.
-            slope = current.slope
-            if slope < 0:
-                di = (v - current.v) - slope * (u - current.u)
-            else:
-                di = (current.v - v) - slope * (current.u - u)
+        def distance(entry: CCTEntry) -> float:
+            """
+            Get the signed distance from an isotherm, zero or negative if on its higher temperature side.
 
-            if index > 0 and (di <= 0.0 or index == end):
-                # Calculate the required interpolation factor between the two lines
-                previous = self.table[index - 1]
-                di /= current.slope_length
-                dip /= previous.slope_length
-                factor = dip / (dip - di)
+            Slopes turn positive at low temperatures, so the distance is negated there to keep the meaning
+            of the sign the same across the whole table.
+            """
 
-                # Calculate the temperature. If the mired value is zero, assume infinity.
-                pmired = previous.mired
-                mired = (pmired - factor * (pmired - current.mired))
-                kelvin = 1.0E6 / mired if mired else math.inf
+            d = (v - entry.v) - entry.slope * (u - entry.u)
+            return (d if entry.slope < 0 else -d) / entry.slope_length
 
-                # Calculate Duv. The isotherm slopes turn positive at low temperatures (around 1600K),
-                # so the sign must follow the slopes, just like in `from_cct()`.
-                sign = 1.0 if not (slope * previous.slope) < 0 and slope >= 0 else -1.0
-                du, dv = self.calc_du_dv(previous, current, 1 - factor)
-                duv = sign * (
-                    du * (u - alg.lerp(previous.u, current.u, factor)) +
-                    dv * (v - alg.lerp(previous.v, current.v, factor))
-                )
+        # Binary search for the first isotherm whose higher temperature side we are on.
+        # If there is none, use the last pair of isotherms.
+        index = bisect_left(self.table, True, 1, end, key=lambda entry: distance(entry) <= 0.0)
+        previous = self.table[index - 1]
+        current = self.table[index]
+        dip = distance(previous)
+        di = distance(current)
+        slope = current.slope
 
-                break
+        # Calculate the required interpolation factor between the two lines
+        factor = dip / (dip - di)
 
-            # Save distance as previous
-            dip = di
+        # Calculate the temperature. If the mired value is zero, assume infinity.
+        pmired = previous.mired
+        mired = (pmired - factor * (pmired - current.mired))
+        kelvin = 1.0E6 / mired if mired else math.inf
+
+        # Calculate Duv. The isotherm slopes turn positive at low temperatures (around 1600K),
+        # so the sign must follow the slopes, just like in `from_cct()`.
+        sign = 1.0 if not (slope * previous.slope) < 0 and slope >= 0 else -1.0
+        du, dv = self.calc_du_dv(previous, current, 1 - factor)
+        duv = sign * (
+            du * (u - alg.lerp(previous.u, current.u, factor)) +
+            dv * (v - alg.lerp(previous.v, current.v, factor))
+        )
 
         return [kelvin, duv]
 
