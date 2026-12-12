@@ -5,6 +5,8 @@ icon: lucide/scroll-text
 
 ## 8.17.2
 
+-   **FIX**: `Color.get()` now falls back to `self.PRECISION` for omitted entries in a `precision` sequence instead of
+    raising a `TypeError`, matching `coords()`, `to_dict()`, and `to_string()`.
 -   **FIX**: Improve Robertson 1968 CCT performance.
 -   **FIX**: Robertson 1968 CCT now returns the correct Duv sign for colors below 1600K, part of the range extended
     down to 1000K. Previously, the sign was flipped there, so colors above the Planckian locus got a negative Duv.
