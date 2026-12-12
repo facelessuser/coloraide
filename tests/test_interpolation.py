@@ -1,6 +1,7 @@
 """Test Interpolation."""
 import unittest
 import math
+from itertools import pairwise
 from coloraide.everything import ColorAll as Color
 from coloraide import NaN, stop, hint, ease_in
 from . import util
@@ -1186,6 +1187,14 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
         self.assertTrue(len(colors) > 5)
         colors = Color.steps(['red', 'blue'], space="srgb", max_delta_e=10, max_steps=5)
         self.assertTrue(len(colors) == 5)
+
+    def test_steps_max_delta_e_without_limit(self):
+        """Allow delta E refinement without a step limit."""
+
+        colors = Color.steps(['red', 'blue'], space="srgb", max_delta_e=10, max_steps=None)
+        self.assertGreater(len(colors), 2)
+        for left, right in pairwise(colors):
+            self.assertLessEqual(left.delta_e(right), 10)
 
     def test_too_few_colors_linear(self):
         """Test too few colors during linear interpolation."""
