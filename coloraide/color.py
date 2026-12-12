@@ -1530,7 +1530,7 @@ class Color(metaclass=ColorMeta):
 
             return alg.round_to(
                 v,
-                util.get_index(precision, 0) if is_plist else precision,  # type: ignore[arg-type]
+                util.get_index(precision, 0, self.PRECISION) if is_plist else precision,  # type: ignore[arg-type]
                 rounding
             )
 
@@ -1559,7 +1559,7 @@ class Color(metaclass=ColorMeta):
                 values.append(
                     alg.round_to(
                         v,
-                        util.get_index(precision, e) if is_plist else precision,  # type: ignore[arg-type]
+                        util.get_index(precision, e, self.PRECISION) if is_plist else precision,  # type: ignore[arg-type]
                         rounding
                     )
                 )

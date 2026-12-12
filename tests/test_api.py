@@ -56,6 +56,21 @@ class TestMisc(util.ColorAsserts, unittest.TestCase):
         coords = c1.get(['0', '1', '2', '3'], precision=[2, 2, 2, 3], rounding='decimal')
         self.assertEqual(coords, [29.69, 56.11, -36.29, 0.751])
 
+    def test_get_precision_short_sequence(self):
+        """Test that `get()` falls back to default precision for omitted indices in a precision sequence."""
+
+        c1 = Color('purple').set('alpha', 0.751234).convert('lab')
+        self.assertEqual(c1.get('0', precision=[]), c1.get('0', precision=c1.PRECISION))
+        self.assertEqual(c1.get(['0', '1', '2', '3'], precision=[0, 0, 0]), [30.0, 56.0, -36.0, 0.75123])
+        self.assertEqual(c1.get(['0', '1', '2'], precision=[2]), c1.coords(precision=[2]))
+
+        class CustomColor(Color):
+            PRECISION = 3
+
+        c2 = CustomColor('purple').set('alpha', 0.751234).convert('lab')
+        self.assertEqual(c2.get('0', precision=[]), 29.7)
+        self.assertEqual(c2.get(['0', '3'], precision=[0]), [30.0, 0.751])
+
     def test_to_string_alpha_precision(self):
         """Test control of alpha precision."""
 

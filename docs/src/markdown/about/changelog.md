@@ -7,6 +7,8 @@ icon: lucide/scroll-text
 
 -   **FIX**: `Color.steps()` and `Color.discrete()` no longer raise a `TypeError` when `max_steps=None` and extra
     steps are needed to meet the `max_delta_e` limit.
+-   **FIX**: `Color.get()` now falls back to `self.PRECISION` for omitted entries in a `precision` sequence instead of
+    raising a `TypeError`, matching `coords()`, `to_dict()`, and `to_string()`.
 -   **FIX**: Improve Robertson 1968 CCT performance.
 -   **FIX**: Robertson 1968 CCT now returns the correct Duv sign for colors below 1600K, part of the range extended
     down to 1000K. Previously, the sign was flipped there, so colors above the Planckian locus got a negative Duv.
