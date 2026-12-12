@@ -400,7 +400,7 @@ class Interpolator(Generic[AnyColor], metaclass=ABCMeta):
     def discretize(
         self,
         steps: int = 2,
-        max_steps: int = 1000,
+        max_steps: int | None = 1000,
         max_delta_e: float = 0,
         delta_e: str | None = None,
         delta_e_args: dict[str, Any] | None = None,
@@ -509,7 +509,7 @@ class Interpolator(Generic[AnyColor], metaclass=ABCMeta):
     def steps(
         self,
         steps: int = 2,
-        max_steps: int = 1000,
+        max_steps: int | None = 1000,
         max_delta_e: float = 0,
         delta_e: str | None = None,
         delta_e_args: dict[str, Any] | None = None,
@@ -557,7 +557,7 @@ class Interpolator(Generic[AnyColor], metaclass=ABCMeta):
             # If we currently have delta over our limit inject more stops.
             # If inserting between every color would push us over the max_steps, halt.
             total = len(ret)
-            while m_delta > max_delta_e and (total * 2 - 1 <= max_steps):
+            while m_delta > max_delta_e and (max_steps is None or total * 2 - 1 <= max_steps):
                 # Inject stops while measuring again to see if it was sufficient
                 m_delta = 0.0
                 i = 1
