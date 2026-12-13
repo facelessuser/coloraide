@@ -3,6 +3,11 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
+## 8.17.3
+
+-   **FIX**: Channel aliases in interpolation `progress` mappings are now applied instead of being bypassed by raw
+    `progress` entries in the per-segment easing list.
+
 ## 8.17.2
 
 -   **FIX**: `Color.steps()` and `Color.discrete()` no longer raise a `TypeError` when `max_steps=None` and extra

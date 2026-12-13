@@ -1053,8 +1053,8 @@ def interpolator(
     elif powerless and is_cyl and current.is_achromatic():
         current[hue_index] = math.nan
 
-    easing: Any = None
-    easings: Any = []
+    easing: Callable[..., float] | None = None
+    easings: list[Callable[..., float] | None] = []
     coords = [current[:]]
 
     i = 0
@@ -1083,7 +1083,7 @@ def interpolator(
 
         # Create an entry interpolating the current color and the next color
         coords.append(color[:])
-        easings.append(easing if easing is not None else progress)
+        easings.append(easing)
 
         # The "next" color is now the "current" color
         easing = None

@@ -631,6 +631,14 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
     def test_interpolate_channel_aliases(self):
         """Test interpolating a specific channel using a color's channel alias."""
 
+        expected = Color.interpolate(
+            ['orange', Color('purple')],
+            progress={
+                'r': lambda t: t ** 3
+            },
+            space='srgb'
+        )(0.5)
+        self.assertColorEqual(expected, Color('rgb(239.125 82.5 64)'))
         self.assertColorEqual(
             Color.interpolate(
                 ['orange', Color('purple')],
@@ -639,7 +647,77 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
                 },
                 space='srgb'
             )(0.5),
-            Color('rgb(191.5 82.5 64)')
+            expected
+        )
+
+    def test_interpolate_channel_aliases_with_all(self):
+        """Test channel alias overriding 'all' in a progress mapping."""
+
+        expected = Color.interpolate(
+            ['orange', Color('purple')],
+            progress={
+                'all': lambda t: 0,
+                'r': lambda t: t ** 3
+            },
+            space='srgb'
+        )(0.5)
+        self.assertColorEqual(
+            Color.interpolate(
+                ['orange', Color('purple')],
+                progress={
+                    'all': lambda t: 0,
+                    'red': lambda t: t ** 3
+                },
+                space='srgb'
+            )(0.5),
+            expected
+        )
+
+    def test_interpolate_channel_aliases_spaces_and_methods(self):
+        """Test channel aliases across non-sRGB spaces and interpolation methods."""
+
+        for method in ('linear', 'continuous', 'bspline'):
+            expected = Color.interpolate(
+                ['orange', 'purple'],
+                progress={'l': lambda t: t ** 3, 'h': lambda t: 0},
+                space='hsl',
+                method=method
+            )(0.5)
+            actual = Color.interpolate(
+                ['orange', 'purple'],
+                progress={'lightness': lambda t: t ** 3, 'hue': lambda t: 0},
+                space='hsl',
+                method=method
+            )(0.5)
+            self.assertColorEqual(actual, expected)
+
+    def test_interpolate_channel_aliases_inline_override(self):
+        """Test inline easing overrides aliased progress mapping only on its segment."""
+
+        expected = Color.interpolate(
+            ['orange', lambda t: 0, 'green', 'purple'],
+            progress={'r': lambda t: t ** 3},
+            space='srgb'
+        )
+        actual = Color.interpolate(
+            ['orange', lambda t: 0, 'green', 'purple'],
+            progress={'red': lambda t: t ** 3},
+            space='srgb'
+        )
+        self.assertColorEqual(actual(0.25), Color('orange'))
+        self.assertColorEqual(actual(0.75), expected(0.75))
+
+    def test_interpolate_channel_aliases_mix_and_steps(self):
+        """Test channel aliases in progress mappings via mix and steps."""
+
+        expected = Color('rgb(239.125 82.5 64)')
+        self.assertColorEqual(
+            Color('orange').mix('purple', 0.5, progress={'red': lambda t: t ** 3}, space='srgb'),
+            expected
+        )
+        self.assertColorEqual(
+            Color.steps(['orange', 'purple'], steps=3, progress={'red': lambda t: t ** 3}, space='srgb')[1],
+            expected
         )
 
     def test_interpolate_input_piecewise(self):
