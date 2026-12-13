@@ -3,6 +3,10 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
+## 8.17.3
+
+-   **FIX**: Fix regression where channel aliases in progress mappings were ignored.
+
 ## 8.17.2
 
 -   **FIX**: `Color.steps()` and `Color.discrete()` no longer raise a `TypeError` when `max_steps=None` and extra
