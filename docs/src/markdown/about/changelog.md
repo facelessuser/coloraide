@@ -5,8 +5,7 @@ icon: lucide/scroll-text
 
 ## 8.17.3
 
--   **FIX**: Channel aliases in interpolation `progress` mappings are now applied instead of being bypassed by raw
-    `progress` entries in the per-segment easing list.
+-   **FIX**: Fix regression where channel aliases in progress mappings were ignored.
 
 ## 8.17.2
 
