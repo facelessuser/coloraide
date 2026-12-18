@@ -2343,7 +2343,7 @@ def matmul(
             return vdot(a, b)  # type: ignore[return-value, type-var]
         elif dims_b == 2:
             # Matrix multiply of vector and a matrix
-            return [vdot(a, col) for col in it.zip_longest(*b)]
+            return [vdot(a, col) for col in it.zip_longest(*b)]  # type: ignore[return-value, type-var]
 
     elif dims_a == 2:
         if dims_b == 1:
@@ -2352,8 +2352,8 @@ def matmul(
         if dims_b == 2:
             # Matrix multiply of two matrices
             cols = [*it.zip_longest(*b)]
-            return [
-                [vdot(row, col) for col in cols] for row in a  # type: ignore[arg-type]
+            return [  # type: ignore[return-value]
+                [vdot(row, col) for col in cols] for row in a  # type: ignore[arg-type, type-var]
             ]
 
     # Scalars are not allowed
@@ -4455,7 +4455,7 @@ def flatiter(array: Number | ArrayTLike[Number], *, shape: Shape | None = None) 
     items: Any = array
     for _ in range(len(s) - 1):
         items = it.chain.from_iterable(items)
-    return iter(items)
+    return iter(items)  # type: ignore[no-any-return]
 
 
 def ravel(array: Number | ArrayTLike[Number], *, shape: Shape | None = None) -> VectorT[Number]:
