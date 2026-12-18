@@ -6,6 +6,8 @@ on:
     - '*'
   workflow_dispatch:
 
+permissions: {}
+
 jobs:
   documents:
     strategy:
@@ -17,6 +19,36 @@ jobs:
 
     permissions:
       contents: read
+      pages: read
+
+    steps:
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.15.1'
+      - run: |
+          python -m pip install --upgrade pip build hatch
+          npm install
+      - run: |
+          python -m hatch run docs:build
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+
+  deploy:
+    needs:
+      - documents
+
+    runs-on: ubuntu-latest
+
+    permissions:
       pages: write
       id-token: write
 
@@ -25,21 +57,5 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
-      - uses: actions/configure-pages@v6
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: ${{ matrix.python-version }}
-      - name: Setup Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: '26.15.1'
-      - run: |
-          python -m pip install --upgrade pip build hatch
-          npm install
-      - run: |
-          python -m hatch run docs:build
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: site
-      - uses: actions/deploy-pages@v5
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
