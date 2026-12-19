@@ -1887,6 +1887,25 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
             Color.weighted_mix(['red', 'blue'], [1, 0])
         )
 
+    def test_empty_weight_iterator(self):
+        """An empty iterator gives every color full weight, just like an empty list."""
+
+        colors = ['red', 'blue']
+        self.assertColorEqual(Color.average(colors, iter([])), Color.average(colors, []))
+        for method in ('linear', 'spectral'):
+            self.assertColorEqual(
+                Color.weighted_mix(colors, iter([]), method=method),
+                Color.weighted_mix(colors, [], method=method)
+            )
+
+    def test_extra_weights(self):
+        """Only consume one weight per color."""
+
+        weights = iter([1, 3, 5])
+        colors = ['red', 'blue']
+        self.assertColorEqual(Color.weighted_mix(colors, weights), Color.weighted_mix(colors, [1, 3]))
+        self.assertEqual(next(weights), 5)
+
     def test_weighted_mix_space(self):
         """Test color mix in different space."""
 
