@@ -321,6 +321,7 @@ dyad
 easings
 electro
 emissive
+equidistance
 et
 falsi
 fixup
