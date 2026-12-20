@@ -40,9 +40,9 @@ implemented at this time. The three features are as follows:
     which uses the MINDE chroma reduction approach. While the `raytrace` approach is the default, either approach can be
     used, and if one approach is preferred over the other, the default approach can be changed by subclassing `Color`.
 
-    It should be noted that current browsers have not yet implemented these and still only clip colors, but that will
-    likely change in the future. If you want to mimic current browsers, you can use `clip` directly or subclass `Color`
-    and change the default to `clip`.
+    It should be noted that browsers may not have implemented these yet and may still only clip colors, but that is
+    likely to change as browsers adopt the spec. If you want to mimic browsers that clip, you can use `clip` directly or
+    subclass `Color` and change the default to `clip`.
 
     There is a further change being discussed that could change the CSS recommendation to gamut map with one of the
     aforementioned algorithms to `rec2020`, and then clip to `rec2020`, `display-p3`, or `srgb`. It can be noted this
@@ -85,7 +85,7 @@ class Color(Base):
     CARRYFORWARD = True
 ```
 
-To change the gamut mapping algorithm to either the current browser approach (clipping) or to use the other suggested
+To change the gamut mapping algorithm to either clipping, as some browsers still do, or to use the other suggested
 gamut mapping algorithm, see below.
 
 ```py

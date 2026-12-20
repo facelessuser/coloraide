@@ -67,9 +67,10 @@ Color("lchuv", [74.934, 105.26, 44.683]).to_string()
 
 ```py
 from coloraide import Color as Base
+from coloraide.spaces.luv import Luv
 from coloraide.spaces.lchuv import LChuv
 
 class Color(Base): ...
 
-Color.register(LChuv())
+Color.register([Luv(), LChuv()])
 ```

@@ -63,9 +63,10 @@ Color("helmgenlch", [0.75752, 0.26718, 72.88]).to_string()
 
 ```py
 from coloraide import Color as Base
+from coloraide.spaces.helmgen import Helmgen
 from coloraide.spaces.helmgenlch import Helmgenlch
 
 class Color(Base): ...
 
-Color.register(Helmgenlch())
+Color.register([Helmgen(), Helmgenlch()])
 ```

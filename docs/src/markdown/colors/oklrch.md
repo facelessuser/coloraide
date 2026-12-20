@@ -67,9 +67,10 @@ Color("oklrch", [0.9627, 0.21101, 109.77]).to_string(percent=True)
 
 ```py
 from coloraide import Color as Base
+from coloraide.spaces.oklrab import Oklrab
 from coloraide.spaces.oklrch import OkLrCh
 
 class Color(Base): ...
 
-Color.register(OkLrCh())
+Color.register([Oklrab(), OkLrCh()])
 ```

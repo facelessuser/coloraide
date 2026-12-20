@@ -65,9 +65,10 @@ Color("lch99o", [77.855, 43.543, 67.811]).to_string()
 
 ```py
 from coloraide import Color as Base
+from coloraide.spaces.din99o import DIN99o
 from coloraide.spaces.lch99o import LCh99o
 
 class Color(Base): ...
 
-Color.register(LCh99o())
+Color.register([DIN99o(), LCh99o()])
 ```

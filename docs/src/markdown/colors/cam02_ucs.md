@@ -67,9 +67,10 @@ Color("cam02-ucs", [79.041, 9.9159, 31.18], 1).to_string()
 
 ```py
 from coloraide import Color as Base
+from coloraide.spaces.cam02 import CAM02JMh
 from coloraide.spaces.cam02_ucs import CAM02UCS
 
 class Color(Base): ...
 
-Color.register(CAM02UCS())
+Color.register([CAM02JMh(), CAM02UCS()])
 ```

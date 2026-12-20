@@ -74,7 +74,7 @@ Color("hsl", [240, 1, 0.5]).to_string(percent=False)
 
 ```py
 from coloraide import Color as Base
-from coloraide.spaces.hsl import HSL
+from coloraide.spaces.hsl.css import HSL
 
 class Color(Base): ...
 

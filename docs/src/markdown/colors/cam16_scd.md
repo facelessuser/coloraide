@@ -64,9 +64,10 @@ Color("cam16-scd", [78.364, 8.3723, 24.725], 1).to_string()
 
 ```py
 from coloraide import Color as Base
+from coloraide.spaces.cam16 import CAM16JMh
 from coloraide.spaces.cam16_ucs import CAM16SCD
 
 class Color(Base): ...
 
-Color.register(CAM16SCD())
+Color.register([CAM16JMh(), CAM16SCD()])
 ```

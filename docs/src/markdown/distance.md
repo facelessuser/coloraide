@@ -225,6 +225,37 @@ class Color(Base): ...
 Color.register([HelmlabMetric(), DEHelmlab()])
 ```
 
+### Delta E CAM02
+
+> [!failure] The ∆E~cam02~ distancing algorithm is **not** registered in `Color` by default
+
+Delta\ E                                 | Symmetrical           | Name            | Parameters
+---------------------------------------- | --------------------- | --------------- | --------------------
+∆E~cam02~                                | :octicons-check-16:   | `cam02`         | `space='cam02-ucs'`
+
+The [CAM02 UCS](./colors/cam02_ucs.md) uniform color space is derived from [CAM02 JMh](./colors/cam02.md) and, like
+CAM16 UCS, is meant to have color differences based more closely on Euclidean distance. This algorithm performs the same
+distancing as [∆E~cam16~](#delta-e-cam16), but within the CAM02 UCS color space. If desired, `space` can be changed to
+use the SCD or LCD model for "small" and "large" distancing respectively.
+
+Parameter | Default     | Description
+--------- | ----------- | -----------
+`space`   | `cam02-ucs` | The CAM02 color space derived from the `CAM02UCS` space. `cam02-ucs`, `cam02-scd`, and `cam02-lcd` are provided in ColorAide (unregistered by default). Variants using different lighting environments can be created and registered and provided as the UCS space to operate in.
+
+The CAM02 JMh color space, one or more of the CAM02 (UCS/SCD/LCD) color spaces, and the ∆E algorithm must be registered
+to use this ∆E method.
+
+```py
+from coloraide import Color as Base
+from coloraide.distance.delta_e_cam02 import DECAM02
+from coloraide.spaces.cam02_ucs import CAM02UCS, CAM02SCD, CAM02LCD
+from coloraide.spaces.cam02 import CAM02JMh
+
+class Color(Base): ...
+
+Color.register([CAM02JMh(), CAM02UCS(), CAM02SCD(), CAM02LCD(), DECAM02()])
+```
+
 ### Delta E CAM16
 
 > [!failure] The ∆E~cam16~ distancing algorithm is **not** registered in `Color` by default

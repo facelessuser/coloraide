@@ -57,9 +57,10 @@ Color("cmyk", [0, 0.35294, 1, 0]).to_string()
 
 ```py
 from coloraide import Color as Base
+from coloraide.spaces.cmy import CMY
 from coloraide.spaces.cmyk import CMYK
 
 class Color(Base): ...
 
-Color.register(CMYK())
+Color.register([CMY(), CMYK()])
 ```

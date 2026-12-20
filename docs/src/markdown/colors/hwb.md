@@ -70,7 +70,7 @@ Color("hwb", [120, 0, 0]).to_string(color=True)
 
 ```py
 from coloraide import Color as Base
-from coloraide.spaces.hwb import HWB
+from coloraide.spaces.hwb.css import HWB
 
 class Color(Base): ...
 

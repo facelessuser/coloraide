@@ -61,7 +61,7 @@ Color("oklch", [0.51975, 0.17686, 142.5]).to_string(color=True)
 
 ```py
 from coloraide import Color as Base
-from coloraide.spaces.oklch import OkLCh
+from coloraide.spaces.oklch.css import OkLCh
 
 class Color(Base): ...
 

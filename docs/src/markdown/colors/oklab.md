@@ -70,7 +70,7 @@ Color("oklab", [0.51975, -0.1403, 0.10768]).to_string(color=True)
 
 ```py
 from coloraide import Color as Base
-from coloraide.spaces.oklab import Oklab
+from coloraide.spaces.oklab.css import Oklab
 
 class Color(Base): ...
 

@@ -60,9 +60,10 @@ Color('acescc', [0.53009, 0.48237, 0.32561]).to_string()
 
 ```py
 from coloraide import Color as Base
+from coloraide.spaces.acescg import ACEScg
 from coloraide.spaces.acescc import ACEScc
 
 class Color(Base): ...
 
-Color.register(ACEScc())
+Color.register([ACEScg(), ACEScc()])
 ```

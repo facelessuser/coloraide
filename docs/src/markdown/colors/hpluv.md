@@ -66,9 +66,10 @@ Color("hpluv", [49.45, 100, 74.934]).to_string()
 
 ```py
 from coloraide import Color as Base
+from coloraide.spaces.luv import Luv
 from coloraide.spaces.hpluv import HPLuv
 
 class Color(Base): ...
 
-Color.register(HPLuv())
+Color.register([Luv(), HPLuv()])
 ```

@@ -223,8 +223,8 @@ Color("rebeccapurple").to_string(color=True)
 ### None
 
 Colors that have undefined channels are internally represented with `NaN`. On output, these can be displayed as `none`
-per the most recent CSS spec. These are very new, so most browsers do not support them. This is disabled by default
-until a time when this behavior is common enough. `NaN` values will not survive fitting unless a color channel is
+per the most recent CSS spec. Browsers have added support for `none`, but it can still be handled inconsistently, so this
+is disabled by default until a time when this behavior is common enough. `NaN` values will not survive fitting unless a color channel is
 naturally undefined. An example would be a hue when the color has saturation or chroma set to zero.
 
 ```py play

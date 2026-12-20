@@ -64,9 +64,10 @@ Color("cam02-lcd", [79.041, 13.11, 41.225], 1).to_string()
 
 ```py
 from coloraide import Color as Base
+from coloraide.spaces.cam02 import CAM02JMh
 from coloraide.spaces.cam02_ucs import CAM02LCD
 
 class Color(Base): ...
 
-Color.register(CAM02LCD())
+Color.register([CAM02JMh(), CAM02LCD()])
 ```
