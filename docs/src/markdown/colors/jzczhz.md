@@ -43,7 +43,7 @@ Parsed input and string output formats support all valid CSS forms in addition t
 function format as well using the custom name `#!css-color --jzczhz`.
 
 ```css-color
-jzczhz(jz cz hz / a)          // Jzazbz function
+jzczhz(jz cz hz / a)          // JzCzhz function
 color(--jzczhz jz cz hz / a)  // Color function
 ```
 

@@ -59,7 +59,7 @@ Row([color_d50, color_d65])
 
 In order to account for the differences in illuminants, we use chromatic adaptation to modify the chromaticities of the
 color so that they account for the different illuminant and appear as they should under the new light source. This
-happens automatically when we do call `convert()`. We can see that the white point gets adjusted such that the D50 white
+happens automatically when we call `convert()`. We can see that the white point gets adjusted such that the D50 white
 looks like the D65 white when in sRGB and D65 white looks like D50 white under Pro Photo.
 
 ```py play
@@ -74,7 +74,7 @@ occur in the XYZ color space. ColorAide satisfies this by making the registratio
 and using it as the transition color space when chromatic adaptation is needed.
 
 For instance, if a color space such as Pro Photo is being translated to sRGB, Pro Photo will first be transformed to XYZ
-D50, then it will be chromatically adapted to XYZ D65, next it will be transformed sRGB.
+D50, then it will be chromatically adapted to XYZ D65, next it will be transformed to sRGB.
 
 So, we can actually do this manually and compare the results to `convert()` which automatically handles chromatic
 adaptation. In order to do this, we need to provide the specified "white point" for the source color and the "white
@@ -91,8 +91,8 @@ auto = Color('prophoto-rgb', [1, 1, 1]).convert('srgb')
 manual, auto
 ```
 
-ColorAide, currently defines the following illuminants for the 1931 2˚ Standard Observer, but most people are probably
-only concerned with D65 and D50, which are the only the illuminants used in the default color spaces provided by
+ColorAide currently defines the following illuminants for the 1931 2˚ Standard Observer, but most people are probably
+only concerned with D65 and D50, which are the only illuminants used in the default color spaces provided by
 ColorAide. Illuminants are not restricted to what is listed below, but those are the ones available by default.
 
 Illuminants |
@@ -109,7 +109,7 @@ Illuminants |
 `F7`        |
 `F11`       |
 
-Additionally, we have a few additional ones defined for 2˚ Standard Observer.
+Additionally, we have a few others defined for the 2˚ Standard Observer.
 
 Illuminants     |
 --------------- |
@@ -119,8 +119,8 @@ Illuminants     |
 > [!note]
 > It may be noted that different libraries or even color science papers may use different definitions of a specific
 > white point. As noted above, we have `D65` and `ASTM-E308-D65` which are both D65 white points from different papers.
-> To learn how we handle such tings you can read [here](./advanced.md#which-white-point-is-the-correct-white-point) to
-> learn more.
+> To learn how we handle such things, you can read
+> [here](./advanced.md#which-white-point-is-the-correct-white-point).
 
 ## Supported CATs
 

@@ -42,7 +42,7 @@ Okhsv is not currently supported in the CSS spec, the parsed input and string ou
 `#!css-color color()` function format using the custom name `#!css-color --okhsv`:
 
 ```css-color
-color(--okhsv h s l / a)  // Color function
+color(--okhsv h s v / a)  // Color function
 ```
 
 When manually creating a color via raw data or specifying a color space as a parameter in a function, the color
@@ -53,7 +53,7 @@ Color("okhsv", [0, 0, 0], 1)
 ```
 
 The string representation of the color object and the default string output use the
-`#!css-color color(--okhsv h s l / a)` form.
+`#!css-color color(--okhsv h s v / a)` form.
 
 ```py play
 Color("okhsv", [29.234, 1, 1])

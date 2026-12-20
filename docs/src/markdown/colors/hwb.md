@@ -53,11 +53,11 @@ When manually creating a color via raw data or specifying a color space as a par
 space name is always used:
 
 ```py
-Color("hwb", [0, 0, 100], 1)
+Color("hwb", [0, 0, 1], 1)
 ```
 
 The string representation of the color object will always default to the `#!css-color color(--hwb h w b / a)`
-form, but the default string output will be the `#!css-color hwb(h s l / a)` form.
+form, but the default string output will be the `#!css-color hwb(h w b / a)` form.
 
 ```py play
 Color("hwb", [0, 0, 0])

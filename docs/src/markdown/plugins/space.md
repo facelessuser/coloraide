@@ -19,12 +19,14 @@ space, there are a couple things that must be defined. Using XYZ as an example, 
 ````py
 from coloraide import cat
 from coloraide.channels import Channel
+from coloraide.spaces import Space
+from coloraide.types import Vector
 
 
 class XYZD65(Space):
     """XYZ D65 class."""
 
-    # A base color though which a color is converted through.
+    # A base color through which a color is converted through.
     # XYZ is our absolute base, so it doesn't have a real base,
     # but something like HSL might have a base color of `srgb`.
     BASE = "xyz-d65"
@@ -34,7 +36,7 @@ class XYZD65(Space):
 
     # One or more accepted identifiers that are allowed for the `color(space ...)` format.
     # For this specific color space, both `color(xyz x y z / a)` and `color(xyz-d65 x y z / a)` are accepted.
-    # As `xyz` is listed first, `xyz` is the default used when printing in this format.
+    # As `xyz-d65` is listed first, `xyz-d65` is the default used when printing in this format.
     SERIALIZE = ("xyz-d65", "xyz")
 
     # Specify channel attributes, bounds, etc. of the non-alpha color channels.
@@ -47,13 +49,14 @@ class XYZD65(Space):
     #    def __new__(
     #        cls,
     #        name: str,
-    #        low: float,
-    #        high: float,
+    #        low: float = 0.0,
+    #        high: float = 1.0,
     #        bound: bool = False,
     #        flags: int = 0,
-    #        limit: Tuple[float | None, float | None] = (None, None),
-    #        nans: float = 0.0
-    #    ) -> 'Channel':
+    #        limit: Callable[[float], float | int] | tuple[float | None, float | None] | None = None,
+    #        nans: float = 0.0,
+    #        angle: int = ANGLE_NULL
+    #    ) -> Channel:
     #```
     #
     # - `name`: The name of the channel.
@@ -64,24 +67,17 @@ class XYZD65(Space):
     #            when the channel is set. This differs from gamut boundaries which can be exceeded until gamut
     #            mapping occurs. For instance, `chroma` often enforces no values below zero as these values
     #            do not naturally occur, not even with normal out of gamut colors. So, we could clamp the lower
-    #            bound: `(0, None)`.
+    #            bound: `(0, None)`. A function that takes and returns the value can also be provided.
     # - `flags`: Flags used to provide additional context for the channel.
     # - `nans`: Default value to use for a given channel when it is undefined. More advanced handling can be
     #           done by overriding `resolve_channel()` on the color space object.
+    # - `angle`: The angle unit of a channel that uses `FLG_ANGLE`: `ANGLE_DEG` (the default), `ANGLE_RAD`,
+    #            `ANGLE_GRAD`, or `ANGLE_TURN`. The channel's range is determined by the unit.
     #
     # The following flags are supported:
-    # - FLG_ANGLE: denotes that channel is a angle or degree value.
-    # - FLG_PERCENT: denotes the value is considered a percent input. This is usually used in named CSS functions
-    #                like `hsl()` which require string inputs for saturation and lightness to always be in a
-    #                percentage format. The CSS `color()` function ignores this flags as no channels are always
-    #                required to be percentages. Percentage range will be determined by `high` and `low`.
-    # - FLG_OPT_PERCENT: denotes the value can optionally be considered as a percent.
-    #                    This is also only used for CSS string input and output. CSS `oklab()`, `lab()`, `oklch()`,
-    #                    `lch()`, and `srgb()` allow for channels to be provided as percentages or normal
-    #                    numbers in certain cases. This tells the parser and serializer which channels allow this.
-    #                    Percentage range will be determined by `high` and `low`.
+    # - FLG_ANGLE: denotes that the channel is an angle value.
     # - FLG_MIRROR_PERCENT: The channel, when importing or exporting to a percent should mirror the percentage
-    #                       for negative values. This is used mainly in Lab and Lab like spaces which have `a`
+    #                       for negative values. This is used mainly in Lab and Lab like spaces which have `a` and
     #                       `b` channels that allow for both negative and positive values. If set, `high` and `low`
     #                       should fulfill `abs(low) == high`.
     CHANNELS = (
@@ -153,7 +149,7 @@ Once registered, colors can be created using the `NAME` via normal instantiation
 
 ```py
 Color(NAME, [...])
-Color(red).convert(NAME)
+Color('red').convert(NAME)
 ```
 
 By default, assuming `COLOR_FORMAT` is `#!py3 True`, color strings will be parsed in the following format, where
@@ -165,11 +161,11 @@ Color('color(SERIALIZE ...)')
 
 ## Plugin Defaults
 
-It is important to note that color space plugins are often not isolated. They are convert to from some `BASE` color
-and may be a `BASE` color for some other color space. Essentially, color spaces are chained together via the `BASE`
-property to ensure proper conversion to and from the color space. Because of this, it is not advisable to have any
-configurable defaults that would fundamentally change how the color coordinates are calculated, as such a change could
-affect not only the targeted color space, but other color spaces up and down the color conversion change.
+It is important to note that color space plugins are often not isolated. They are converted to and from some `BASE`
+color and may be a `BASE` color for some other color space. Essentially, color spaces are chained together via the
+`BASE` property to ensure proper conversion to and from the color space. Because of this, it is not advisable to have
+any configurable defaults that would fundamentally change how the color coordinates are calculated, as such a change
+could affect not only the targeted color space, but other color spaces up and down the color conversion chain.
 
 If configuration of a color space's fundamental calculations of coordinates is desired, it is recommended that the
 given `Space` plugin gets subclassed and provided a new `NAME`, along with `SERIALIZE` IDs that do not conflict with
@@ -185,17 +181,17 @@ Additionally, if provided an `__init__`, it is required that `super().__init__()
 
 Chromatic adaptation is usually applied to a color when it is passing from one XYZ color space to another XYZ color
 space that has a different white point. In ColorAide, any time XYZ D65 is either the target or origin color, and the
-other color space has a different white point, the XYZ coordinates, will either be adapted to XYZ D65 or XYZ (new white
-point) respectively. This all happens without The `Space` plugin needing to do anything additional.
+other color space has a different white point, the XYZ coordinates will either be adapted to XYZ D65 or XYZ (new white
+point) respectively. This all happens without the `Space` plugin needing to do anything additional.
 
 White points are specified via the `WHITE` property, and should contain a tuple of `xy` coordinates of the white point.
 
 ## Achromatic Rules
 
 A given color space can define its rules for determining whether a color is achromatic. If one is not defined, the
-color will be convert to XYZ D65 and its achromatic method will be used. In order to have reasonably fast checks, it is
-better to evaluate the achromatic state without converting to another color. In order to define achromatic rules, simply
-override `is_achromatic()`. For instance, LCh is achromatic when chroma is very close to zero:
+color will be converted to XYZ D65 and its achromatic method will be used. In order to have reasonably fast checks, it
+is better to evaluate the achromatic state without converting to another color. In order to define achromatic rules,
+simply override `is_achromatic()`. For instance, LCh is achromatic when chroma is very close to zero:
 
 ```py
     def is_achromatic(self, coords: Vector) -> bool | None:
@@ -213,7 +209,7 @@ can generate negative saturation for some HDR colors but will round trip back to
 
 A color space can specify a normalized form of itself via the `Space.normalize()` method. This method is called anytime
 `Color.normalize()` is called. Additionally, when clipping colors, this is also called so that clipping is performed on
-the normalized form of the color and does not incorrectly cutoff chroma/saturation.
+the normalized form of the color and does not incorrectly cut off chroma/saturation.
 
 It should be noted that undefined channels are **not** handled in this method.
 
@@ -272,7 +268,7 @@ If the channel requires more advanced handling, you can override `resolve_channe
 
 ```py
     def resolve_channel(self, index: int, coords: Vector) -> float:
-        """Resove channels."""
+        """Resolve channels."""
 
         if index in (1, 2):
             if not math.isnan(coords[index]):
@@ -286,7 +282,7 @@ If the channel requires more advanced handling, you can override `resolve_channe
 
 ## Mix-ins
 
-ColorAide provides some various mixins for some common color space types. Depending on the space, it may include one or
+ColorAide provides various mixins for some common color space types. Depending on the space, it may include one or
 more of the following mixins.
 
 /// tab | Cylindrical
@@ -376,7 +372,7 @@ class HWBish(Cylindrical):
 
 /// tab | Labish
 ```py
-class Labish(Luminant):
+class Labish(Luminant, Prism):
     """Lab-ish color spaces."""
 ```
 ///
@@ -403,7 +399,7 @@ similar channels or to determine the index of a specific channel type. Occasiona
 overridden for a color space.
 
 Below, we can see that both `jzazbz` and `ictcp` identify as Lab-ish spaces. If we just care about accessing the
-equivalent of Lab lightness on these spaces, we can simply can access them with the following logic.
+equivalent of Lab lightness on these spaces, we can simply access them with the following logic.
 
 ```py play
 from coloraide.spaces import Labish
@@ -422,28 +418,28 @@ for c in (srgb, jzazbz, ictcp):
 ## Adding New Input/Output Formats
 
 One common thing that may be desired is altering an existing color space to accept and output a specialized format.
-While using hex color codes or `#!css-color rgb()` formats are fairly common, there are many places were other forms
+While using hex color codes or `#!css-color rgb()` formats are fairly common, there are many places where other forms
 are used to represent colors. It may be beneficial for a user working with colors in some more obscure form to repurpose
 a color space to handle different input/output formats.
 
 The base of every color space is defined to accept and output the `#!css-color color(space ...)` format. As this is a
 common input form across all color spaces, it is handled generically for all spaces in one action for performance
-reasons. Iterating each color space to perform the same match with a different color spaces name is obviously slower.
+reasons. Iterating each color space to perform the same match with a different color space's name is obviously slower.
 A color can opt out of this input format by simply setting `COLOR_FORMAT` to `#!py3 False`. This only disables input
-parsing. In order to disable this format during serialization the color space's `#py3 to_string()` method would need to
+parsing. In order to disable this format during serialization the color space's `#!py3 to_string()` method would need to
 be overridden.
 
-New, per color space matching logic can be achieved by simply by overriding the `#!py3 match()` method. If it is desired
+New, per color space matching logic can be achieved by simply overriding the `#!py3 match()` method. If it is desired
 to also accept the `#!css-color color(space ...)` format, just keep the `COLOR_FORMAT` flag enabled; otherwise, disable
 it.
 
-As an example, let's consider the default sRGB space. We wanted to add additional CSS formats in addition to the
+As an example, let's consider the default sRGB space. We want to add additional CSS formats in addition to the
 `#!css-color color(space ...)` format. While we won't go into the specific parsing logic, the general top-level logic
 can be seen below.
 
 We simply override the `#!py3 match()` method and call into our CSS parser. The parser will handle the appropriate
 syntax for our color spaces. It is not configured to process the `#!css-color color(space ...)` format as that is
-already handled more efficiently when with `COLOR_FORMAT` enabled. Also, notice that `#!py3 match()` is expected to
+already handled more efficiently with `COLOR_FORMAT` enabled. Also, notice that `#!py3 match()` is expected to
 return two things: a tuple containing the color channel coordinates and the alpha value, and the end position
 (`#!py3 ([r, g, b], a), end`). If the match fails, it simply returns `#!py3 None`.
 
@@ -458,7 +454,7 @@ class sRGB(base.sRGB):
 
     # This color class should opt into the generic `color(space ...)` input format.
     # This is `True` by default, but shown for demonstration purposes.
-    COLOR_FORMAT: True
+    COLOR_FORMAT = True
 
     # If the color format above is not found, continue with our custom match to handle all other formats.
     def match(
@@ -466,14 +462,14 @@ class sRGB(base.sRGB):
         string: str,
         start: int = 0,
         fullmatch: bool = True
-    ) -> Tuple[Tuple[Vector, float], int] | None:
+    ) -> tuple[tuple[Vector, float], int] | None:
         """Match a CSS color string."""
 
         return parse.parse_css(self, string, start, fullmatch)
 ```
 
 Additionally, we control the output formats by overriding the `#!py3 to_string()` function. We ensure that it accepts
-all the parameters we need, in our case we accept the common parameters and later check for our special inputs in
+all the parameters we need. In our case, we accept the common parameters and later check for our special inputs in
 `kwargs`.
 
 
@@ -483,15 +479,16 @@ all the parameters we need, in our case we accept the common parameters and late
         parent: Color,
         *,
         alpha: bool | None = None,
-        precision: int | None = None,
-        fit: Union[bool, str] = True,
+        precision: int | Sequence[int] | None = None,
+        rounding: str | None = None,
+        fit: bool | str | dict[str, Any] = True,
         none: bool = False,
         color: bool = False,
         hex: bool = False,
         names: bool = False,
         comma: bool = False,
         upper: bool = False,
-        percent: bool = False,
+        percent: bool | Sequence[bool] = False,
         compress: bool = False,
         **kwargs: Any
     ) -> str:
@@ -502,6 +499,7 @@ all the parameters we need, in our case we accept the common parameters and late
             func='rgb',
             alpha=alpha,
             precision=precision,
+            rounding=rounding,
             fit=fit,
             none=none,
             color=color,

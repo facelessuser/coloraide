@@ -20,7 +20,7 @@ experiments and can be used to calculate a number of things, including the Planc
 
 > [!tip] CMFs
 > It should be noted that there isn't one set of CMFs. Over the years there have been multiple attempts to come up with
-> the best CMFs and often done at both 2˚ and 10˚ viewing angles. ColorAide only provides the CIE 1931 2˚ Degree
+> the best CMFs and often done at both 2˚ and 10˚ viewing angles. ColorAide only provides the CIE 1931 2˚
 > Standard Observer via `coloraide.cmfs`. There is no standard or easy way to translate between different CMFs,
 > especially when it comes to different observer angles. Since ColorAide contains only color spaces based on the 1931 2˚
 > Standard Observer, that is all we supply at this time.
@@ -60,7 +60,7 @@ lines that intersect the black body curve. These lines are called isotherms. An 
 points having the same temperature at a given time or on average over a given period. In the case of colors, they
 connect a number of colors that are close to the locus with the same temperature. ∆~uv~ describes the distance a given
 uv point is away from the associated uv point on the black body curve, positive being above the curve and negative
-being below the curve
+being below the curve.
 
 ![Isotherms](images/isotherms.png)
 /// figure-caption
@@ -82,8 +82,8 @@ Color.blackbody('srgb-linear', *Color('yellow').cct())
 ## Limitations
 
 All algorithms to calculate to and from CCT have some limitations and are only approximations, some being more accurate
-than others. Many algorithms are only accurate up to a certain temperature range. Additionally, it is recommend that
-colors that exhibit a ∆~uv~ larger than |5e-2| should be considered inaccurate, and some algorithm's may not do as well
+than others. Many algorithms are only accurate up to a certain temperature range. Additionally, it is recommended that
+colors that exhibit a ∆~uv~ larger than |5e-2| should be considered inaccurate, and some algorithms may not do as well
 out to even this limit.
 
 ## Out of Gamut Temperatures
@@ -94,7 +94,7 @@ they are often much too bright initially, all having a max luminance. The scale 
 saturation to produce vivid colors representing the temperature.
 
 Keep in mind that if the color is not in the display gamut it will need to be gamut mapped, and the gamut mapped value
-will not exhibit the same temperature. How far off it is will be depends on the disparity of the gamut sizes and how the
+will not exhibit the same temperature. How far off it is will depend on the disparity of the gamut sizes and how the
 color was gamut mapped.
 
 ![Out of gamut CCT](images/cct-gamut.png)
@@ -159,7 +159,7 @@ gets increasingly larger at very high temperatures approaching infinity.
 
 ColorAide implements the Robertson 1968 approach by faithfully calculating the original 31 points (with later
 corrections), but it also uses the same approach to extend the lower range from 1667K to 1000K by calculating 16
-additional points.  There is no change in behavior from 1667K to ∞, but it will now properly resolve values as
+additional points. There is no change in behavior from 1667K to ∞, but it will now properly resolve values as
 low as 1000K as well.
 
 > [!tip] Practical Range
@@ -201,7 +201,7 @@ Custom.register(
     overwrite=True
 )
 
-Steps([Color.blackbody('srgb', t) for t in range(1000, 15000, 50)])
+Steps([Custom.blackbody('srgb', t) for t in range(1000, 15000, 50)])
 ```
 
 ### Ohno 2013
@@ -241,11 +241,11 @@ Parameter    | Description
 `start`      | Used to control the starting range for the search. Default is `#!py 1000`. For accuracy, the start should not be set lower than `#!py 1000`.
 `end`        | Used to control the ending range for the search. Default is `#!py 100000`. For accuracy, the end should not be set higher than `#!py 100000`.
 `samples`    | Number of sample points to use on each iteration of "automatic expansion". The default is `#!py 10`.
-`iterations` | Number of iterations to perform when converging close to the temperature. The default is `#!py 6` as experimentation seemed indicate it yields the best results with a sample size of `#!py 10` and a range of 1000K - 100000K.
+`iterations` | Number of iterations to perform when converging close to the temperature. The default is `#!py 6` as experimentation seemed to indicate it yields the best results with a sample size of `#!py 10` and a range of 1000K - 100000K.
 `exact`      | Controls whether the spline approximation is used. When set to `#!py True`, all values are directly calculated, bypassing the spline. Calculations will be slower when enabled. The default is `#!py False` and will utilize the spline providing a performance boost.
 
 By default, the entire range of 1000K to 100000K is explored when resolving CCT, but a smaller range can be used. This
-can be useful if you have an idea of the range, but not the specific value. Using a smaller range may allow for less
+can be useful if you have an idea of the range, but not the specific value. Using a smaller range may allow for fewer
 iterations to achieve the same or better accuracy.
 
 ```py play
@@ -263,7 +263,7 @@ Color.blackbody('srgb-linear', 5000, duv=0.02).cct(method='ohno-2013', exact=Tru
 ```
 
 Lastly, the Ohno 2013 method can be used with other CMFs if desired. To do this, the plugin must be instantiated with
-different CMFs. The plugin supports a few initialization parameters to controls this.
+different CMFs. The plugin supports a few initialization parameters to control this.
 
 Parameters        | Description
 ----------------- | ------------

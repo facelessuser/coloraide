@@ -21,7 +21,7 @@
 HSL color space in 3D
 ////
 
-HSL is an alternative representations of the [RGB](./srgb.md) color model, designed in the 1970s by computer graphics
+HSL is an alternative representation of the [RGB](./srgb.md) color model, designed in the 1970s by computer graphics
 researchers to more closely align with the way human vision perceives color-making attributes. In these models, colors
 of each hue are arranged in a radial slice, around a central axis of neutral colors which ranges from black at the
 bottom to white at the top.

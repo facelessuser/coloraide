@@ -68,10 +68,11 @@ importance to those that suffer from visual impairments or disabilities.
 It should be noted that as we talk about contrast, we will refer to the colors as the **text** and **background** as
 this is often the context in which such a function is used. As far as ColorAide is concerned, the **text** is always the
 calling color and the **background** is the input parameter. It is important to note this as not all contrast algorithms
-are symmetrical, and can differ depending which color is referenced as **text**, and which is referenced as the
+are symmetrical, and can differ depending on which color is referenced as **text**, and which is referenced as the
 **background**.
 
-At this time, ColorAide only offers a handful of contrast approaches, and they can be by using the `contrast()` method.
+At this time, ColorAide only offers a handful of contrast approaches, and they can be accessed by using the `contrast()`
+method.
 
 ```py play
 Color("blue").contrast("red")
@@ -94,7 +95,7 @@ Methods  | Symmetrical         | Description
 > [!success] The WCAG 2.1 contrast ratio is registered in `Color` by default
 
 ColorAide implements the color contrast ratio as outlined in the [WCAG 2.1 spec](https://www.w3.org/TR/WCAG21/#dfn-contrast-ratio).
-This is currently, the default contrast method. It is not without fault, but is currently the standard outlined for the
+This is currently the default contrast method. It is not without fault, but is currently the standard outlined for the
 web.
 
 The contrast ratio as outlined in the WCAG 2.1 specification is simply the ratio of color luminance from a foreground
@@ -116,18 +117,18 @@ Color("blue").contrast("red", method='wcag21')
 > [!failure] The Lstar contrast method is **not** registered in `Color` by default
 
 Google's Material Design uses a new color space called [HCT](./colors/hct.md). It uses the hue and chroma from
-[CAM16](./colors/cam16.md) and the tone/lightness from CIELab. For contrast, they determined using tones that are
+[CAM16](./colors/cam16.md) and the tone/lightness from CIELab. For contrast, they determined that using tones that are
 "far enough apart" in the HCT color space was a good indication of sufficient contrast. Since HCT tone is exactly the
 same as CIELab's lightness (also known as L\*), we've referred to this approach as Lstar.
 
-Lstar's color difference approach to contrast is quite simple, it's literally the difference between two color's
+Lstar's color difference approach to contrast is quite simple. It's literally the difference between two colors'
 lightness as provided by CIELab. This method does not care which color is text or background.
 
 ```py play
 Color('hct', [30, 20, 70]).contrast(Color('hct', [30, 20, 50]), method='lstar')
 ```
 
-In order to use this contrast method, the plugin must be registered. This assumes the CIELab color space is currently
+In order to use this contrast method, the plugin must be registered. This assumes the CIELCh D65 color space is currently
 registered, which it is by default.
 
 ```py

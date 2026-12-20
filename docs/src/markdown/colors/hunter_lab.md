@@ -19,7 +19,7 @@
 > ^\*^ Space is not bound to the range and is only used as a reference to define percentage inputs/outputs in
 > relation to the Display P3 color space.
 
-![oRGB](../images/hunter-lab-3d.png)
+![Hunter Lab](../images/hunter-lab-3d.png)
 //// figure-caption
 The sRGB gamut represented within the Hunter Lab color space.
 ////

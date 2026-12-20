@@ -16,7 +16,7 @@
 Name | Range^\*^
 ---- | -----
 `j`  | [0, 100]
-`m`  | [0, 105]
+`m`  | [0, 70]
 `h`  | [0, 360)
 
 ^\*^ Space is not bound to the range and is only used as a reference to define percentage inputs/outputs in
@@ -31,7 +31,7 @@ The sRGB gamut represented within the Hellwig JMh color space.
 The Hellwig color model is an unofficial name for the CAM16 model with applied "fixes" as published by Luke Hellwig and
 Mark Fairchild entitled 'Brightness, lightness, colorfulness, and chroma in CIECAM02 and CAM16'. The paper suggests
 a number of changes to the brightness and lightness properties changing their non-linear relationship to a linear
-relationship. It also details a reevaluation of chroma, colorfulness, and saturation making some suggestions additional
+relationship. It also details a reevaluation of chroma, colorfulness, and saturation and suggests some additional
 changes.
 
 The model defines numerous different attributes:
@@ -46,8 +46,8 @@ Q    | Brightness
 M    | Colorfulness
 H    | Hue Quadrature
 
-A color space can be constructed of using a subset of these attributes: JCh, JMh, Jsh, QCh, QMh, Qsh, etc. You can also
-construct Lab like spaces taking using the hue and either C, M, or s. The `hellwig-jmh` color space in ColorAide
+A color space can be constructed using a subset of these attributes: JCh, JMh, Jsh, QCh, QMh, Qsh, etc. You can also
+construct Lab like spaces by using the hue and either C, M, or s. The `hellwig-jmh` color space in ColorAide
 represents the JMh configuration.
 
 [Learn more](http://markfairchild.org/PDFs/PAP45.pdf).
@@ -68,7 +68,7 @@ represents the JMh configuration.
 > Name | Range^\*^
 > ---- | -----
 > `j`  | [0.0, ~101.560]
-> `m`  | [0, 105]
+> `m`  | [0, 70]
 > `h`  | [0, 360)
 >
 > ^\*^ Space is not bound to the range and is only used as a reference to define percentage inputs/outputs in
@@ -89,8 +89,8 @@ CAM16 model.
 
 The paper entitled 'Extending CIECAM02 and CAM16 for the Helmholtz–Kohlrausch effect' outlined additional changes to the
 lightness and brightness calculations of CAM16 and CIECAM02 that allowed the models to better simulate the
-Helmholtz–Kohlrausch effect. These changes are required to made on top of the original modifications of brightness and
-lightness as described by in the first Hellwig paper.
+Helmholtz–Kohlrausch effect. These changes are required to be made on top of the original modifications of brightness
+and lightness as described in the first Hellwig paper.
 
 [Learn more](https://www.scribd.com/document/788387893/Color-Research-Application-2022-Hellwig-Extending-CIECAM02-and-CAM16-for-the-Helmholtz-Kohlrausch-effect)
 ///
@@ -176,7 +176,7 @@ color(--hellwig-hk-jmh j m h / a)  // Color function
 
 The string representation of the color object and the default string output use the
 `#!css-color color(--hellwig-jmh j m h / a)` form. If using the H-K variant,
-`#!css-color color(--hellwig--hk-jmh j m h / a)` is used.
+`#!css-color color(--hellwig-hk-jmh j m h / a)` is used.
 
 ```py play
 Color("hellwig-jmh", [46.026, 47.347, 27.393], 1)

@@ -9,7 +9,7 @@ its start.
 
 The original color wheel, while inspired by what was observed by light, was created based on experiments with pigments
 as well. In paints, red, yellow, and blue are often taught to be primary colors. This idea originates from Newton's
-work as through his experiments, he came to the conclusions that all colors could be made from red, yellow, and blue,
+work as through his experiments, he came to the conclusion that all colors could be made from red, yellow, and blue,
 and assumed this was true for light as well. While this isn't exactly true, his work was very important in reshaping how
 people viewed color.
 
@@ -30,15 +30,16 @@ wheel, can form more pleasing color combinations.
 These days, there are many color spaces and models out there: subtractive models, additive models, perceptually
 uniform models, high dynamic range models, etc. But which space/model is the best for color harmonies?
 
-The concept of primary colors stems from the idea that there are a set of pure colors from which all colors can be made
-from. The primary colors of electronic screens use red, green, and blue light to display its full gamut of color.
-Interestingly, electronic screens were modeled after the human eye that have three cones, each sensitive to wavelengths
-close to red, green, and blue. From what the three cones in the eye detect, our brain perceive all the various colors.
+The concept of primary colors stems from the idea that there are a set of pure colors from which all colors can be
+made. The primary colors of electronic screens use red, green, and blue light to display their full gamut of color.
+Interestingly, electronic screens were modeled after the human eye, which has three types of cones, each sensitive to
+wavelengths close to red, green, and blue. From what the three cones in the eye detect, our brain perceives all the
+various colors.
 
 Paints and inks on the other hand can alter the light that comes back to our eye depending on the medium's light
 absorption and scattering properties. These physical properties of the medium can alter what light is reflected back to
-our eyes causing how our eyes perceive the mixing of colors in paint. This mixing behavior in pigments can seem different
-when compared to how pure light mixes.
+our eyes, affecting how our eyes perceive the mixing of colors in paint. This mixing behavior in pigments can seem
+different when compared to how pure light mixes.
 
 The work that helped create the first color wheel was done with the limited paints that were available at the time, and
 influenced by the light scattering and absorption properties of those paints. Because of this, the original color wheel
@@ -88,7 +89,7 @@ Many artists swear by the limited, classical RYB color wheel, and others are fin
 is easy to work with in CSS via the HSL color space, and models closer to how the eye works. Additionally, there may be
 some that prefer a perceptually uniform approach that aims for more consistent hues and predictable lightness.
 
-As far as ColorAide is concerned, we've chosen to use OkLCh as the color space in which we work in. This is based
+As far as ColorAide is concerned, we've chosen to use OkLCh as the color space in which we work. This is based
 mainly on the fact that it keeps hue more consistent than some other options, and it allows us to support a wider gamut
 than options like HSL.
 
@@ -136,7 +137,7 @@ The monochromatic harmony pairs various tints and shades by mixing white and bla
 create pleasing color schemes. The number of tints and shades that are created is determined by color distance between
 white and black via ∆E~2000~.
 
-Then number of colors returned by the monochromatic harmony can be controlled via the `count` parameter, 5 being the
+The number of colors returned by the monochromatic harmony can be controlled via the `count` parameter, 5 being the
 default.
 
 ![Harmony Monochromatic](images/harmony-mono.png)
@@ -173,7 +174,7 @@ Steps(Color('red').harmony('split'))
 
 ### Analogous
 
-Analogous harmonies consists of 3 adjacent colors.
+Analogous harmonies consist of 3 adjacent colors.
 
 ![Harmony Analogous](images/harmony-analogous.png)
 
@@ -217,7 +218,7 @@ Steps(Color('red').harmony('rectangle'))
 ### Others
 
 If you have a particular configuration that you are after that is not covered with the default harmonies, you can use
-`harmony` to calculate your own via `wheel`. The `wheel` harmony that can generate a wheel of evenly spaced colors of
+`harmony` to calculate your own via `wheel`. The `wheel` harmony can generate a wheel of evenly spaced colors of
 any size. From this, additional harmonies could be calculated. Simply use a color to seed the wheel, specify the space
 in which to generate the wheel, and optionally, provide the desired number of colors in the color wheel via the `count`
 argument. With this, we can generate a wheel of any size for any color.
@@ -245,7 +246,7 @@ Steps(Custom('red').harmony('split'))
 
 > [!warning]
 > Remember that every color space is different. Some may rotate hues in a different direction and some may just not be
-> very compatible for extracting harmonies from.
+> very compatible for extracting harmonies.
 >
-> Additionally, a color space may not handle colors beyond its gamut well, for such color spaces, it is important to work
-> within that spaces gamut opposed to picking colors outside of the gamut and relying on gamut mapping.
+> Additionally, a color space may not handle colors beyond its gamut well. For such color spaces, it is important to
+> work within that space's gamut opposed to picking colors outside of the gamut and relying on gamut mapping.

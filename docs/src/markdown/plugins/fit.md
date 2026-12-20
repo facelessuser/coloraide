@@ -23,9 +23,9 @@ class Fit(Plugin, metaclass=ABCMeta):
         """Get coordinates of the new gamut mapped color."""
 ```
 
-Once registered, the plugin can then be used via `fit` (and in some places like `convert`) by passing its `NAME` via the
-`method` parameter along with any additional key word arguments to override default behavior. The current `color` will
-be gamut mapped accordingly.
+Once registered, the plugin can then be used via `fit` (and in some places like `to_string`) by passing its `NAME` via
+the `method` parameter along with any additional key word arguments to override default behavior. The current `color`
+will be gamut mapped accordingly.
 
 ```py
 color.fit(method=NAME, **kwargs)

@@ -5,7 +5,7 @@ icon: lucide/spline
 
 Interpolation is a type of estimation that finds new data points based on the range of a discrete set of known data
 points. When used in the context of color, it is finding one or more colors that reside between any two given colors.
-This is often used to simulate mixing colors, creating gradients, or even create color palettes.
+This is often used to simulate mixing colors, creating gradients, or even creating color palettes.
 
 ColorAide provides a number of useful utilities based on interpolation.
 
@@ -37,9 +37,9 @@ By default, colors are interpolated in the perceptually uniform Oklab color spac
 be used instead. This also applies to all methods that use interpolation, such as [`discrete`](#discrete-interpolation),
 [`steps`](#steps), [`mix`](#mixing), etc.
 
-As an example, below we create an interpolation between `#!color rebeccapurple` and `#!color lch(85% 100 85)`. We then
+As an example, below we create an interpolation between `#!color rebeccapurple` and `#!color lch(85% 60 85)`. We then
 step through values of `0.0`, `0.1`, `0.2`, etc. This returns colors at various positions on the line that connects
-the two colors, `0` returning `#!color rebeccapurple` and `1` returning `#!color lch(85% 100 85)`.
+the two colors, `0` returning `#!color rebeccapurple` and `1` returning `#!color lch(85% 60 85)`.
 
 ```py play
 i = Color.interpolate(["rebeccapurple", "lch(85% 60 85)"], space='lch')
@@ -68,7 +68,7 @@ straight lines between each color in a chain of colors.
 Color.interpolate(['#51A5E6', '#79AF58', '#92A854', '#A097BE', '#CF8E38', '#CF83A1', '#F76B5C'])
 ```
 
-When the `interpolate` method receives more that two colors, the interpolation will utilize piecewise interpolation
+When the `interpolate` method receives more than two colors, the interpolation will utilize piecewise interpolation
 and interpolation will be broken up between each pair of colors. The function, just like when interpolating between two
 colors, still operates by default in the domain of [0, 1], only it will now apply to the entire range of colors.
 
@@ -83,12 +83,12 @@ have pivot points and the transition may not be quite as smooth at these locatio
 > [!success] Continuous interpolation is registered in `Color` by Default
 
 In this document, we use the term "continuous" in two ways when talking about interpolation: continuous vs
-[discrete ](#discrete-interpolation) and the interpolation method whose literal name is `continuous`.
+[discrete](#discrete-interpolation) and the interpolation method whose literal name is `continuous`.
 
-The `continuous` interpolation approach, is simply a piecewise, linear interpolation method that interpolates defined
+The `continuous` interpolation approach is simply a piecewise, linear interpolation method that interpolates defined
 channels continuously across two or more segments with undefined channels, essentially taking into account all the
 segments in the piecewise chain when processing undefined channels. This differs from the default CSS piecewise
-interpolation approach which only takes into context two segments at any given time. What this means is that if you have
+interpolation approach which only takes into account two colors at any given time. What this means is that if you have
 multiple colors, and one or more of the colors have the same channel undefined, the colors with that channel defined
 will be interpolated across the undefined gaps spanning one or more segments in the chain.
 
@@ -109,8 +109,8 @@ Color.interpolate(colors, space='oklab', method='continuous')
 Now, if we have colors on the side that are not between two defined colors, all those colors will adopt the defined
 value of the first color on either the right or left that is defined. In the example below, we have a single color with
 all components defined, but all the colors to the left are missing the lightness. Again, in the normal `linear`
-approach, we see a discontinuity, but with the `continous` approach, all colors with the undefined lightness will assume
-the lightness of the defined color.
+approach, we see a discontinuity, but with the `continuous` approach, all colors with the undefined lightness will
+assume the lightness of the defined color.
 
 ```py play
 colors = [
@@ -122,7 +122,7 @@ Color.interpolate(colors, space='oklab', method='linear')
 Color.interpolate(colors, space='oklab', method='continuous')
 ```
 
-This approach is useful for more natural, multi-color interpolations and is used as foundation for our spline
+This approach is useful for more natural, multi-color interpolations and is used as the foundation for our spline
 interpolation approaches which often require the context of at least four colors when applying their logic.
 
 ## Spectral
@@ -157,7 +157,7 @@ Steps(Color.steps([red, yellow, blue, red], steps=13, method='spectral', out_spa
 > [!tip]
 > Unlike other interpolation methods, the default interpolation space is treated as XYZ D65 instead of Oklab. This is
 > true regardless of what the default for the `Color` object is. If a space is explicitly defined, the color will be
-> output in that space (unless `output_space` overrides it), but the color will still be processed in XYZ D65.
+> output in that space (unless `out_space` overrides it), but the color will still be processed in XYZ D65.
 
 Light, on its own, doesn't mix like pigments due to the way pigments absorb and scatter light. [Kubelka-Munk theory](
 https://en.wikipedia.org/wiki/Kubelka%E2%80%93Munk_theory) is a fundamental approach to modelling the appearance of
@@ -197,11 +197,11 @@ could be mixed linearly, producing paint like mixing. ColorAide adopts this same
 
 Spectral.js approximates the curves for  `#!color rgb(255 0 0)`, `#!color rgb(0 255 0 )`, `#!color rgb(0 0 255)`,
 `#!color rgb(0 255 255)`, `#!color rgb(255 255 0 )`, `#!color rgb(255 0 255)`, and `#!color rgb(255 255 255)`. Each
-curve is solved for independently. This works generally well, but the white reflectance curves do not sum up perfectly
-to the white reflectance curve, and both the sum and actual white reflectance curve exceed the Kubelka-Munk limitation
-that requires values to be no larger than one. This means we cannot construct all colors from just the red, green, and
-blue curve, but we must provide cyan, yellow, magenta and white to cover the entire sRGB gamut, and even then, colors
-close to white cannot be properly represented to high accuracy.
+curve is solved for independently. This works generally well, but the red, green, and blue reflectance curves do not sum
+up perfectly to the white reflectance curve, and both the sum and actual white reflectance curve exceed the Kubelka-Munk
+limitation that requires values to be no larger than one. This means we cannot construct all colors from just the red,
+green, and blue curves, but we must provide cyan, yellow, magenta and white to cover the entire sRGB gamut, and even
+then, colors close to white cannot be properly represented to high accuracy.
 
 In principle, if we were to approximate the reflectance curves of `#!color rgb(255 0 0)`, `#!color rgb(0 255 0 )`, and
 `#!color rgb(0 0 255)`, using the approach by Scott Burns, such that they also summed up to 1, we could calculate
@@ -211,8 +211,8 @@ ColorAide deviates from Spectral.js and attempts to do just this.
 The D65 illuminant referenced CMFs won't give a perfect sRGB value of `(1, 1, 1)` due to a slightly different white
 point compared to the CSS D65. ColorAide, when calculating the reflectance curve, adapts the white points to match so
 that white properly acts as a perfect reflector. We then solve for `#!color rgb(255 0 0)`,
-`#!color rgb(0 255 0 )`, and `#!color rgb(0 0 255)` with joint solver based on Scott Burns approach so that each curve
-is solved relative to each other with the added constraint that they must sum up to the perfect reflector.
+`#!color rgb(0 255 0 )`, and `#!color rgb(0 0 255)` with a joint solver based on Scott Burns' approach so that each
+curve is solved relative to each other with the added constraint that they must sum up to the perfect reflector.
 
 Primary\ Reflectance\ Curves |
 ---------------------------- |
@@ -222,7 +222,7 @@ Primary\ Reflectance\ Curves |
 
 This allows us to represent any color within the sRGB gamut using just the RGB primary curves without having a gap near
 pure white. We can also just use 3 curves instead of the 7 that Spectral.js requires because we can now properly
-generate the the other four curves without issues.
+generate the other four curves without issues.
 
 ![Primary Reflectance Curves](images/reflectance-curves.png)
 /// figure-caption
@@ -241,7 +241,7 @@ its own curve.
 ///
 
 With the ability to represent any color within our gamut as a reflectance curve, we then can mix colors by generating
-their curve and then applying Kubelka-Munk theory by converting those curves into absorption and scattering coefficient
+their curve and then applying Kubelka-Munk theory by converting those curves into absorption and scattering coefficients
 and mixing them linearly. Once mixed, we can transform them back to a reflectance curve and then back to our target
 color space.
 
@@ -254,7 +254,7 @@ It should be noted that when using this approach, the mixing of the colors can t
 Spectral.js noticed this and found that weighting the mix such that more luminous colors had more weight produced more
 natural lighting when mixing.
 
-The final way that ColorAide deviates from the Spectral.js is that we ensure sane behavior for colors that extend beyond
+The final way that ColorAide deviates from Spectral.js is that we ensure sane behavior for colors that extend beyond
 the sRGB gamut. Using the approach as described works for colors within the sRGB gamut, but doesn't cover colors outside
 the sRGB gamut. This is because Kubelka-Munk does not handle reflectance values above 1 well. When passing in colors
 outside the sRGB gamut, it is possible to create reflectance curves that extend outside the required range.
@@ -272,7 +272,7 @@ Color.interpolate([c1, c2], method='spectral')
 Steps(Color.steps([c1, c2], method='spectral', steps=9))
 ```
 
-Spectral mixing comes in too flavors: normal and continuous.
+Spectral mixing comes in two flavors: normal and continuous.
 
 ```py play
 colors = [
@@ -299,12 +299,12 @@ Custom.interpolate(['#51A5E6', '#79AF58', '#92A854', '#A097BE', '#CF8E38', '#CF8
 
 ## Cubic Spline Interpolation
 
-Linear interpolation is nice because it is easy to implement, and due to its straight forward nature, pretty fast. With
+Linear interpolation is nice because it is easy to implement, and due to its straightforward nature, pretty fast. With
 that said, it doesn't always have the smoothest transitions. It turns out that there are other piecewise ways to
 interpolate that can yield smoother results.
 
 Inspired by some efforts seen on the [web][catmull-observe] and in the great JavaScript library
-[Culori](https://culorjs.org), ColorAide implements a number of spline based interpolation methods.
+[Culori](https://culorijs.org), ColorAide implements a number of spline based interpolation methods.
 
 Because splines require taking into account more than two colors at a time, all spline based interpolation methods are
 built off of the [`continuous` interpolation](#continuous-interpolation) approach of handling undefined values.
@@ -354,9 +354,9 @@ path to pass out of gamut if interpolating on an edge.
 It can be used by specifying `natural` as the interpolation method.
 
 > [!tip]
-> By default, end conditions are set to `natural`, and while not recommended, you can set `end_cond` to `not-a-not`, but
-> that would undo the behavior that constrains the interpolation to pass through the end points, a characteristic of the
-> natural boundary conditions.
+> By default, end conditions are set to `natural`, and while not recommended, you can set `end_cond` to `not-a-knot`,
+> but that would undo the behavior that constrains the interpolation to pass through the end points, a characteristic of
+> the natural boundary conditions.
 
 ### Catmull-Rom
 
@@ -376,7 +376,7 @@ Custom.interpolate(['#51A5E6', '#79AF58', '#92A854', '#A097BE', '#CF8E38', '#CF8
 ```
 
 The Catmull-Rom spline is another "interpolating" spline that passes through all of its data points, similar to the
-"natural" spline in that it passes through all the points, but it but does not share the same continuity and properties
+"natural" spline in that it passes through all the points, but it does not share the same continuity and properties
 of a "natural" spline.
 
 - **Interpolation**: Passes through all control points.
@@ -384,7 +384,7 @@ of a "natural" spline.
 - **Local Control**: Adjustments of one point won't affect the entire curve.
 
 With Catmull-Rom, changing one point won't affect the entire curve, but has a more local effect. Depending on the data
-set, can have more overshoot than Natural and can exhibit unwanted oscillation.
+set, it can have more overshoot than Natural and can exhibit unwanted oscillation.
 
 > [!tip]
 > By default, `catrom` uses `not-a-knot` end conditions which do not introduce end point bias, but you can set
@@ -423,18 +423,18 @@ sometimes be too constrained and give less smooth results.
 So far, we've only shown examples of continuous interpolation methods. To clarify, we are using "continuous" in a
 slightly different way than we discussed [earlier](#continuous-interpolation). When we say "continuous" here, we simply
 mean that the colors in the interpolation smoothly transition from one color to the other. But when creating charts or
-graphs, some times you'd like to categorize data such that a range of values correspond to a specific color. For this,
-we can use `discrete`, which like `intrpolate`, returns an interpolation object, but the ranges will be discrete.
+graphs, sometimes you'd like to categorize data such that a range of values correspond to a specific color. For this,
+we can use `discrete`, which like `interpolate`, returns an interpolation object, but the ranges will be discrete.
 
-By default, ranges are calculated directly form the input colors. So if you had three colors, the interpolation would be
-broken up into 3 ranges. Compare this with the "continuous" interpolation we methods we showed earlier.
+By default, ranges are calculated directly from the input colors. So if you had three colors, the interpolation would be
+broken up into 3 ranges. Compare this with the "continuous" interpolation methods we showed earlier.
 
 ```py play
 Color.discrete(['red', 'green', 'blue'])
 Color.interpolate(['red', 'green', 'blue'])
 ```
 
-If we specify `step`, we can create a larger or smaller color scale using the input colors to interpolate the new color
+If we specify `steps`, we can create a larger or smaller color scale using the input colors to interpolate the new color
 scale. And we can use any of the aforementioned interpolation methods to help generate this new discrete scale.
 
 ```py play
@@ -443,7 +443,7 @@ Color.discrete(['red', 'green', 'blue'], steps=5, method='catrom')
 
 What makes this really useful is if you combine it with custom domains to process data. By default, the domain is
 `[0, 1]`, but we can change this to directly correlate the data with our quantized color samples. For instance, let's
-use a series of discrete colors to represent temperature. Additionally, let's use [`domain`](#domains) to associate a
+use a series of discrete colors to represent temperature. Additionally, let's use [`domain`](#domains) to associate
 temperature ranges with the given colors. Now when we input a temperature value, it will align with our discrete color
 scale.
 
@@ -468,10 +468,10 @@ learn more.
 
 ## Hue Interpolation
 
-In interpolation, hues are handled special allowing us to control the way in which hues are evaluated. By default, the
-shortest angle between two hues is targeted for interpolation, but the `hue` option allows us to redefine this behavior
-in a number of interesting ways: `shorter`, `longer`, `increasing`, `decreasing`, and `specified`. These hue "fix-ups"
-identify all possible ways in which we can interpolate a hue and come from the
+In interpolation, hues are handled specially, allowing us to control the way in which hues are evaluated. By default,
+the shortest angle between two hues is targeted for interpolation, but the `hue` option allows us to redefine this
+behavior in a number of interesting ways: `shorter`, `longer`, `increasing`, `decreasing`, and `specified`. These hue
+"fix-ups" identify all possible ways in which we can interpolate a hue and come from the
 [CSS level 4 specification](https://drafts.csswg.org/css-color-4/#hue-interpolation).
 
 > [!note] Specified
@@ -555,12 +555,12 @@ Color.interpolate(
 
 ## Interpolating with Alpha
 
-Interpolating color channels is pretty straight forward and uses traditional linear interpolation logic, but when
+Interpolating color channels is pretty straightforward and uses traditional linear interpolation logic, but when
 introducing transparency to a color, interpolation uses a concept known as premultiplication which alters the normal
 interpolation process.
 
 Premultiplication is a technique that tends to produce better results when two colors have differing transparency. It
-essentially accounts for the transparency and uses it to _weight_ how may a given color channel will contribute to the
+essentially accounts for the transparency and uses it to _weight_ how much a given color channel will contribute to the
 interpolation. A more transparent color's channels will naturally contribute less.
 
 Consider the following example. Normally, when transitioning to a "transparent" color, the colors will be more gray
@@ -574,7 +574,7 @@ Color.interpolate(['white', 'transparent'], space='srgb')
 ```
 
 As a final example, below we have an opaque orange and a blue that is quite transparent. Logically, the blue shouldn't
-have as big an affect on the overall color as it is so faint, and yet, in the un-premultiplied example, when mixing the
+have as big an effect on the overall color as it is so faint, and yet, in the un-premultiplied example, when mixing the
 colors equally, we see that the resultant color is also equally influenced by the hue of both colors. In the
 premultiplied example, we see that orange is still quite dominant at 50% as it is fully opaque.
 
@@ -602,7 +602,7 @@ need to mimic the same behavior of a system that does not use premultiplied inte
 > like `hue`, `progress`, etc.
 
 The `mix` function is built on top of the [`interpolate`](#linear-interpolation) function and provides a simple, quick,
-and intuitive simple mixing of two colors. Just pass in a color to mix with the base color, and you'll get an equal mix
+and intuitive mixing of two colors. Just pass in a color to mix with the base color, and you'll get an equal mix
 of the two.
 
 ```py play
@@ -631,7 +631,7 @@ color afterwards.
 Color("red").mix("blue", 0.2)
 ```
 
-Mixing will always return a new color unless `in_place` is set `#!py3 True`.
+Mixing will always return a new color unless `in_place` is set to `#!py3 True`.
 
 ## Weighted Mixing
 
@@ -640,7 +640,7 @@ Mixing will always return a new color unless `in_place` is set `#!py3 True`.
 While [`mix`](#mixing) provides a way to mix any two colors together, `weighted_mix` allows the mixing of any number of
 colors.
 
-Instead of using a single percentage to indicate  what color on an interpolation line you desire, `weighted_mix` takes a
+Instead of using a single percentage to indicate what color on an interpolation line you desire, `weighted_mix` takes a
 list of weights that allows you to specify ratios of colors.
 
 Below, we are going to mix 3 parts orange to 2 parts purple to 1 part white within Oklab.
@@ -708,16 +708,16 @@ Steps([Color.weighted_mix(colors, [1, 1, i], method='spectral') for i in alg.lin
 ```
 
 Like normal `mix`, the default space is Oklab, and it supports options such as [`carryforward`](#carrying-forward),
-[`powerless`](#powerless-hues), and disabling premultiplication with `premultiply`.
+[`powerless`](#powerless-hues), and disabling premultiplication with `premultiplied`.
 
-Unlike normal `mix`, it ignore special progress easings, requests to specify domains and padding, and does not perform
+Unlike normal `mix`, it ignores special progress easings, requests to specify domains and padding, and does not perform
 extrapolation.
 
 ## Averaging
 
 Color averaging is a specialized form of [`weighted_mix`](#weighted-mixing) that takes a list of colors and returns the
-average of the color space, the default being linear sRGB. Averaging can be applied in both rectangular and polar color
-spaces.
+average in the given color space, the default being linear sRGB. Averaging can be applied in both rectangular and polar
+color spaces.
 
 ![Average RGB](images/avg-rgb.png)
 
@@ -726,7 +726,7 @@ Color.average(['red', 'green', 'yellow', 'blue'], [1, 1, 1, 1])
 ```
 
 Rectangular space averaging results will often be comparable to just using `weighted_mix`, but there are some
-differences; when performed in a polar spaces, the hue will be returned as the circular mean. Averaging this way will
+differences; when performed in a polar space, the hue will be returned as the circular mean. Averaging this way will
 always return the same results regardless of ordering.
 
 ![Average HSL](images/avg-hsl.png)
@@ -794,18 +794,18 @@ Color.steps(["red", "blue"], steps=10)
 
 If desired, multiple colors can be provided, and steps will be returned for all the interpolated segments. When
 interpolating multiple colors, [piecewise interpolation](#piecewise-interpolation) is used (which is covered in more
-detail later).
+detail earlier).
 
 ```py play
 Color.steps(["red", "orange", "yellow", "green"], steps=10)
 ```
 
 Steps can also be configured to return colors based on a maximum Delta E distance. This means you can ensure the
-distance between all colors is no greater than a certain value.
+distance between adjacent colors is no greater than a certain value.
 
-In this example, we specify the color `#!color color(display-p3 0 1 0)` and interpolate steps between `#!color red`.
-The result gives us an array of colors, where the distance between any two colors should be no greater than the Delta E
-result of 10.
+In this example, we specify the color `#!color color(display-p3 0 1 0)` and interpolate steps between it and
+`#!color red`. The result gives us an array of colors, where the distance between any two adjacent colors should be no
+greater than the Delta E result of 10.
 
 ```py play
 Color.steps(
@@ -816,12 +816,12 @@ Color.steps(
 )
 ```
 
-`max_steps` can be used to limit the results of `max_delta_e` in case result balloons to an unexpected size. Obviously,
-this affects the Delta E between the colors inversely. It should be noted that steps are injected equally between every
-color when satisfying a max Delta E limit in order to avoid shifting the midpoint. In some cases, in order to satisfy
-both the `max_delta_e` and the `max_steps` requirement, the number of steps may even be clipped such that they are less
-than the `max_steps` limit. `max_steps` is set to `#!py3 1000` by default, but can be set to `#!py3 None` if no limit is
-desired.
+`max_steps` can be used to limit the results of `max_delta_e` in case the result balloons to an unexpected size.
+Obviously, this affects the Delta E between the colors inversely. It should be noted that steps are injected equally
+between every color when satisfying a max Delta E limit in order to avoid shifting the midpoint. In some cases, in order
+to satisfy both the `max_delta_e` and the `max_steps` requirement, the number of steps may even be clipped such that
+they are less than the `max_steps` limit. `max_steps` is set to `#!py3 1000` by default, but can be set to `#!py3 None`
+if no limit is desired.
 
 ```py play
 Color.steps(
@@ -848,7 +848,7 @@ Color.steps(
 
 `steps` uses the color class's default ∆E method to calculate max ∆E, the current default ∆E being ∆E^\*^~ab~. While
 using something like ∆E^\*^~00~ is far more accurate, it is a much more expensive operation. If desired, the class's
-default ∆E can be changed via subclassing the color object and changing `DELTA_E` class variable or by manually
+default ∆E can be changed via subclassing the color object and changing the `DELTA_E` class variable or by manually
 specifying the method via the `delta_e` parameter.
 
 
@@ -928,13 +928,14 @@ By default, ColorAide uses linear transitions when interpolating, but there are 
 transition may be desired. This can be achieved by using the `progress` parameter on any of the interpolation related
 functions provided by ColorAide.
 
-`progress` accepts an easing function that takes a single `time` input and returns a new `time` input. This allows for a
-user to augment the rate of change when transitioning from one color to another. Inputs are almost always between 0 - 1
-unless [`extrapolate`](#extrapolation) is enabled and the user has manually input a range beyond 0 - 1. Even a change in
-[domain](#domains) will not affect the range as once the domain is accounted for, internally the domain [0, 1] is used.
+`progress` accepts an easing function that takes a single `time` input and returns a new `time` output. This allows for
+a user to augment the rate of change when transitioning from one color to another. Inputs are almost always between 0 -
+1 unless [`extrapolate`](#extrapolation) is enabled and the user has manually input a range beyond 0 - 1. Even a change
+in [domain](#domains) will not affect the range as once the domain is accounted for, internally the domain [0, 1] is
+used.
 
 ColorAide provides 5 basic easing functions out of the box along with `cubic_bezier` which is used to create all of the
-aforementioned easing function except `linear`, which simply returns what is given as an input.
+aforementioned easing functions except `linear`, which simply returns what is given as an input.
 
 > [!tip] Create Your Own Cubic Bezier Easings Online: https://cubic-bezier.com
 
@@ -1207,10 +1208,10 @@ alignment, but mix always accepts a percentage of [0, 1], regardless of the unde
 ## Extrapolation
 
 By default, ColorAide clamps the entire progress of an interpolation to always be within the domain ([0, 1] by default).
-In most cases, this is more what most user expects and why this is the default. It should be noted that this does not
+In most cases, this is what most users expect and why this is the default. It should be noted that this does not
 affect easing functions, as the clamping is done prior to any easing function calls.
 
-If it is desired to extrapolate past 0 and 1, `extrapolate` can set to `#!py3 True` on all interpolation methods.
+If it is desired to extrapolate past 0 and 1, `extrapolate` can be set to `#!py3 True` on all interpolation methods.
 
 ```py play
 Color('red').mix('blue', 0.5)
@@ -1218,7 +1219,7 @@ Color('red').mix('blue', -0.5, extrapolate=True)
 ```
 
 As a larger example, we can purposely interpolate over a range with values beyond 0 and 1. Here we extended the range
-to -0.5 and 1.5.
+to -0.25 and 1.25.
 
 ```py play
 offset, factor = 0.25, 1.5
@@ -1242,12 +1243,12 @@ Color.interpolate([stop('red', 0.25), stop('blue', 0.75)], space='srgb', extrapo
 
 Color spaces that have hue coordinates often have rules about when the hue is considered relevant. For instance, in the
 HSL color space, if saturation is zero, the hue is essentially powerless. This is because the color is "without color"
-or achromatic; therefore, the hue can have no affect on the actual color.
+or achromatic; therefore, the hue can have no effect on the actual color.
 
 ColorAide will generally respect the values a user provides, so if an achromatic HSL color is given a hue of 270
 degrees, ColorAide will accept it, but the hue will not affect the color in any meaningful way.
 
-During conversions, such context is lost, and if an achromatic color is converted to the color space like HSL, the
+During conversions, such context is lost, and if an achromatic color is converted to a color space like HSL, the
 resultant color will have a hue that is noted as undefined. This is simply because there is no good hue for achromatic
 colors as they play no part in the color. Any hue is actually incorrect as achromatic colors have no real hue. Instead,
 colors will be returned with a value that represents that the hue is missing or undefined, or maybe better worded, could
@@ -1264,14 +1265,14 @@ ColorAide also uses `NaN`, or in Python `#!py3 float('nan')`, to represent undef
 when a hue is deemed undefined, the hue value will be set to `coloraide.NaN`, which is just a constant containing
 `#!py3 float('nan')`.
 
-When performing linear interpolation, where only two color's channels are ever being evaluated together at a given time,
+When performing linear interpolation, where only two colors' channels are ever being evaluated together at a given time,
 if one color's channel has a `NaN`, the other color's channel will be used as the result. If both colors have a `NaN`
 for the same channel, then `NaN` will be returned.
 
 > [!tip] Continuous NaN Handling
 > `NaN` handling is a bit different for the [Continuous](#continuous-interpolation) and
-> [Cubic Spline](#cubic-spline-interpolation) interpolation approaches. Linear only evaluates colors at a given time,
-> while the others will take into consideration more than two colors. Because the context is much wider and more
+> [Cubic Spline](#cubic-spline-interpolation) interpolation approaches. Linear only evaluates two colors at a given
+> time, while the others will take into consideration more than two colors. Because the context is much wider and more
 > complicated, `NaN` values will often get context from both sides.
 
 Notice that in this example, because white's saturation is zero, the hue is undefined. Because the hue is undefined,
@@ -1297,7 +1298,7 @@ color.mix(color2, space="hsl")
 
 Technically, any channel can be set to `NaN`. And there are various ways to do this. The
 [Color Manipulation documentation](./manipulation.md#undefined-values) goes into the details of how these `NaN` values
-naturally occur and the various ways a user and manipulate them.
+naturally occur and the various ways a user can manipulate them.
 
 ## Carrying-Forward
 
@@ -1306,7 +1307,7 @@ naturally occur and the various ways a user and manipulate them.
 > or feature could be removed entirely. Use at your own risk.
 
 CSS introduces the concept of carrying-forward undefined channels of like color spaces during conversion to the
-interpolating color space. The idea is to provide a sane handling to users who specified undefined channels for
+interpolating color space. The idea is to provide sane handling for users who specified undefined channels for
 interpolation, but did not account for the conversion to the interpolating color space.
 
 If a color has undefined channels, and is converting to a like color space, after conversion the new color will have the
@@ -1336,12 +1337,12 @@ Depending on the color space, carrying-forward may have better or worse results.
 
 The following table shows channel components supported for `carryforward`. Spaces may use different names for their
 channels, but if they are derived from the related space classes, their channels are supported. For instance, `xyz` is
-derived from `RGBish`, so `x`, `y`, and `z` is treated like super saturated `r`, `g`, and `b`.
+derived from `RGBish`, so `x`, `y`, and `z` are treated like super saturated `r`, `g`, and `b`.
 
 Space\ Type  | Channel\ Equivalents
 ------------ | --------
 `RGBish`     | `r`, `g`, `b`
-`Labish`     | `l`
+`Labish`     | `l`, `a`, `b`
 `LChish`     | `l`, `c`, `h`
 `HSLish`     | `h`, `s`, `l`
 `HSVish`     | `h`, `s`, `v`

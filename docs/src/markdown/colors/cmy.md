@@ -27,7 +27,7 @@ The CMY color model is a subtractive color model in which cyan, magenta and yell
 in various ways to reproduce a broad array of colors. The name of the model comes from the initials of the three
 subtractive primary colors: cyan, magenta, and yellow.
 
-The CMY color space, as ColorAide Extras has chosen to implement it, is directly calculated from the sRGB color space,
+The CMY color space, as ColorAide has chosen to implement it, is directly calculated from the sRGB color space,
 and as such, is based off the sRGB primaries.
 
 [Learn more](https://en.wikipedia.org/wiki/CMY_color_model).

@@ -25,7 +25,7 @@ Okhsl was created by Björn Ottosson and is a transform of the [Oklab](./oklab.m
 gamut perceptually in an HSL color model. The aim was to create a color space that was better suited for being used in
 color pickers than the current HSL.
 
-_[Learn about Okhsv](https://bottosson.github.io/posts/colorpicker/)_
+_[Learn about Okhsl](https://bottosson.github.io/posts/colorpicker/)_
 ///
 
 ## Channel Aliases

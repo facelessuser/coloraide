@@ -6,9 +6,9 @@ icon: lucide/chart-scatter
 Colors are generally composed of two parts, luminance and chromaticity. Luminance refers to the brightness while
 chromaticity refers to the hue and colorfulness.
 
-Separating out chromaticity from luminance, we can create a 2D from the chromaticity where we are able to plot the full
-spectrum of visible color. Over time, there have been multiple approaches to expressing chromaticity, the most common
-being: CIE 1931, CIE 1964, or CIE 1976.
+Separating out chromaticity from luminance, we can create a 2D diagram from the chromaticity where we are able to plot
+the full spectrum of visible color. Over time, there have been multiple approaches to expressing chromaticity, the most
+common being: CIE 1931, CIE 1960, or CIE 1976.
 
 /// tab | 1931 xy Chromaticity Diagram
 ![1931 xy Diagram](images/1931-xy.png)
@@ -18,7 +18,7 @@ being: CIE 1931, CIE 1964, or CIE 1976.
 ![1960 uv Diagram](images/1960-uv.png)
 ///
 
-/// tab | 1931 u'v' Chromaticity Diagram
+/// tab | 1976 u'v' Chromaticity Diagram
 ![1976 u'v' Diagram](images/1976-uv.png)
 ///
 
@@ -34,8 +34,8 @@ When combined with luminance, we can add depth when viewing a gamut within the c
 
 ## Getting Chromaticity Coordinates
 
-ColorAide provides a few  ways to access chromaticity. The first method, `split_chromaticity()`, allows for decomposing
-a color into it's two basic parts: chromaticity and luminance. The result is a 3 coordinates list containing the 2D
+ColorAide provides a few ways to access chromaticity. The first method, `split_chromaticity()`, allows for decomposing
+a color into its two basic parts: chromaticity and luminance. The result is a 3 coordinate list containing the 2D
 chromaticity coordinates followed by the luminance. By default, values are exported in the format u'v'Y, where u'v' is
 the chromaticity coordinates in the CIE 1976 system and Y is the luminance taken directly from XYZ.
 
@@ -109,8 +109,8 @@ supplied using the same white point as the targeted color space. Chromaticity co
 coordinates without luminance or with luminance.
 
 ```py play
-uvY = Color('red').uv()
-Color.chromaticity('srgb', uvY)
+uv = Color('red').uv()
+Color.chromaticity('srgb', uv)
 ```
 
 If only 2D chromaticity points are given, Y will be assumed as 1. When luminance is maxed out like this, it may be
@@ -123,7 +123,7 @@ When scaling/normalization is enabled, it is performed by utilizing the [`scale`
 but it is applied to all colors for the purpose of normalization, not just out-of-gamut colors.
 
 Since coordinates can be given as 2D coordinates (with no luminance) or 3D coordinates (with luminance), luminance will
-be respected when given and preserved except for very bright colors which max out max saturation in the RGB space. If no
+be respected when given and preserved except for very bright colors which max out saturation in the RGB space. If no
 luminance is given, 1 is assumed and the colors will be returned with max saturation.
 
 ```py play
@@ -158,7 +158,7 @@ c2 = Color.chromaticity('prophoto-rgb', c1.split_chromaticity()).convert('srgb')
 c1, c2.convert('prophoto-rgb')
 ```
 
-With that said, there may be times when you have chromaticity coordinates that use a white point which no current
+With that said, there may be times when you have chromaticity coordinates that use a white point which no currently
 supported color space supports. `chromaticity()` does provide a way of gamut mapping such coordinates by simply
 specifying the white point of the provided chromaticity coordinates. To illustrate, we'll take the same example, but
 this time create a color under sRGB directly with ProPhoto chromaticities, the difference is that we will pass
@@ -177,7 +177,7 @@ registered color spaces. In general, the API is set up with this expectation to 
 the user will not need to manually specify a white point, but it is possible that a user may be working with or
 exporting chromaticity coordinates to/from an unsupported, external space using an altogether different white point.
 We may need to specify that white point, but it may be in a format that ColorAide doesn't expect. Luckily, ColorAide
-provides a simple way to convert from between various chromaticity formats and convert to and from tristimulus (XYZ)
+provides a simple way to convert between various chromaticity formats and convert to and from tristimulus (XYZ)
 values.
 
 ```py play
@@ -194,8 +194,8 @@ Color.convert_chromaticity('xyz', 'xy-1931', Color('white').convert('xyz-d65').c
 > isn't technically incorrect as any chromaticity pair with zero luminance will be equal to `#!color black` in XYZ.
 > ColorAide normally accounts for this and aligns the point using the targeted color's white point, but when manually
 > converting using `convert_chromaticity()`, such context is unavailable. If you are converting external XYZ values to
-> chromaticity coordinates and would like to align, `#!color black` on the achromatic axis, simply pass in the white point
-> for context.
+> chromaticity coordinates and would like to align `#!color black` on the achromatic axis, simply pass in the white
+> point for context.
 >
 > ```py play
 > black = Color('black')

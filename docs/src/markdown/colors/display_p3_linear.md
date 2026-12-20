@@ -64,7 +64,7 @@ Color("display-p3-linear", [0.88926, 0.39697, 0.04432]).to_string()
 
 ```py
 from coloraide import Color as Base
-from coloraide.spaces.display_p3_linear import DisplayP3
+from coloraide.spaces.display_p3_linear import DisplayP3Linear
 
 class Color(Base): ...
 

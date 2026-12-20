@@ -18,7 +18,7 @@ way to simulate _most_ CSS logic.
 ### What is Not Supported?
 
 It should be noted that ColorAide does not provide compatibility for CSS parse-time clamping. CSS clamps RGB channels
-when using `rgb()` syntax, it clamps lightness of Lab and LCh color spaces (Oklab and OkLCh included), it clamps
+when using `rgb()` syntax, it clamps lightness of Lab and LCh color spaces (Oklab and OkLCh included), and it clamps
 hues, chroma, and saturation in many cylindrical color spaces. ColorAide does not do any of this.
 
 - ColorAide only clamps channels if the conversion algorithm requires it or when performing gamut mapping/clipping.
@@ -35,35 +35,35 @@ special parameters when using the appropriate, related functions, but if desired
 `Color` class. It should be noted that while all of these are defined in the CSS spec, some may not actually be
 implemented at this time. The three features are as follows:
 
-1.  Using chroma reduction in OkLCh is the recommend CSS approach. There are multiple algorithms that are suggested in
-    the CSS spec, and  ColorAide uses the `raytrace` approach that we developed. ColorAide also offers `minde-chroma`
+1.  Using chroma reduction in OkLCh is the recommended CSS approach. There are multiple algorithms that are suggested in
+    the CSS spec, and ColorAide uses the `raytrace` approach that we developed. ColorAide also offers `minde-chroma`
     which uses the MINDE chroma reduction approach. While the `raytrace` approach is the default, either approach can be
     used, and if one approach is preferred over the other, the default approach can be changed by subclassing `Color`.
 
     It should be noted that current browsers have not yet implemented these and still only clip colors, but that will
-    likely change in the future. If you want to mimic current browsers, you can subclass `Color` by using `clip` or
-    changing the default to `clip`.
+    likely change in the future. If you want to mimic current browsers, you can use `clip` directly or subclass `Color`
+    and change the default to `clip`.
 
     There is a further change being discussed that could change the CSS recommendation to gamut map with one of the
     aforementioned algorithms to `rec2020`, and then clip to `rec2020`, `display-p3`, or `srgb`. It can be noted this
-    assumes gamuts that fit inside `rec2020` which ColorAide has a number that do not. It is unlikely that ColorAide
+    assumes gamuts that fit inside `rec2020` but ColorAide has a number that do not. It is unlikely that ColorAide
     will implement an approach so highly tailored to only three gamuts, and it would be suggested to just apply
     `#!py color.fit('rec2020').clip('srgb')` which would do exactly what they are proposing. We will likely re-evaluate
     our stance if/when such a change finally makes it to the CSS spec.
 
-2.  CSS defines a concept of auto powerless handling in CSS will force hues to be interpolated as powerless if under
-    certain circumstances. This usually happens when a color space's chroma/saturation components are zero. While this
+2.  CSS defines a concept of auto powerless handling which will force hues to be interpolated as powerless under certain
+    circumstances. This usually happens when a color space's chroma/saturation components are zero. While this
     behavior does make general sense, and ensures that a user is always treating achromatic colors as achromatic, it
     cripples the user's control of how a color is interpolated, but may be preferred depending on how you use colors.
 
     ColorAide, by default, respects what the user has explicitly specified. If a user has a component set as undefined,
-    it is treated as undefined, if it is explicitly set to a numerical value, it is treated defined. This makes
+    it is treated as undefined. If it is explicitly set to a numerical value, it is treated as defined. This makes
     interpolation very transparent. Only through natural conversions or explicit user intervention do hues become
     achromatic. If a user has explicitly defined a hue, they need to use `normalize()` to force ColorAide to update
     powerless hues.
 
     With all of this said, there are times when a user may want to force powerless hues, even when not explicitly
-    defined, in these cases ColorAide can enforce this behavior during interpolation via the `powerless` parameter.
+    defined. In these cases, ColorAide can enforce this behavior during interpolation via the `powerless` parameter.
 
 3.  CSS also defines the idea of carrying forward undefined values during interpolation. Essentially, if a user
     specifies an undefined component, but interpolation is performed in a different color space, after conversion, if
@@ -72,26 +72,26 @@ implemented at this time. The three features are as follows:
     be carried over to Display P3.
 
     The concept is interesting, but it can sometimes be a bit surprising in some cases. Currently, ColorAide does not
-    enable this by default, but it can be done so via the `carryforward` parameter when interpolating.
+    enable this by default, but it can be done via the `carryforward` parameter when interpolating.
 
 If a CSS compatible color object that has all these features enabled by default is required, one can be derived from the
-base `Color` class. All four features can be forced as enabled by default as shown below.
+base `Color` class. All three features can be forced as enabled by default as shown below.
 
 ```py
 from coloraide import Color as Base
 
-class Color(base):
+class Color(Base):
     POWERLESS = True
     CARRYFORWARD = True
 ```
 
-To change the gamut mapping algorithm to either current browser approach (clipping) or to use the other suggested gamut
-mapping algorithm, see below.
+To change the gamut mapping algorithm to either the current browser approach (clipping) or to use the other suggested
+gamut mapping algorithm, see below.
 
 ```py
 from coloraide import Color as Base
 
-class Color(base):
+class Color(Base):
     FIT = "clip"  # or "minde-chroma"
     POWERLESS = True
     CARRYFORWARD = True
@@ -100,8 +100,8 @@ class Color(base):
 ## Round Trip Accuracy
 
 In general, ColorAide is careful to provide good round trip conversions where practical. What this means is that we
-try to maintain a high level of accuracy so that when a color is converted to a different color and back that it will be
-very close, if not exactly, the same.
+try to maintain a high level of accuracy so that when a color is converted to a different color space and back that it
+will be very close, if not exactly, the same.
 
 In general, we are able to keep decent round tripping by not clipping values during conversion and maintaining as high a
 level of precision as we can, but there are some cases where the high level of round trip accuracy cannot be maintained,
@@ -109,7 +109,7 @@ or even at all. There are even reasons where we willfully choose to sacrifice so
 uphold intuitive expectations for the user.
 
 If you are a color scientist or you work in certain industries, there are definite reasons to uphold accuracy at all
-costs, but sometimes, you just want the colors to do the what you expect them to do. ColorAide tries to live in the
+costs, but sometimes, you just want the colors to do what you expect them to do. ColorAide tries to live in the
 space between. We try to provide accurate color round tripping except when it comes at the cost of practicality.
 
 ### Limitations of The Color Space
@@ -158,7 +158,7 @@ is with cylindrical color models.
 ColorAide aims to make colors easy to use, but the one case that can frustrate users is interpolating with an achromatic
 color using a cylindrical color space.
 
-Achromatic colors do not have a hue, but all conversions end up yielding something for hue, even it has no practical
+Achromatic colors do not have a hue, but all conversions end up yielding something for hue, even if it has no practical
 meaning. This can cause odd color shifts when interpolating with an achromatic color. In order to get logical results
 when doing interpolation, we detect when a color is achromatic (or very close to achromatic) and set the hues to
 undefined. This helps us to identify achromatic cases and helps us to prevent weird color shifts when interpolating
@@ -172,7 +172,7 @@ Color.interpolate(['lch(75 100 180)', 'lch(75 0 none)'], space='lch')
 Because of [floating point issues](#floating-point-math), conversions to cylindrical color spaces do not always satisfy
 the requirements to be recognized as achromatic colors.
 
-As an example, HSL colors are achromatic when the sRGB color it is derived from has all color channels equal to each
+As an example, HSL colors are achromatic when the sRGB color they are derived from has all color channels equal to each
 other. Let's say we convert the color `#!color darkgray` to the XYZ D65 color space and then back again. We can see that
 what was once a color with all color channels equal to each other is now a color that has color channels very nearly
 equal to each other.
@@ -184,7 +184,7 @@ c2 = c1.convert('xyz-d65').convert('srgb')
 c2[:-1]
 ```
 
-These two colors are intended to be the same, but one satisfies the requirement to have the HSL hue set to `NaN`, but
+These two colors are intended to be the same, but one satisfies the requirement to have the HSL hue set to `NaN`, and
 the other does not. This is a case where accuracy vs practicality comes into play. We all know the color is essentially
 still `#!color darkgray`, and that is what the user intends. To allow this to work seamlessly, we apply a little
 leniency to the achromatic rules and state that if the color is very, very close to being achromatic, we will consider
@@ -225,23 +225,23 @@ from coloraide import util
 util.xy_to_xyz((0.31272, 0.32903))
 ```
 
-Some may use a variant that is calculated differently and may round the result some number of decimals.
+Some may use a variant that is calculated differently and may round the result to some number of decimals.
 
 ```py play
 [0.95047, 1.00000, 1.08883]
 ```
 
 The point is that when color algorithms are developed, an assumption of what the definition of specific white points has
-to made, and the people who write these algorithms can often make very different assumptions. Some papers on new color
-space may even make general claims of using a D65 white point without ever specifying precisely what was used.
+to be made, and the people who write these algorithms can often make very different assumptions. Some papers on new
+color spaces may even make general claims of using a D65 white point without ever specifying precisely what was used.
 
 If you were to do a search for how to convert XYZ D65 values to sRGB, you might find slightly different transform
-matrices, each assuming a different D65 white point, further, the final matrix may be rounded to 16 bits or 32 bits.
+matrices, each assuming a different D65 white point. Further, the final matrix may be rounded to 16 bits or 32 bits.
 Without knowing the specific white points used in a given algorithm, it is easy to piece together color logic that uses
 a different definition of a given white point at different stages of manipulation. This can often introduce noise.
 
-ColorAide, like all libraries, must make assumptions regarding all the white points it uses. We noted that previously
-that, when talking about D65, ColorAide uses a white point generated from xy chromaticity points that are rounded to 4
+ColorAide, like all libraries, must make assumptions regarding all the white points it uses. We noted previously that,
+when talking about D65, ColorAide uses a white point generated from xy chromaticity points that are rounded to 4
 decimals. This isn't a statement about what is more accurate, but simply noting that it is a fairly common convention,
 and we've adopted it.
 
@@ -255,6 +255,6 @@ will state what the white point assumption is, and if the incoming XYZ differs f
 adaptation will occur. This helps to ensure cleaner conversions between spaces.
 
 There are times when we may have only the name of a white point, but no specifics to determine what the precise values
-of the white point used was. An algorithm may also have low precision values (16 bit vs the 64 bit values that are
-often used in ColorAide) making it difficult infer what the original white used was. In these cases, we often must make
-an assumption and accept any noise that is introduced.
+of the white point used were. An algorithm may also have low precision values (16 bit vs the 64 bit values that are
+often used in ColorAide) making it difficult to infer what the original white used was. In these cases, we often must
+make an assumption and accept any noise that is introduced.

@@ -1,6 +1,6 @@
 # CAM02 JMh
 
-> [!failure] The CAM16 JMh color space is not registered in `Color` by default
+> [!failure] The CAM02 JMh color space is not registered in `Color` by default
 
 /// html | div.info-container
 > [!info | inline | end] Properties
@@ -19,7 +19,7 @@
 > ^\*^ Space is not bound to the range and is only used as a reference to define percentage inputs/outputs in
 > relation to the Display P3 color space.
 
-![CAM16 JMh](../images/cam02-jmh-3d.png)
+![CAM02 JMh](../images/cam02-jmh-3d.png)
 //// figure-caption
 The sRGB gamut represented within the CAM02 JMh color space.
 ////
@@ -41,8 +41,8 @@ Q    | Brightness
 M    | Colorfulness
 H    | Hue Quadrature
 
-A color space can be constructed of using a subset of these attributes: JCh, JMh, Jsh, QCh, QMh, Qsh, etc. You can also
-construct Lab like spaces taking using the hue and either C, M, or s. The `cam02-jmh` color space in ColorAide
+A color space can be constructed using a subset of these attributes: JCh, JMh, Jsh, QCh, QMh, Qsh, etc. You can also
+construct Lab like spaces by using the hue and either C, M, or s. The `cam02-jmh` color space in ColorAide
 represents the JMh configuration.
 
 [Learn more](https://www.researchgate.net/publication/221501922_The_CIECAM02_color_appearance_model).
@@ -67,7 +67,7 @@ point, an adapting luminance of 64 lux or a value of ~4 cd/m^2^, it uses the "gr
 background to 20, an "average" surround and leaves discounting set to `#!py False`. Variants such as
 [CAM02 UCS](./cam02_ucs.md), [CAM02 SCD](./cam02_scd.md), and [CAM02 LCD](./cam02_lcd.md) assume these same defaults.
 
-The default settings do not have to be used and a new CAM16 variant with different viewing conditions can be created.
+The default settings do not have to be used and a new CAM02 variant with different viewing conditions can be created.
 When doing this, the space should be derived from the default. A UCS variant would be derived from their defaults, etc.
 
 ```py play
@@ -116,7 +116,7 @@ Channels | Aliases
 
 ## Input/Output
 
-The CAM16 JMh space is not currently supported in the CSS spec, the parsed input and string output formats use
+The CAM02 JMh space is not currently supported in the CSS spec, the parsed input and string output formats use
 the `#!css-color color()` function format using the custom name `#!css-color --cam02-jmh`:
 
 ```css-color

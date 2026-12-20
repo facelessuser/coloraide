@@ -44,7 +44,7 @@ Channels | Aliases
 
 ## Input/Output
 
-Rec. 709 is not supported via the CSS spec and the parser input and string output only supports the
+Rec. 2020 (OETF) is not supported via the CSS spec and the parser input and string output only supports the
 `#!css-color color()` function format using the custom name `#!css-color --rec2020-oetf`:
 
 ```css-color
@@ -55,11 +55,11 @@ When manually creating a color via raw data or specifying a color space as a par
 space name is always used:
 
 ```py
-Color("--rec2020-oetf", [0, 0, 0], 1)
+Color("rec2020-oetf", [0, 0, 0], 1)
 ```
 
 The string representation of the color object and the default string output will be in the
-`#!css-color color(rec2020 r g b / a)` form.
+`#!css-color color(--rec2020-oetf r g b / a)` form.
 
 ```py play
 Color("rec2020-oetf", [0.79198, 0.23098, 0.07376])

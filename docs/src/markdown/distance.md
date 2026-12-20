@@ -16,7 +16,7 @@ colors are close enough or far enough away from each other.
 ColorAide provides a simple euclidean color distance function. By default, it evaluates the distance in the CIELab color
 space, but it can be configured to evaluate in any color space, such as Oklab, etc. It may be less useful in some color
 spaces compared to others. Cylindrical spaces with polar coordinates will be converted to rectangular coordinates if
-specified. Some spaces might not be as very perceptually uniform.
+specified. Some spaces might not be very perceptually uniform.
 
 ```py play
 Color("red").distance("blue", space="srgb")
@@ -37,7 +37,7 @@ Color("red").delta_e("blue")
 ```
 
 When `method` is set, the specified ∆E algorithm will be used instead. For instance, below we use ∆E^\*^~00~ which is a
-more complex algorithm that accounts for the CIELab's weakness in perceptually uniformity. It does come at the cost of
+more complex algorithm that accounts for CIELab's weakness in perceptual uniformity. It does come at the cost of
 being a little slower.
 
 ```py play
@@ -55,8 +55,8 @@ Delta\ E                                 | Symmetrical           | Name         
 ---------------------------------------- | --------------------- | --------------- | ----------
 [∆E^\*^~ab~][de76]\ (CIE76)              | :octicons-check-16:   | `76`            | `space='lab-d65'`
 
-One of the first approaches to color distancing and is actually just Euclidean distancing in the [CIELab](./colors/lab_d65.md)
-color space.
+This is one of the first approaches to color distancing and is actually just Euclidean distancing in the
+[CIELab](./colors/lab_d65.md) color space.
 
 > [!note]
 > By default, Lab D65 is used for color distancing. In the print industry, it is common for Lab D50 to be used. If Lab
@@ -218,11 +218,11 @@ Both the Helmlab color space and the ∆E algorithm must be registered to use.
 ```py
 from coloraide import Color as Base
 from coloraide.distance.delta_e_helmlab import DEHelmlab
-from coloraide.spaces.helmlab import Helmlab
+from coloraide.spaces.helmlab_metric import HelmlabMetric
 
 class Color(Base): ...
 
-Color.register([Helmlab(), DEHelmlab()])
+Color.register([HelmlabMetric(), DEHelmlab()])
 ```
 
 ### Delta E CAM16
@@ -235,16 +235,12 @@ Delta\ E                                 | Symmetrical           | Name         
 
 The [CAM16 UCS](./colors/cam16_ucs.md) uniform color space applies an additional nonlinear transformation to lightness
 and colorfulness so that a color difference metric ΔE can be based more closely on Euclidean distance. This algorithm
-performs distancing using the CAM16 UCS color space. If desired `model` can be changed to use the SCD or LCD model for
-"small" and "large" distancing respectively
+performs distancing using the CAM16 UCS color space. If desired, `space` can be changed to use the SCD or LCD model for
+"small" and "large" distancing respectively.
 
 Parameter | Default     | Description
 --------- | ----------- | -----------
 `space`   | `cam16-ucs` | The CAM16 color space derived from the `CAM16UCS` space. `cam16-ucs`, `cam16-scd`, and `cam16-lcd` are provided in ColorAide (unregistered by default). Variants using different lighting environments can be created and registered and provided as the UCS space to operate in.
-
-> [!warning] Deprecated `model` parameter
-> In 3.3 the `model` parameter was deprecated and will be removed at some future time. `space` is more flexible and
-> should be used instead.
 
 The CAM16 JMh color space, one or more of the CAM16 (UCS/SCD/LCD) color spaces, and the ∆E algorithm must be registered
 to use this ∆E method.
@@ -269,9 +265,9 @@ Color.register([CAM16JMh(), CAM16UCS(), CAM16SCD(), CAM16LCD(), DECAM16()])
 > approach to chroma reduction in any perceptual space](./gamut.md#gamut-mapping-in-any-perceptual-space),
 > users can defer to the ray tracing approach which does not require a special ∆E method and it performs much faster.
 >
-> On occasions, MINDE approach can be slightly more accurate very close to white due to the way ray trace handles HCT's
-> atypical achromatic response, but differences should be imperceptible to the eye at such lightness levels making the
-> improved performance of the ray trace approach much more desirable.
+> On occasion, the MINDE approach can be slightly more accurate very close to white due to the way ray trace handles
+> HCT's atypical achromatic response, but differences should be imperceptible to the eye at such lightness levels making
+> the improved performance of the ray trace approach much more desirable.
 >
 > ```py play
 > c = Color('hct', [325, 24, 50])
@@ -290,7 +286,7 @@ Euclidean distancing on them along with the T component (CIELab's L\*). This is 
 ```py
 from coloraide import Color as Base
 from coloraide.distance.delta_e_hct import DEHCT
-from coloraide.spaces.HCT import HCT
+from coloraide.spaces.hct import HCT
 
 class Color(Base): ...
 
@@ -319,7 +315,7 @@ Color('red').closest(['pink', 'yellow', 'green', 'blue', 'purple', 'maroon'], me
 ## Configuring Delta E Defaults
 
 A number of distancing algorithms have configurable features that can be set on demand. If you'd like to have these
-options set by default, you create a custom class and register the plugins with the defaults of your choice.
+options set by default, you can create a custom class and register the plugins with the defaults of your choice.
 
 In this example, we will configure ∆E^\*^~00~ to use CIE Lab D50 instead of D65 by default.
 

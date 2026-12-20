@@ -1,12 +1,12 @@
 ---
 icon: lucide/chart-spline
 ---
- Wavelengths
+# Wavelengths
 
 Visible light is the portion of the electromagnetic spectrum detectable by the human eye, with wavelengths ranging from
 approximately 380 nm to 750 nm.
 
-Violet light has the shortest (highest energy) visible wavelengths, around 380–450 nm.  Red light has the longest
+Violet light has the shortest (highest energy) visible wavelengths, around 380–450 nm. Red light has the longest
 (lowest energy) visible wavelengths, around 620–750 nm. 
 
 Light  | Wavelength
@@ -29,7 +29,8 @@ color science, colors can be classified by their dominant wavelength.
 
 Dominant wavelengths are acquired by drawing a line from the white point and the target color to the edge of the
 horseshoe shape of the spectrum. The intersection on that line would be the dominant wavelength. If the line was
-extended in the opposite direction, the intersection on the other side of the spectral locus would be complementary wavelength.
+extended in the opposite direction, the intersection on the other side of the spectral locus would be the complementary
+wavelength.
 
 ![Dominant and Complementary Wavelength](./images/dominant-wavelength-cyan.png)
 
@@ -44,7 +45,7 @@ these cases, the complementary wavelength is used. They are denoted with a negat
 ![Dominant and Complementary Wavelength](./images/dominant-wavelength-magenta.png)
 
 In ColorAide, we can call the `wavelength()` function to acquire the closest, dominant wavelength. This will return the
-dominant wavelength and two intersection points, usually these intersection points will be the same.
+dominant wavelength and two intersection points. Usually, these intersection points will be the same.
 
 ```py play
 Color('cyan').wavelength()
@@ -52,7 +53,7 @@ Color('cyan').wavelength()
 
 If a color is in the direction of the "line of purples", the complementary wavelength is returned with a negative sign,
 but the coordinates will be returned with the first one as an intersection with the "line of purples", and the second
-will be associated with the complementary wavelength..
+will be associated with the complementary wavelength.
 
 ```py play
 Color('magenta').wavelength()
@@ -64,7 +65,7 @@ complementary wavelength. If the complementary intersection falls on the "line o
 is returned with a negative sign, and the two points will be the intersection with the "line of purples" and the
 intersection at the dominant wavelength, respectively.
 
-/// html | div#break-down
+
 ```py play
 Color('cyan').wavelength(complementary=True)
 Color('magenta').wavelength(complementary=True)
@@ -74,7 +75,7 @@ Colors will be evaluated in the current white point as specified by the color sp
 color from a different white point perspective, a new white point can be chosen.
 
 > [!note]
-> During conversions, colors are chromatically adapted, if the white point changes, the wavelengths of colors will shift
+> During conversions, colors are chromatically adapted. If the white point changes, the wavelengths of colors will shift
 > if they are converted. When we evaluate in different white points, we take the xy coordinates relative to the current
 > white point which should preserve the wavelengths, assuming the color space transformation to the xy coordinates does
 > not introduce errors.
@@ -94,14 +95,14 @@ Color('red').wavelength(closest=False)
 
 /// html | div#breakdown
 > [!tip]
-> It should be noted that the general implementation as described above for approximating wavelengths can be become more
+> It should be noted that the general implementation as described above for approximating wavelengths can become more
 > difficult at higher wavelengths (typically above 700 nm in the red-orange region) due to the non-linear shape of the
 > spectral locus in that area. As wavelengths approach 700 nm, the curve becomes steeper and more curved, making precise
 > interpolation between discrete data points on the locus more challenging.
 >
 > Additionally, chromaticity coordinates for high-wavelength sources are more sensitive to small measurement errors, and
 > the CIE 1931 color matching functions have lower sensitivity in the deep red region, which can reduce the accuracy of
-> chromaticity calculations.  This, combined with the complex geometry of the spectral locus, makes the intersection
+> chromaticity calculations. This, combined with the complex geometry of the spectral locus, makes the intersection
 > point harder to determine reliably using simple interpolation methods.
 >
 > Due to the way the wavelengths clump and curl in the 700+ nm region, it is possible to get multiple intersections,
@@ -131,7 +132,7 @@ Color.interpolate([Color.from_wavelength('xyz-d65', r) for r in range(360, 831, 
 In order to convert a color from a wavelength, we simply use the Color Matching Functions (CMFs) and look up the
 wavelength. If the wavelength is not specifically in the table, we interpolate the value from the closest wavelength.
 From this, we extract the XYZ coordinates and scale them such that they are visible within an RGB gamut, preferably
-a linear gamut, and returned in the specified color space. The default scaling color space is linear sRGB
+a linear gamut, and return the color in the specified color space. The default scaling color space is linear sRGB
 (`srgb-linear`).
 
 ```py play
@@ -146,7 +147,7 @@ c.wavelength()
 
 > [!tip]
 > Colors will have the best results if they are specified with a target color space and a linear scaling space which
-> have a common white point. Colors are created. For instance, ProPhoto uses a D50 white point, so it would be best to
+> have a common white point. For instance, ProPhoto uses a D50 white point, so it would be best to
 > scale in `prophoto-rgb-linear` instead of something like `rec2020-linear` that has a D65 white point.
 >
 > Converting a color from the original target space, if changing white points, can alter the wavelength of the color

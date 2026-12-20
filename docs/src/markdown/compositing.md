@@ -11,7 +11,7 @@ ColorAide implements both alpha compositing and blending as described in the [Co
 specification. Some support for [Compositing Level 2][compositing-level-2] is also implemented, but should be considered
 experimental.
 
-Alpha composting is based on [Porter Duff compositing][porter-duff]. By default, the `layer` method is used to layer
+Alpha compositing is based on [Porter Duff compositing][porter-duff]. By default, the `layer` method is used to layer
 colors on top of each other applying the appropriate compositing, using the `normal` blend mode and the `source-over`
 Porter Duff operator by default.
 
@@ -75,7 +75,7 @@ Color.layer([c1, c2], blend='multiply', space="srgb")
 > As some browsers apply compositing based on the display's current color space, we've provided examples in both sRGB
 > and Display P3 so that the examples can be compared on different displays. Which of the above matches your browser?
 
-ColorAide allows for layering any number of colors as well, simply list of as many colors as you like ordered from left
+ColorAide allows for layering any number of colors as well, simply list as many colors as you like ordered from left
 to right, left being the top most color.
 
 <span class="isolate blend-multiply">
@@ -155,7 +155,7 @@ Color.layer([c1, c2], space="srgb")
 
 While the average user will be content with the default alpha compositing, Porter Duff offers many other configurations.
 If desired, we can change the Porter Duff operator used and apply different composite logic. For instance, in this case
-we can get the resultant of the backdrop over the source color by setting the `operator` to `destination-over`. As the
+we can get the result of the backdrop over the source color by setting the `operator` to `destination-over`. As the
 backdrop is fully opaque, we just get the backdrop color unaltered.
 
 <span class="isolate blend-normal dual">
@@ -703,7 +703,7 @@ _Specified as `#!py3 'destination-atop'`_.
 
 ### XOR
 
-Destination which overlaps the source replaces the source. Source is placed elsewhere.
+The non-overlapping regions of source and destination are combined.
 
 Source | Destination | Result
 ------ | ----------- | ------

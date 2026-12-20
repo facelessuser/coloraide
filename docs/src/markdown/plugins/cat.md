@@ -6,7 +6,7 @@ icon: lucide/sun-medium
 ## Description
 
 CAT plugins chromatically adapt a given XYZ coordinate from its current reference white point to a new desired white
-point. This is useful during conversion when one color space is converted to another color space that uses a difference
+point. This is useful during conversion when one color space is converted to another color space that uses a different
 reference white.
 
 ## Plugin Class
@@ -25,17 +25,18 @@ class CAT(Plugin, metaclass=ABCMeta):
 ```
 
 Once registered, the plugin can then be used via `chromatic_adaptation` by passing its `NAME` via the `method`
-along two white points (as XYZ values): `w1` as the current white point and `w2` as the target white point.
+parameter along with two white points (as xy chromaticity coordinates): `w1` as the current white point and `w2` as the
+target white point.
 
 It should be noted that `chromatic_adaptation` is not usually directly used by the user, so a more likely approach is
-to override the `DELTA_E` parameter of a subclassed `Color` object to specify the plugin as the default for chromatic
-adaptation.
+to override the `CHROMATIC_ADAPTATION` property of a subclassed `Color` object to specify the plugin as the default for
+chromatic adaptation.
 
 ## Von Kries CAT
 
 Currently, ColorAide only ships with Von Kries based adaptation methods. If it is desired to create a Von Kries based
 plugin, it is recommended to subclass the `VonKries` class which is based on `CAT`. When subclassing a `VonKries` based
-CAT, the `NAME` and a `MATRIX` must be provided. The general calculations related to the source and target white point,
+CAT, the `NAME` and a `MATRIX` must be provided. The general calculations related to the source and target white point
 will automatically be calculated and an appropriate matrix and inverted matrix will be returned to perform the
 adaptation without any additional logic.
 

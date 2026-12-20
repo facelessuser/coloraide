@@ -11,7 +11,7 @@ CCT plugins allow you to calculate a color from a CCT and ∆~uv~ or calculate a
 
 ```py
 class CCT(Plugin, metaclass=ABCMeta):
-    """Delta E plugin class."""
+    """CCT plugin class."""
 
     NAME = ''
 
@@ -25,7 +25,7 @@ class CCT(Plugin, metaclass=ABCMeta):
         kelvin: float,
         duv: float,
         **kwargs: Any
-    ) -> tuple[float, float, str]:
+    ) -> tuple[tuple[float, float], str]:
         """Calculate a color that satisfies the CCT."""
 ```
 
@@ -38,7 +38,7 @@ Color.blackbody(space, kelvin, duv, method=NAME, **kwargs)
 ```
 
 If you'd like the user to configure the plugin on registration, you can define an `__init__` method. To register the
-plugin, just the `register()` method.
+plugin, just use the `register()` method.
 
 ```py
 Color.register(Plugin(**kwargs))

@@ -38,7 +38,7 @@ values = [9, 8, 7, 6, 5, 4, 3, 2, 1]
 chroma = [0, 2, 4, 6, 8, 10, 12, 14, 16]
 
 def munsell_row(hue, value, chroma_steps):
-    """Generate a row with the specified chroma steps for the a specific hue and value."""
+    """Generate a row with the specified chroma steps for a specific hue and value."""
 
     return Steps(
         Color('transparent') if r >= chroma_steps else Color(f'{hue} {value}/{chroma[r]}')
@@ -50,7 +50,7 @@ for v, n in zip(values, chroma_steps):
     munsell_row('2.5R', v, n)
 ```
 
-ColorAide implements the Munsell space as a LCh-like color space with channels for hue, value, and chroma.
+ColorAide implements the Munsell space as an LCh-like color space with channels for hue, value, and chroma.
 
 -   **Hue**: Munsell Hue as an angle. The 100 step Munsell hue circle is mapped to 360 degrees (3.6 degrees per hue
     step). `0` is `0R` (also called `10RP`) and the hue families progress in this order, each spanning 36 degrees:
@@ -78,8 +78,8 @@ color.serialize(notation=True)
 
 > [!tip] Transparency
 > It should be noted that the Munsell notation does not support notation for transparency, so it cannot be used in
-> inputs and and will be dropped in serialization. To work with transparency, either apply transparency after using a
-> Munsell notation for an input and serialize using the default "color" notation. Optionally, you can just work in the
+> inputs and will be dropped in serialization. To work with transparency, apply transparency after using a
+> Munsell notation for an input and serialize using the default "color" notation. Optionally, you can just work in
 > ColorAide's default "color" notation exclusively as you would with any other color.
 
 ```py play
@@ -102,7 +102,7 @@ Channels | Aliases
 ## Input/Output
 
 The Munsell space is not currently supported in the CSS spec, the parsed input and string output formats use
-the `#!css-color color()` function format using the custom name `#!css-color --munsell`: or can use Munsell notation:
+the `#!css-color color()` function format using the custom name `#!css-color --munsell` or can use Munsell notation:
 
 ```css-color
 color(--munsell h v c / a)  // Color function
@@ -115,7 +115,8 @@ h<hue family> v/c
 ```
 
 The string representation of the color object and the default string output use the
-`#!css-color color(--hct h c t / a)` but the color can be serialized in Munsell notation, omitting transparency as well.
+`#!css-color color(--munsell h v c / a)` but the color can be serialized in Munsell notation, omitting transparency as
+well.
 
 ```py play
 Color("munsell", [28.105, 5.2406, 20.557], 1)

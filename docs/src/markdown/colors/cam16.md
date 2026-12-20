@@ -41,8 +41,8 @@ Q    | Brightness
 M    | Colorfulness
 H    | Hue Quadrature
 
-A color space can be constructed of using a subset of these attributes: JCh, JMh, Jsh, QCh, QMh, Qsh, etc. You can also
-construct Lab like spaces taking using the hue and either C, M, or s. The `cam16-jmh` color space in ColorAide
+A color space can be constructed using a subset of these attributes: JCh, JMh, Jsh, QCh, QMh, Qsh, etc. You can also
+construct Lab like spaces by using the hue and either C, M, or s. The `cam16-jmh` color space in ColorAide
 represents the JMh configuration.
 
 [Learn more](https://www.researchgate.net/publication/318152296_Comprehensive_color_solutions_CAM16_CAT16_and_CAM16-UCS).

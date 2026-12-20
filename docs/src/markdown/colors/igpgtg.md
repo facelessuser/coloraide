@@ -4,7 +4,7 @@
 
 /// html | div.info-container
 > [!info | inline | end] Properties
-> **Name:** `ipt`
+> **Name:** `igpgtg`
 >
 > **White Point:** D65 / 2˚
 >

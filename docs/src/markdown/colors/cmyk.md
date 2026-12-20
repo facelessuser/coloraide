@@ -19,9 +19,9 @@
 >
 > ^\*^ Range denotes _in gamut_ colors, but the color space supports an extended range beyond the gamut.
 
-The CMYK color model is a just like [CMY](./cmy.md) except that it adds an additional channel `k` to control blackness.
+The CMYK color model is just like [CMY](./cmy.md) except that it adds an additional channel `k` to control blackness.
 
-The CMYK color space, as ColorAide Extras has chosen to implement it, is directly calculated from the sRGB color space,
+The CMYK color space, as ColorAide has chosen to implement it, is directly calculated from the sRGB color space,
 and as such, is based off the sRGB primaries.
 
 [Learn more](https://en.wikipedia.org/wiki/CMY_color_model).
@@ -38,7 +38,7 @@ Channels | Aliases
 
 ## Input/Output
 
-CMY is not currently supported in the CSS spec, the parsed input and string output formats use the
+CMYK is not currently supported in the CSS spec, the parsed input and string output formats use the
 `#!css-color color()` function format using the custom name `#!css-color --cmyk`:
 
 ```css-color

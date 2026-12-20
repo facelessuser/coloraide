@@ -43,7 +43,7 @@ As DIN99o LCh is not currently supported in the CSS spec, the parsed input and s
 `#!css-color color()` function format using the custom name `#!css-color --lch99o`:
 
 ```css-color
-color(--lch99o jz cz hz / a)  // Color function
+color(--lch99o l c h / a)  // Color function
 ```
 
 When manually creating a color via raw data or specifying a color space as a parameter in a function, the color
@@ -54,7 +54,7 @@ Color("lch99o", [0, 0, 0], 1)
 ```
 
 The string representation of the color object and the default string output use the
-`#!css-color color(--lch99o jz cz hz / a)` form.
+`#!css-color color(--lch99o l c h / a)` form.
 
 ```py play
 Color("lch99o", [57.289, 49.915, 37.692])

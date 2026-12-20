@@ -80,9 +80,9 @@ Color('white').convert('rlab-custom')
 ```
 
 > [!note]
-> If a `discounting` of anything other than "hard-copy" is used, you will notice the achromatic response to cause colors
-> like white to not have value of zero chroma. This is because the eye is not fully adapted, and colors appear different
-> with this context. This is not a bug, just the way viewing conditions can affect model.
+> If a `discounting` of anything other than "hard-copy" is used, you will notice the achromatic response causes colors
+> like white to not have a value of zero chroma. This is because the eye is not fully adapted, and colors appear
+> different with this context. This is not a bug, just the way viewing conditions can affect the model.
 
 ## Channel Aliases
 

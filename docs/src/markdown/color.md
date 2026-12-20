@@ -21,7 +21,7 @@ from coloraide import Color
 By default, the `Color` object registers only a subset of the available color spaces and features that are shipped with
 ColorAide. This keeps the object a bit lighter and provides the more commonly used color spaces and features. Color
 spaces, additional color distancing algorithms, gamut mapping algorithms, etc. are implemented via plugins. The normal
-way to get access to these additional spaces and features is to subclass the `Color` object and resister the desired
+way to get access to these additional spaces and features is to subclass the `Color` object and register the desired
 spaces and features that are needed, but if you just want to explore all that ColorAide offers, you can import the
 `ColorAll` object from `everything`.
 
@@ -39,7 +39,7 @@ dictionaries, CSS color strings, and even other `Color` instances.
 
 > [!note]
 > Reference of supported color space IDs can be found [here](./colors/index.md#supported-color-space-ids).
-> Reference of color spaces that registered by default can be found [here](./colors/index.md#default-color-spaces).
+> Reference of color spaces that are registered by default can be found [here](./colors/index.md#default-color-spaces).
 
 ### Numerical Inputs
 
@@ -70,7 +70,7 @@ Color(d)
 
 You can also control the precision of your output values with the `precision` parameter. For more information or to
 learn more about more advanced controls of precision, see the sections on [precision](./strings.md#precision) and
-[rounding](./strings.md#rounding) which applies to both serialization and coordinate retrieval.
+[rounding](./strings.md#rounding) which apply to both serialization and coordinate retrieval.
 
 ```py play
 d = Color('purple').to_dict(precision=3)
@@ -78,9 +78,9 @@ print(d)
 Color(d)
 ```
 
-If you need to control channel precision separately for a given channel, you can provide a list of `precision` and/or
-`decimal` values where each index in the list corresponds to the channel at that index. Omitted channels will assume
-the default precision and `decimal` place rounding respectively.
+If you need to control channel precision separately for a given channel, you can provide a list of `precision` values
+where each index in the list corresponds to the channel at that index. Omitted channels will assume
+the default precision.
 
 ```py play
 d = Color('purple').set('alpha', 0.75).convert('lab').to_dict(precision=[0, 0, 0, 3])
@@ -137,7 +137,7 @@ color1.new("blue")
 ```
 
 > [!tip]
-> If the `Color` class has be subclassed, this is an easy way to convert between the different subclasses, assuming
+> If the `Color` class has been subclassed, this is an easy way to convert between the different subclasses, assuming
 > the registered color spaces are compatible between the two different `Color` classes.
 
 ## Random
@@ -149,9 +149,9 @@ If you'd like to generate a random color, simply call `Color.random` with a give
 ```
 
 Ranges are based on the color space's defined channel range. For color spaces with defined gamuts, the values will be
-confined to appropriate ranges. For color space's without defined gamuts, the ranges may be quite arbitrary in some
-cases. For color spaces with no hard, defined gamut, or gamuts that far exceed practical usage it is recommend to fit
-the colors to whatever gamut you'd like, or simply use a target space with a clear defined gamut.
+confined to appropriate ranges. For color spaces without defined gamuts, the ranges may be quite arbitrary in some
+cases. For color spaces with no hard, defined gamut, or gamuts that far exceed practical usage it is recommended to fit
+the colors to whatever gamut you'd like, or simply use a target space with a clearly defined gamut.
 
 ```py play
 Color.random('lab').fit('srgb')
@@ -201,7 +201,7 @@ Color("red").update("lch(80% 50 130)")
 
 > [!note]
 > Reference of supported color space IDs can be found [here](./colors/index.md#supported-color-space-ids).
-> Reference of color spaces that registered by default can be found [here](./colors/index.md#default-color-spaces).
+> Reference of color spaces that are registered by default can be found [here](./colors/index.md#default-color-spaces).
 
 ## Mutating
 
@@ -231,7 +231,7 @@ Color('yellow').convert("lab")
 
 > [!note]
 > Reference of supported color space IDs can be found [here](./colors/index.md#supported-color-space-ids).
-> Reference of color spaces that registered by default can be found [here](./colors/index.md#default-color-spaces).
+> Reference of color spaces that are registered by default can be found [here](./colors/index.md#default-color-spaces).
 
 > [!note] Notes on [Round Trip Accuracy](./advanced.md#round-trip-accuracy)
 
@@ -318,7 +318,7 @@ for m in RE_COLOR_START.finditer(text):
 
 The `Color` object was created to be extensible and has implemented various functionalities as plugins. Things like
 color spaces, distancing algorithms, filters, etc. are all implemented as plugins. In order to keep things light,
-ColorAide does not register all the of the plugins by default unless the user as imported the `ColorAll` object.
+ColorAide does not register all of the plugins by default unless the user has imported the `ColorAll` object.
 
 Additionally, ColorAide has implemented a number of defaults that can be tweaked within the `Color` class to alter how
 things are handled.
@@ -347,35 +347,36 @@ Color2('rgb(128.12345 0 128.12345)').to_string()
 
 Properties             | Defaults               | Description
 ---------------------- | ---------------------- | -----------
-`FIT`                  | `#!py "lch-chroma"`    | The default gamut mapping method used by the `Color` object.
+`FIT`                  | `#!py "raytrace"`      | The default gamut mapping method used by the `Color` object.
 `INTERPOLATE`          | `#!py "oklab"`         | The default color space used for interpolation.
 `INTERPOLATOR`         | `#!py "linear"`        | The default interpolator to use.
-`DELTA_E`              | `#!py "76"`            | The default ∆E algorithm used. This applies to when [`delta_e()`](./distance.md#delta-e) is called without specifying a method or when using color distancing to separate color when using the interpolation method called [`steps`](./interpolation.md#steps).
-`PRECISION`            | `#!py 5`               | The default significant figures to round to.`#!py 0` forces integer rounding and `-1` applies no restriction.
-`DECIMAL`              | `#!py True`            | The default decimal place to round a number to. `#!py True` assumes the same value as the current precision and `#!py False` ignores decimal rounding.
+`DELTA_E`              | `#!py "76"`            | The default ∆E algorithm used. This applies to when [`delta_e()`](./distance.md#delta-e) is called without specifying a method or when using color distancing to separate colors when using the interpolation method called [`steps`](./interpolation.md#steps).
+`PRECISION`            | `#!py 5`               | The default precision to round to. `#!py 0` forces integer rounding and `-1`, when using the `digits` or `sigfig` rounding mode, applies no restriction.
+`ROUNDING`             | `#!py "digits"`        | The default [rounding mode](./strings.md#rounding) used with `PRECISION`: `digits`, `sigfig`, or `decimal`.
 `CHROMATIC_ADAPTATION` | `#!py "bradford"`      | Chromatic adaptation method used when converting between two color spaces with different white points. See [Chromatic Adaptation](./cat.md) for more information.
 `HARMONY`              | `#!py "oklch"`         | Default color space to use for calculating color harmonies. This should be a cylindrical color space.
 `CONTRAST`             | `#!py "wcag21"`        | Default contrast algorithm.
 `AVERAGE`              | `#!py "srgb-linear"`   | Default color space for averaging.
-`CCT`                  | `#!py "robertson-1968` | Default CCT method.
+`CCT`                  | `#!py "robertson-1968"` | Default CCT method.
 `POWERLESS`            | `#!py False`           | Experimental option that controls default powerless interpolation behavior. If `#!py True`, if a color is considered achromatic, but has an explicit hue, it will be treated as powerless during interpolation and weighted mixing (averaging always treats achromatic hues as powerless).
 `CARRYFORWARD`         | `#!py False`           | Experimental option that controls default carrying-forward behavior during interpolation, weighted mixing, and averaging. If `#!py True`, supported, undefined values will be carried over to the interpolating color space after conversion.
 
 ### Plugins
 
-Currently, color spaces, delta E methods, chromatic adaptation, filters, contrast, interpolation, and gamut mapping
-methods are exposed as plugins. As previously mentioned, `Color` does not register all plugins, and `ColorAll` is often
-more than a user needs by default. Registering exactly what you need is normally the recommend approach when more
-functionality is required.
+Currently, color spaces, delta E methods, chromatic adaptation, filters, contrast, interpolation, CCT, gamut mapping,
+and special gamut methods are exposed as plugins. As previously mentioned, `Color` does not register all plugins, and
+`ColorAll` is often more than a user needs by default. Registering exactly what you need is normally the recommended
+approach when more functionality is required.
 
 While we won't go into a lot of details about creating plugins here, we will go over how to register new plugins and
-deregister existing plugins. To learn more about creating plugins, checkout the [plugin documentation](./plugins/index.md).
+deregister existing plugins. To learn more about creating plugins, check out the [plugin
+documentation](./plugins/index.md).
 
 Registration is performed by the `register` method. It can take a single plugin or a list of plugins. Based on the
-plugin's type, The Color object will determine how to properly register the plugin. If the plugin attempts to overwrite
-a plugin already registered with the same name (as dictated by the plugin) the operation will fail. If `overwrite` is
-set to `#!py3 True`, the overwrite will not fail and the new plugin will be registered with the specified name in place
-of the existing plugin.
+plugin's type, the `Color` object will determine how to properly register the plugin. If the plugin attempts to
+overwrite a plugin already registered with the same name (as dictated by the plugin) the operation will fail. If
+`overwrite` is set to `#!py3 True`, the operation will not fail and the new plugin will be registered with the specified
+name in place of the existing plugin.
 
 ```py play
 from coloraide import Color
@@ -408,10 +409,10 @@ Custom('red').delta_e('blue')
 If a deregistration is desired, the `deregister` method can be used. It takes a string that describes the plugin to
 deregister: `category:name`.
 
-Valid categories are `space`, `delta-e`, `cat`, `contrast`, `filter`, `interpolate`, `fit`, and `cct`.
+Valid categories are `space`, `delta-e`, `cat`, `contrast`, `filter`, `interpolate`, `fit`, `gamut`, and `cct`.
 
 If the given plugin is not found, an error will be thrown, but if this notification is found to be unnecessary, `silent`
-can be enabled and the there will be no error thrown.
+can be enabled and there will be no error thrown.
 
 ```py play
 class Custom(Color): ...

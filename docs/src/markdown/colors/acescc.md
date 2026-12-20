@@ -12,14 +12,14 @@
 >
 > Name | Range^\*^
 > ---- | -----
-> `r`  | [-0.0729,\ 1.468]
-> `g`  | [-0.0729,\ 1.468]
-> `b`  | [-0.0729,\ 1.468]
+> `r`  | [-0.3584,\ 1.468]
+> `g`  | [-0.3584,\ 1.468]
+> `b`  | [-0.3584,\ 1.468]
 >
 > ^\*^ Ranges are approximate and have been rounded.
 
-ACEScc is a color space based on the API primaries and is primarily used for color grading. It is a logarithmic color
-space, unlike ACEScg, and maps black at 0 and white at 1.
+ACEScc is a color space based on the AP1 primaries and is primarily used for color grading. It is a logarithmic color
+space, unlike ACEScg, and maps black at approximately -0.3584 and white at approximately 0.5548.
 
 _[Learn about ACEScc](https://docs.acescentral.com/specifications/acescc/)_
 ///

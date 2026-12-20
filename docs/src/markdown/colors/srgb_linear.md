@@ -56,8 +56,8 @@ The string representation of the color object and the default string output will
 `#!css-color color(srgb-linear r g b / a)` form.
 
 ```py play
-Color("srgb", [1, 0, 0])
-Color("srgb", [1, 0.37626, 0]).to_string()
+Color("srgb-linear", [1, 0, 0])
+Color("srgb-linear", [1, 0.37626, 0]).to_string()
 ```
 
 ## Registering
@@ -68,5 +68,5 @@ from coloraide.spaces.srgb_linear import sRGBLinear
 
 class Color(Base): ...
 
-Color.register(sRGB())
+Color.register(sRGBLinear())
 ```

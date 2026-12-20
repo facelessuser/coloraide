@@ -70,7 +70,7 @@ Color("lch", [46.278, 67.984, 134.38]).to_string(color=True)
 
 ```py
 from coloraide import Color as Base
-from coloraide.spaces.lch import LCh
+from coloraide.spaces.lch.css import LCh
 
 class Color(Base): ...
 

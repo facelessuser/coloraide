@@ -13,7 +13,7 @@ plugins.
 Plugins are created by subclassing `#!py3 coloraide.interpolate.Interpolate`.
 
 ```py
-class Interpolate(Generic[AnyColor], Plugin, metaclass=ABCMeta):
+class Interpolate(Plugin, metaclass=ABCMeta):
     """Interpolation plugin."""
 
     NAME = ""
@@ -21,17 +21,18 @@ class Interpolate(Generic[AnyColor], Plugin, metaclass=ABCMeta):
     @abstractmethod
     def interpolator(
         self,
-        coordinates: list[Vector],
+        coordinates: Matrix,
         channel_names: Sequence[str],
         color_cls: type[AnyColor],
         easings: list[Callable[..., float] | None],
         stops: dict[int, float],
         space: str,
         out_space: str,
-        progress: Union[Mapping[str, Callable[..., float]], Callable[..., float]] | None,
+        progress: Mapping[str, Callable[..., float]] | Callable[..., float] | None,
         premultiplied: bool,
         extrapolate: bool = False,
-        domain: list[float] | None = None,
+        domain: Vector | None = None,
+        padding: float | tuple[float, float] | None = None,
         hue: str = 'shorter',
         **kwargs: Any
     ) -> Interpolator[AnyColor]:
@@ -43,6 +44,7 @@ class Interpolate(Generic[AnyColor], Plugin, metaclass=ABCMeta):
 
         If no space is defined, return an appropriate default color space.
         """
+
     def weighted_mix(
         self,
         color_cls: type[AnyColor],
@@ -62,15 +64,15 @@ Once registered, the plugin can then be used via `interpolate`, `steps`, or `mix
 parameter along with any additional key word arguments to override default behavior. An `Interpolator` object will be
 returned which allows for interpolating between the given list of `colors`.
 
-The `Interpolate` class also defines a `get_space` method that will be passed a the user defined space (if one is
+The `Interpolate` class also defines a `get_space` method that will be passed the user defined space (if one is
 specified) and can validate whether the space is supported, raising an error if not, or return the space. If a space
 is not specified, an appropriate default can be returned, usually `Color.INTERPOLATE` but can differ if the interpolator
 can only support very specific spaces.
 
 Lastly, the `weighted_mix` method is provided if the interpolator needs to provide some specialized logic for weighted
 mix. Most approaches will likely just use the default which provides weighted mix of multiple colors using a linear
-approach. ColorAide's default spline approaches default to linear. Only an approach that uses a completely novel
-approach, like the `spectral` approach does, would you override the default implementation.
+approach. ColorAide's default spline approaches default to linear. Only if using a completely novel approach, like
+the `spectral` approach does, would you override the default implementation.
 
 ```py
 color.interpolate(colors, method=NAME)
@@ -86,7 +88,7 @@ class Interpolator(Generic[AnyColor], metaclass=ABCMeta):
     """Interpolator."""
 
     @abstractmethod
-    def setup(self) --> None:
+    def setup(self) -> None:
         """Setup."""
 
     @abstractmethod
@@ -103,7 +105,7 @@ extended with `super()` to set some class specific initialization flags for spec
 interpolation specific setup logic should be done in `Interpolator.setup()`. This is often used to restructure data
 points to a more agreeable format for a given interpolation method, precalculate premultiplication, or normalize
 undefined values when required. There are cases where ColorAide may update data points and re-call `setup()` directly.
-As an example. `setup()` can be recalled when a continuous interpolation is converted to a discretized one.
+As an example, `setup()` can be recalled when a continuous interpolation is converted to a discretized one.
 
 `Interpolator.interpolate` is where the actual interpolation takes place. It expects an `index` from [1, n], the index
 referencing the second color out of the two colors to be interpolated. `point`, usually between [0, 1], represents the
@@ -114,8 +116,8 @@ stop to the right, if `point` exceeds the range of [0, 1], it can be assumed tha
 right of all color stops and could be beyond the absolute range of the entire color interpolation chain.
 
 By default, extrapolation is disabled between all colors in an interpolation chain, and any `point` that exceeds the
-range of [0, 1], before easing functions are applied, will be clamped. If `extrapolate` is set to `$!py True`, the
-points will not be clamped between any colors, in which case, it is an easing functions responsibility to ensure a value
-between 0 or 1 if extreme values are not desired.
+range of [0, 1], before easing functions are applied, will be clamped. If `extrapolate` is set to `#!py True`, the
+points will not be clamped between any colors, in which case, it is an easing function's responsibility to ensure a
+value between 0 and 1 if extreme values are not desired.
 
 Check out the source code to see some example plugins.

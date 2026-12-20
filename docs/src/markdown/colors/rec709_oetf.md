@@ -69,9 +69,9 @@ Color("rec709-oetf", [1, 0.60879, 0], 1).to_string()
 
 ```py
 from coloraide import Color as Base
-from coloraide.spaces.rec709 import Rec709
+from coloraide.spaces.rec709_oetf import Rec709OETF
 
 class Color(Base): ...
 
-Color.register(Rec709())
+Color.register(Rec709OETF())
 ```

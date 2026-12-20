@@ -25,7 +25,7 @@ The sRGB gamut represented within the CAM16 UCS color space.
 ////
 
 The CAM16 UCS space takes the [CAM16](./cam16.md) model and applies an additional nonlinear transformation to lightness
-and colorfulness so that a color difference metric ΔE can be based more closely on Euclidean distance. The `cam16-ucd`
+and colorfulness so that a color difference metric ΔE can be based more closely on Euclidean distance. The `cam16-ucs`
 color space in ColorAide is based off CAM16 (Jab) which uses M (colorfulness) to derive the a and b values. There are
 also [SCD](./cam16_scd.md) and [LCD](./cam16_lcd.md) variants which optimize the spaces for "small" and "large" color
 distancing respectively.

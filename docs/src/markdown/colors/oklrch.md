@@ -6,7 +6,7 @@
 > [!info | inline | end] Properties
 > **Name:** `oklrch`
 >
-> **White Point:** D65 / 2˚ / 2˚
+> **White Point:** D65 / 2˚
 >
 > **Coordinates:**
 >
@@ -44,7 +44,7 @@ OkL~r~Ch is not currently supported in the CSS spec, the parsed input and string
 `#!css-color color()` function format using the custom name `#!css-color --oklrch`:
 
 ```css-color
-color(--oklrch l a b / a)  // Color function
+color(--oklrch l c h / a)  // Color function
 ```
 
 When manually creating a color via raw data or specifying a color space as a parameter in a function, the color

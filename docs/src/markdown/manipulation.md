@@ -26,7 +26,7 @@ color['b']
 color['alpha']
 ```
 
-Some channels may be also be recognized using an alias. Check the color space's documentation to learn the recognized
+Some channels may also be recognized using an alias. Check the color space's documentation to learn the recognized
 channel names and aliases.
 
 ```py play
@@ -41,7 +41,7 @@ color
 ### Access By Index
 
 Color channels can also be read or set by index. Channels are always in logical order. This means, for instance, an
-RGB color space will have its channel in the order of `r`, `g`, `b`, and `alpha`. The`alpha` channel always being the
+RGB color space will have its channels in the order of `r`, `g`, `b`, and `alpha`. The `alpha` channel is always the
 last channel in any color space. Check out the color space's documentation to learn more about available channels and
 the order in which they are stored.
 
@@ -54,7 +54,7 @@ color[2]
 color[3]
 ```
 
-Because a Color object essentially operates similar to a list, negative values are also allowed.
+Because a Color object essentially operates similarly to a list, negative values are also allowed.
 
 ```py play
 color = Color("orange")
@@ -75,7 +75,8 @@ color
 
 ### Access By Slicing
 
-As previously mentioned, Color objects operate very similar to lists, and as such, can also be read or set via slicing.
+As previously mentioned, Color objects operate very similarly to lists, and as such, can also be read or set via
+slicing.
 
 ```py play
 color = Color("orange")
@@ -111,7 +112,7 @@ color.coords(nans=False)
 
 Lastly, you can control the precision of your output values with the `precision` parameter in either `coords()` or
 `alpha()`. For more information or to learn more about more advanced controls of precision, see the sections on
-[precision](./strings.md#precision) and [rounding](./strings.md#rounding) which applies to both serialization and
+[precision](./strings.md#precision) and [rounding](./strings.md#rounding) which apply to both serialization and
 coordinate retrieval.
 
 ```py play
@@ -186,7 +187,7 @@ color.set('hsl.0', 0.2)
 When getting/setting a color channel in a different color space than the current color space, the underlying color must
 be converted to the target color space in order to access the channel. When doing this to get/set multiple channels,
 this can be a bit inefficient. In order to make such operations more efficient, both `get()` and `set()` allow for bulk
-operations. When performing bulk channel operations, the channels operations are performed in the order they are
+operations. When performing bulk channel operations, the channel operations are performed in the order they are
 specified; therefore, it is important to group together channels of the same color space to ensure they are accessed
 with a single conversion.
 
@@ -213,7 +214,7 @@ color.set(
 
 Lastly, you can control the precision of your output values with the `precision` parameter. For more information or
 to learn more about more advanced controls of precision, see the sections on [precision](./strings.md#precision) and
-[rounding](./strings.md#rounding) which applies to both serialization and coordinate retrieval.
+[rounding](./strings.md#rounding) which apply to both serialization and coordinate retrieval.
 
 ```py play
 color = Color("hsl", [NaN, 0, 0.7534848], 0.523456)
@@ -223,7 +224,7 @@ color.get('alpha', precision=1)
 ```
 
 Channels can be requested with per channel precision control by providing a list of precision. Each index in the
-precision list corresponds to input index of each channel in the order they passed in.
+precision list corresponds to the input index of each channel in the order they are passed in.
 
 ```py play
 color = Color('orange')
@@ -244,7 +245,7 @@ color.get(['alpha', 'oklch.lightness', 'oklch.hue'], precision=[5, 3, 0])
 
 > [!new] New in 8.1.0
 
-If you'd like to quickly change over to another space to temporarily work with it in another space, you also can utilize
+If you'd like to quickly change a color over to another space to temporarily work with it, you also can utilize
 the `within()` method.
 
 ```py play
@@ -287,13 +288,13 @@ Both `norm` and `norm_out` can be used simultaneously. If only `norm` is used, t
 default assumption is hue normalization is set to `#!py True`.
 
 > [!tip]
-> This is a convenience function, and though computationally faster than `get()` and `set()` relative getting/setting
+> This is a convenience function, and though computationally faster than `get()` and `set()`, getting/setting
 > manually calling conversion is computationally faster still. But when convenience is preferable to speed, these can
 > be useful, and an easy way to change a color in a different space without cloning or forgetting to convert the color
 > back.
 >
 > `get()` and `set()` are still handy if you want to [force](#forcing-defined-values) resolution of undefined values or
-> controlling precision.
+> control precision.
 
 ## Undefined Values
 
@@ -308,7 +309,7 @@ undefined values are generated or manually inserted in order to help out with [i
     ```
 
 2. When specifying raw data, channels can be explicitly set to undefined, and when an insufficient amount of channel
-   data is provided, the missing channels will be assumed as undefined, the exception is the `alpha` channel which is
+   data is provided, the missing channels will be assumed as undefined, the exception being the `alpha` channel which is
    assumed to be `1` unless explicitly defined or explicitly set as undefined.
 
     ```py play
@@ -400,8 +401,8 @@ c.set('green', lambda x: x + 0.5, nans=False)
 > In the context of `set()`, `nans` specifically ensures that when a callback function is provided that the input value
 > is transformed into a real value opposed to an undefined value.
 
-We can also use `normalize()` to just set all channels to defined values, but keep mind, when an
-[achromatic color](#achromatic-colors) has a real hue, they will then influence interpolation results if interpolating
+We can also use `normalize()` to just set all channels to defined values, but keep in mind, when an
+[achromatic color](#achromatic-colors) has a real hue, it will then influence interpolation results if interpolating
 in that same color space.
 
 ```py play
@@ -420,8 +421,8 @@ always be true.
 1.  When a color is achromatic the hue becomes meaningless in most cylindrical color spaces. This makes sense as
     achromatic colors have no hues, but this is also because the algorithms usually work out this way. When chroma is
     small enough, it usually makes the hue mathematically insignificant. In these cases, when a hue must be defined, we
-    will generally assume `0` as an arbitrary default, but there are some color spaces who have algorithms where the hue
-    actually becomes more important for precise conversions.
+    will generally assume `0` as an arbitrary default, but there are some color spaces that have algorithms where the
+    hue actually becomes more important for precise conversions.
 
     The color spaces CAM16 JMh and HCT are color models that allow you to set the viewing environment. One of the
     options determines whether the eye is adapted to the illuminant or not. If not adapted, which is our default for
@@ -448,7 +449,7 @@ always be true.
     the case of CMYK). Unfortunately, using `0` for undefined channels in some color spaces can create colors outside
     the viewable gamut. One such example is ACEScct (a logarithmic encoding of ACES) which has a greater value than zero
     for black. In this case, setting undefined channels to zero will cause nonsense colors. In this specific case, we
-    use ACEScct's value for black instead of `0` for more a more practical default.
+    use ACEScct's value for black instead of `0` for a more practical default.
 
     ```py play
     aces = Color('black').convert('acescct')
@@ -499,9 +500,9 @@ specific to the color space as it is fastest to test in the color space being ev
 ### Normalizing Achromatic Colors
 
 When ColorAide converts to a cylindrical color, if the color is achromatic, the hue will get set as undefined. This is
-mainly because when a color gets very close to achromatic, the hues can become nonsensical. Many cylindrical spaces, as
-chroma (or saturation) approaches zero, the color approaches being achromatic. And as chroma gets smaller, the impact of
-the hue becomes smaller and smaller. In these cases, when we get very close to achromatic, we
+mainly because when a color gets very close to achromatic, the hues can become nonsensical. In many cylindrical spaces,
+as chroma (or saturation) approaches zero, the color approaches being achromatic. And as chroma gets smaller, the impact
+of the hue becomes smaller and smaller. In these cases, when we get very close to achromatic, we
 don't care what the hue is, so it gets set as undefined. Additionally, having hue set to undefined allows us to
 interpolate achromatic colors in a sane way, see [Interpolation](./interpolation.md) for more info.
 

@@ -18,7 +18,7 @@
 >
 > ^\*^ Space is not bound to the range and is used to define percentage inputs/outputs.
 
-![xyY](../images/ucs-3d.png)
+![UCS](../images/ucs-3d.png)
 //// figure-caption
 The sRGB gamut represented within the CIE 1960 UCS color space.
 ////

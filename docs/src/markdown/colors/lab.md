@@ -72,7 +72,7 @@ Color("lab", [46.278, -47.552, 48.586]).to_string(color=True)
 
 ```py
 from coloraide import Color as Base
-from coloraide.spaces.lab import Lab
+from coloraide.spaces.lab.css import Lab
 
 class Color(Base): ...
 

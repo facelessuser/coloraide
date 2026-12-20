@@ -13,9 +13,9 @@ ColorAide exposes various options to allow users to serialize in the form they m
 > `serialize` function was added in 8.9.
 
 Colors can be serialized to strings by using either the `serialize` or `to_string` method. These methods convert the
-current color into one of the many of CSS formats supported for the given color space. The difference between the two
-methods is that `serialize` does not gamut map the color by default and `to_string` does. In all other ways, the
-`serialize` and `to_string` are identical.
+current color into one of the many CSS formats supported for the given color space. The difference between the two
+methods is that `serialize` does not gamut map the color by default and `to_string` does. In all other ways, `serialize`
+and `to_string` are identical.
 
 ```py play
 Color("srgb", [0.5, 0, 1.2], 0.3).to_string()
@@ -86,16 +86,16 @@ most needs. The following modes can be selected via the `rounding` parameter:
     differ by orders of magnitude. For this reason, it is recommended to use this if you are working in a specific color
     space and wish to control the rounding to an exact precision.
 
-    If negative values are used, the color will be rounded to the integer decimal place, `#!py -1` representing the ones
-    place, `#!py -2` the tens place, etc.
+    If negative values are used, the color will be rounded to the integer decimal place, `#!py -1` rounding to the
+    tens place, `#!py -2` the hundreds place, etc.
 
     ```py play
     Color("rgb(35.34567543% 0.0234567% 100%)").to_string(rounding='decimal', precision=-1, percent=True)
     ```
 
 3.  `digits` is a rounding approach that combines `sigfig` and `decimal` where the lowest precision of the two
-    wins. When applied in this way, rounding will try to round to the specified number digits. This is the default mode
-    that ColorAide operates in with a default number of digits of 5.
+    wins. When applied in this way, rounding will try to round to the specified number of digits. This is the default
+    mode that ColorAide operates in with a default number of digits of 5.
 
     ```py play
     Color("rgb(30.34567543% 0.0234567% 100%)").to_string(rounding='digits', percent=True)
@@ -151,7 +151,7 @@ Color("rgb(30.34567543% 0.0234567% 100%)").to_string(precision=1, rounding='deci
 ```
 ///
 
-Lastly, there are some times where the channel coordinates need to have different precision. If needed, ColorAide will
+Lastly, there are times when the channel coordinates need to have different precision. If needed, ColorAide will
 allow a list of values for `precision` where each index in the list will correspond to a different color coordinate.
 
 As an example, let's say we are outputting sRGB colors in the CSS `rgb()` format and we want to round the color
@@ -178,8 +178,8 @@ Color("rgb(30.3456% 75% 100% / 0.75)").to_string(precision=[0, 0, 0])
 
 ### Fit
 
-Both `serialize` and `to_string` both utilize the parameter `fit` to control whether colors are fit to their current
-gamut using gamut mapping. Bye default, `to_string` sets this value to `#!py3 True` while `serialize` sets this value
+Both `serialize` and `to_string` utilize the parameter `fit` to control whether colors are fit to their current
+gamut using gamut mapping. By default, `to_string` sets this value to `#!py3 True` while `serialize` sets this value
 to `#!py3 False`.
 
 ```py play
@@ -243,13 +243,11 @@ Color("rebeccapurple").to_string(percent=True)
 Color("rebeccapurple").convert('lab').to_string(percent=True)
 ```
 
-By default, only HSL and HWB output channels with percents by default to match browser expectations which do not yet
-support colors with non-percent output for their non-hue channels. This is specifically only true for the named color
-function formats: `hsl()` and `hwb()`.
+By default, no color space outputs channels with percents unless `percent` is enabled.
 
 ```py play
 Color("rebeccapurple").convert('hsl').to_string()
-Color("rebeccapurple").convert('hsl').to_string(percent=False)
+Color("rebeccapurple").convert('hsl').to_string(percent=True)
 ```
 
 If serializing with the CSS legacy format ([comma format](#comma)), percentage will be forced for saturation and
@@ -296,6 +294,17 @@ transparency.
 Color("rgb(30 75 100 / 20%)").to_string(comma=True)
 ```
 
+### Angle
+
+Polar spaces that output colors in a CSS function often can have angles specified in the units of degrees, radians,
+gradians, or turns. The default is usually degrees, except in rare occasions where the color space is defined with other
+units. If you'd like to serialize the color with a specific, supported unit type, you can specify the unit via the
+`angle` option. Supported options are: `deg`, `rad`, `grad`, and `turn`.
+
+```py play
+Color("hsl", [270, 1, 0.5]).to_string(angle='rad')
+```
+
 ## sRGB Specific Options
 
 These options are currently specific to the sRGB color space.
@@ -331,19 +340,8 @@ Color("#11223388").to_string(hex=True, compress=True)
 
 sRGB can also output color names. If a color evaluates to a hex code which also evaluates to a color name in the
 internal CSS color name mapping, then a color name will be returned. If the color does not match a color name, it will
-fallback to whatever the other options dictate.
+fall back to whatever the other options dictate.
 
 ```py play
 Color("#663399").to_string(names=True)
-```
-
-### Angle
-
-Polar spaces that output colors in a CSS function often can have angles specified in the units of degrees, radians,
-gradians, or turns. The default is usually degrees, except in rare occasions where the color space is defined with other
-units. If you'd like to serialize the color with a specific, supported unit type, you specify the unit via the `angle`
-option. Supported options are: `deg`, `rad`, `grad`, and `turn`.
-
-```py play
-Color("hsl", [270, 1, 0.5]).to_string(angle='rad')
 ```

@@ -52,7 +52,7 @@ Color("xyz-d50", [0, 0, 0], 1)
 ```
 
 The string representation of the color object and the default string output will be in the
-`#!css-color color(xyz x y z / a)` form.
+`#!css-color color(xyz-d50 x y z / a)` form.
 
 ```py play
 Color("xyz-d50", [0.43607, 0.22249, 0.01392])

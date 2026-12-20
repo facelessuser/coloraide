@@ -21,7 +21,7 @@ ColorAide available at all times, so to keep the Color object lighter, and color
 
 &nbsp;                                   | &nbsp;                                           | Default Color\ Spaces           | &nbsp;                                       | &nbsp;
 ---------------------------------------- | ------------------------------------------------ | ------------------------------- | -------------------------------------------- | -----
-[XYZ\ D65](./xyz_d65.md)                 | [XYZ\ D50](./xyz_d50.md)                         | [Linear sRGB](./srgb_linear.md) | [Linear Display\ P3](./display_p3_linear.md) | [Linear A98\ RGB](./a98_rgb.md)
+[XYZ\ D65](./xyz_d65.md)                 | [XYZ\ D50](./xyz_d50.md)                         | [Linear sRGB](./srgb_linear.md) | [Linear Display\ P3](./display_p3_linear.md) | [Linear A98\ RGB](./a98_rgb_linear.md)
 [Linear Rec.\ 2020](./rec2020_linear.md) | [Linear ProPhoto\ RGB](./prophoto_rgb_linear.md) | [sRGB](./srgb.md)               | [Display\ P3](./display_p3.md)               | [A98\ RGB](./a98_rgb.md)
 [Rec.\ 2020](./rec2020.md)               | [ProPhoto\ RGB](./prophoto_rgb.md)               | [HSL](./hsl.md)                 | [HSV](./hsv.md)                              | [HWB](./hwb.md)
 [Lab](./lab.md)                          | [LCh](./lch.md)                                  | [Lab\ D65](./lab_d65.md)        | [LCh\ D65](./lch_d65.md)                     | [Oklab](./oklab.md)
@@ -43,6 +43,7 @@ flowchart LR
     xyz-d65 --- srgb-linear
         srgb-linear --- rec709
         srgb-linear --- rec709-oetf
+        srgb-linear --- xyb
         srgb-linear --- srgb
             srgb --- hsl
             srgb --- hsv
@@ -50,7 +51,8 @@ flowchart LR
             srgb --- cmy
                 cmy --- cmyk
             srgb --- ryb
-            srgb --- xyb
+            srgb --- ryb-biased
+
             srgb --- cubehelix
             srgb --- hsi
             srgb --- orgb
@@ -61,9 +63,10 @@ flowchart LR
     xyz-d65 --- rec2020-linear
         rec2020-linear --- rec2020
         rec2020-linear --- rec2020-oetf
-        rec2020-linear --- rec2100-linear
-            rec2100-linear --- rec2100-pq
-            rec2100-linear --- rec2100-hlg
+
+    xyz-d65 --- rec2100-linear
+        rec2100-linear --- rec2100-pq
+        rec2100-linear --- rec2100-hlg
 
     xyz-d65 --- a98-rgb-linear --- a98-rgb
 
@@ -100,6 +103,8 @@ flowchart LR
         cam16-jmh --- cam16-lcd
 
     xyz-d65 --- hellwig-jmh
+
+    xyz-d65 --- hellwig-hk-jmh
 
     xyz-d65 --- hct
 
@@ -153,6 +158,7 @@ flowchart LR
     display-p3(Display P3)
     display-p3-linear(Linear Display P3)
     hct(HCT)
+    hellwig-hk-jmh(Hellwig H-K JMh)
     hellwig-jmh(Hellwig JMh)
     helmgen(Helmgen)
     helmgenlch(Helmgenlch)
@@ -197,6 +203,7 @@ flowchart LR
     rec709-oetf(Rec. 709 OETF)
     rlab(RLAB)
     ryb(RYB)
+    ryb-biased(RYB Biased)
     srgb(sRGB)
     srgb-linear(Linear sRGB)
     scam-jmh(sCAM JMh)
@@ -215,10 +222,10 @@ flowchart LR
     click acescc "./acescc/" _self
     click acescct "./acescct/" _self
     click acescg "./acescg/" _self
-    click cam02-jmh "./cam16/" _self
-    click cam02-lcd "./cam16_lcd/" _self
-    click cam02-scd "./cam16_scd/" _self
-    click cam02-ucs "./cam16_ucs/" _self
+    click cam02-jmh "./cam02/" _self
+    click cam02-lcd "./cam02_lcd/" _self
+    click cam02-scd "./cam02_scd/" _self
+    click cam02-ucs "./cam02_ucs/" _self
     click cam16-jmh "./cam16/" _self
     click cam16-lcd "./cam16_lcd/" _self
     click cam16-scd "./cam16_scd/" _self
@@ -230,6 +237,7 @@ flowchart LR
     click display-p3 "./display_p3/" _self
     click display-p3-linear "./display_p3_linear/" _self
     click hct "./hct/" _self
+    click hellwig-hk-jmh "./hellwig/" _self
     click hellwig-jmh "./hellwig/" _self
     click helmgen "./helmgen/" _self
     click helmgenlch "./helmgenlch/" _self
@@ -274,6 +282,7 @@ flowchart LR
     click rec709-oetf "./rec709_oetf" _self
     click rlab "./rlab/" _self
     click ryb "./ryb/" _self
+    click ryb-biased "./ryb/" _self
     click srgb "./srgb/" _self
     click srgb-linear "./srgb_linear/" _self
     click scam-jmh "./scam/" _self
@@ -295,7 +304,7 @@ a specific color space for conversion or otherwise.
 
 Color Space                                     | ID
 ----------------------------------------------- | --------
-[A98 RGB](./aces2065_1.md)                      | `a98-rgb`
+[A98 RGB](./a98_rgb.md)                         | `a98-rgb`
 [ACES 2065-1](./aces2065_1.md)                  | `aces2065-1`
 [ACEScc](./acescc.md)                           | `acescc`
 [ACEScct](./acescct.md)                         | `acescct`
@@ -303,7 +312,7 @@ Color Space                                     | ID
 [CAM02 JMh](./cam02.md)                         | `cam02-jmh`
 [CAM02 LCD](./cam02_lcd.md)                     | `cam02-lcd`
 [CAM02 SCD](./cam02_scd.md)                     | `cam02-scd`
-[CAM16 UCS](./cam02_ucs.md)                     | `cam02-ucs`
+[CAM02 UCS](./cam02_ucs.md)                     | `cam02-ucs`
 [CAM16 JMh](./cam16.md)                         | `cam16-jmh`
 [CAM16 LCD](./cam16_lcd.md)                     | `cam16-lcd`
 [CAM16 SCD](./cam16_scd.md)                     | `cam16-scd`
@@ -315,6 +324,7 @@ Color Space                                     | ID
 [DIN99o](./din99o.md)                           | `din99o`
 [Display P3](./display_p3.md)                   | `display-p3`
 [HCT](./hct.md)                                 | `hct`
+[Hellwig H-K JMh](./hellwig.md)                 | `hellwig-hk-jmh`
 [Hellwig JMh](./hellwig.md)                     | `hellwig-jmh`
 [Helmgen](./helmgen.md)                         | `helmgen`
 [Helmgenlch](./helmgenlch.md)                   | `helmgenlch`
@@ -362,6 +372,7 @@ Color Space                                     | ID
 [Rec. 709 OETF](./rec709_oetf.md)               | `rec709-oetf`
 [RLAB](./rlab.md)                               | `rlab`
 [RYB](./ryb.md)                                 | `ryb`
+[RYB Biased](./ryb.md)                          | `ryb-biased`
 [sRGB](./srgb.md)                               | `srgb`
 [sCAM JMh](./scam.md)                           | `scam-jmh`
 [sUCS](./sucs.md)                               | `sucs`

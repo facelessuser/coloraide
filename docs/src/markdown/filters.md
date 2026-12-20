@@ -9,7 +9,7 @@ change the color. Filters can even be used to simulate things like [color vision
 
 ## W3C Filter Effects
 
-The W3C [Filter Effects Module Level 1][filter-effects] specification outline a number of filters for use in SVG and
+The W3C [Filter Effects Module Level 1][filter-effects] specification outlines a number of filters for use in SVG and
 CSS. ColorAide implements all the filters that directly apply to colors. By default, filters are applied in the Linear
 sRGB color space, but can be applied in sRGB if requested. All other color spaces will throw an error.
 
@@ -79,7 +79,7 @@ Color blindness or color vision deficiency (CVD) affects approximately 1 in 12 m
 millions of people in the world, and many people have no idea that they are color blind and not seeing the full spectrum
 that others see.
 
-CVD simulation allows those who do not suffer with one of the many different variations of color blindness, to simulate
+CVD simulation allows those who do not suffer with one of the many different variations of color blindness to simulate
 what someone with a CVD would see. Keep in mind that these are just approximations, and that a given type of CVD can be
 quite different from person to person in severity.
 
@@ -218,11 +218,11 @@ def confusion_line(c, cone):
     return Color.steps([low, high], steps=6, space='lms', out_space='srgb')
 ```
 
-Then We generate 3 different color series, each specifically targeting a specific deficiency. This is done by generating
+Then we generate 3 different color series, each specifically targeting a specific deficiency. This is done by generating
 a series of colors that have all properties equal except that they have variance in a different cone response. The first
 row varies only with the L cone response, the second only with the M cone response, and the third only with the S cone
 response. We then apply the filters for protanopia, deuteranopia, and tritanopia. We can see that while many of the
-colors are altered, the row that targets the deficient cone specific to the CVD all appear to be of the same color
+colors are altered, the row that targets the deficient cone specific to the CVD all appears to be of the same color
 making it difficult to distinguish between any of them.
 
 /// tab | Normal
@@ -278,8 +278,8 @@ Steps([c.filter('tritan').clip() for c in confusing_colors])
 ///
 
 By default, ColorAide uses the [Brettel 1997 method][brettel] to simulate tritanopia as it is the only option that has
-decent accuracy for tritanopia. [Viénot, Brettel, and Mollon 1999 approach][vienot] is used to simulate protanopia and
-deuteranopia as it is not only faster than Brettel, but it handles extreme cases a little better.
+decent accuracy for tritanopia. The [Viénot, Brettel, and Mollon 1999 approach][vienot] is used to simulate protanopia
+and deuteranopia as it is not only faster than Brettel, but it handles extreme cases a little better.
 [Machado 2009][machado] has its strengths as well which we will cover in
 [Anomalous Trichromacy](#anomalous-trichromacy).
 
@@ -333,7 +333,7 @@ deuteranomaly (reduced green sensitivity), and tritanomaly (reduced blue sensiti
 ///
 
 To represent anomalous trichromacy, ColorAide leans on the [Machado 2009 approach][machado] which has a more nuanced
-approach to handling severity levels below 1. This research associated with this method did not really focus on
+approach to handling severity levels below 1. The research associated with this method did not really focus on
 tritanopia though, and Brettel is still a better choice for tritanopia. Instead of relying on the Machado approach for
 tritanomaly, we instead just use linear interpolation between the severity 1 results and the severity 0 (no CVD)
 results.
@@ -348,14 +348,14 @@ Steps([c.filter('protan', 0.9).clip() for c in colors])
 ```
 
 The Brettel and Viénot approach can be used for severities below 1 as well, but, like Brettel with tritanopia, they
-will employ simple linear interpolation between a severity 1 case ans the actual color. It is probably debatable as to
+will employ simple linear interpolation between a severity 1 case and the actual color. It is probably debatable as to
 whether this approach is sufficient or not.
 
 ## Usage Details
 
-To use filters, a filter name must be given, followed by an optional amount. If an amount is omitted, suitable default
-will be used. The exact range a given filter accepts varies depending on the filter. If a value exceeds the filter range
-, the value will be clamped.
+To use filters, a filter name must be given, followed by an optional amount. If an amount is omitted, a suitable default
+will be used. The exact range a given filter accepts varies depending on the filter. If a value exceeds the filter
+range, the value will be clamped.
 
 Filters       | Name         | Default
 ------------- | ------------ | -------
@@ -394,7 +394,7 @@ Steps([c.filter('sepia', 1, space='srgb').clip() for c in colors])
 > When processing images, it is highly likely that you will be performing the same operations on thousands of
 > identical pixels. Caching the work you've already done can speed this process up exponentially.
 >
-> There are certainly some images that could be constructed in such a way to elicit a worse case scenario where the
+> There are certainly some images that could be constructed in such a way to elicit a worst case scenario where the
 > cache would not be able to compensate as well, but for most images, caching dramatically reduces processing time.
 >
 > We can crawl the pixels in a file, and using a simple function like below, we will only process a pixel once (at
@@ -418,7 +418,7 @@ Steps([c.filter('sepia', 1, space='srgb').clip() for c in colors])
 > ```
 >
 > When processing a 4608x2456 image (15,925,248 pixels) during our testing, it turned a ~7 minute process into a ~25
-> second process^\*^. Using gamut mapping opposed to simple clipping only increases time by to about ~56 seconds. The
+> second process^\*^. Using gamut mapping opposed to simple clipping only increases the time to about ~56 seconds. The
 > much smaller images shown on this page process much, much faster.
 >
 > The full script can be viewed [here](https://github.com/facelessuser/coloraide/blob/master/tools/filter_img.py).

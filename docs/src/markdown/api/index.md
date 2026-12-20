@@ -63,7 +63,7 @@ def hint(
 /// define
 Description
 
--  `hint` returns an easing function that adjust the midpoint between two color stops.
+-  `hint` returns an easing function that adjusts the midpoint between two color stops.
 
 Import Path
 
@@ -174,7 +174,7 @@ def register(
 /// define
 Description
 
--   Register a plugin(s).
+-   Register one or more plugins.
 
 Parameters
 
@@ -208,8 +208,8 @@ Parameters
 - 
     Parameters  | Defaults       | Description
     ----------- | -------------- | -----------
-    `plugin`    |                | A string or list of strings that describe the plugin(s) to be removed. Strings should be in the format `category:name` where `category` is either `space`, `delta-e`, `cat`, `filter`, `contrast`, `interpolate`, or `fit` and `name` is the name the plugin was registered under. `*` will remove all plugins and `category:*` will remove all within a specific category.
-    `silent`     | `#!py False`  | `silent` will avoid throwing an error if the `name` can not be found in the specified category.
+    `plugin`    |                | A string or list of strings that describe the plugin(s) to be removed. Strings should be in the format `category:name` where `category` is either `space`, `delta-e`, `cat`, `filter`, `contrast`, `interpolate`, `cct`, `fit`, or `gamut` and `name` is the name the plugin was registered under. `*` will remove all plugins and `category:*` will remove all within a specific category.
+    `silent`    | `#!py False`   | `silent` will avoid throwing an error if the `name` can not be found in the specified category.
 ///
 
 ## `#!py Color.match` {#match}
@@ -261,7 +261,7 @@ Parameters
 
 Return
 
--   Returns a `ColorMatch` object.
+-   Returns a `ColorMatch` object or `#!py None` if there is no match.
 ///
 
 ## `#!py Color.new` {#new}
@@ -316,15 +316,15 @@ Description
 
 -   Generate a random color in the provided `space`. The color space's channel range will be used as a limit for the
     channel. For color spaces with no clearly defined gamut, these values can be arbitrary. In such cases, it may be
-    advisable to fit the returned color space to a displayable gamut.
+    advisable to fit the returned color to a displayable gamut.
 
 Parameters
 
 - 
     Parameters | Defaults     | Description
     ---------- | -------------| -----------
-    `space`    |              | The color space name in which to generate a random color in.
-    `limits`   | `#!py None`  | An optional list of constraints for various color channels. Each entry should either be a sequence contain a minimum and maximum value, or should be `#!py  None`. `#!py None` values will be ignored and the color space's specified channel range will be used instead. Any missing entries will be treated as `#!py None`.
+    `space`    |              | The color space name in which to generate a random color.
+    `limits`   | `#!py None`  | An optional list of constraints for various color channels. Each entry should either be a sequence containing a minimum and maximum value, or should be `#!py  None`. `#!py None` values will be ignored and the color space's specified channel range will be used instead. Any missing entries will be treated as `#!py None`.
 
 Return
 
@@ -336,7 +336,7 @@ Return
 ```py
 def clone(
     self
-):
+) -> Self:
     ...
 ```
 
@@ -537,10 +537,10 @@ Description
 Parameters
 
 - 
-    Parameters | Defaults      | Description
-    ---------- | ------------- | -----------
-    `nans`     | `#!py True`   | Return channel values having undefined values resolved as defined values.
-    `precision`| `#!py None`  | Return value rounded to the specified significant figures. `0` will result in integer rounding. If `#!py None`, the default will be used. If the precision is a sequence, each returned coordinate will be rounded according to the precision at the corresponding index in the sequence.
+    Parameters | Defaults     | Description
+    ---------- | ------------ | -----------
+    `nans`     | `#!py True`  | Determines whether undefined values are allowed to be returned. If disabled, undefined values will be resolved before returning.
+    `precision`| `#!py None`  | Return value rounded to the specified precision. `0` will result in integer rounding. If `#!py None`, the value is returned as is. If the precision is a sequence, each returned coordinate will be rounded according to the precision at the corresponding index in the sequence.
     `rounding` | `#!py None`  | The [rounding mode](../strings.md#rounding) used with `precision`: `digits`, `sigfig`, or `decimal`. If `#!py None`, the class object's default rounding mode will be used.
 
 Return
@@ -565,7 +565,7 @@ Description
 
 -   Method that converts the current color to an output format supported by the color space. While a number of the
     parameters are common, some may be specific to the color space. The [usage guide](../strings.md#) covers color space
-    specific options in more details.
+    specific options in more detail.
 
 Parameters
 
@@ -574,24 +574,28 @@ Parameters
     Parameters | Defaults     | Description
     ---------- | -------------| -----------
     `alpha`    | `#!py None`  | Boolean or `#!py3 None` value which determines whether the output includes `alpha`. If `#!py3 None`, the default alpha will only be shown if less than 1. If `#!py3 True`, alpha will always be shown. If `#!py3 False`, alpha will be omitted.
-    `precision`| `#!py 5`     | Integer value that sets precision and scale. Precision and scale will match the value if greater than zero. If `0`, values will be rounded to the nearest integer. If `-1`, number will be output at the highest precision.
+    `precision`| `#!py None`  | An integer, or sequence of integers (one per channel), that sets the [precision](../strings.md#precision) of the output. If `0`, values will be rounded to the nearest integer. If `-1`, when using the `digits` or `sigfig` rounding mode, numbers will be output at the highest precision. If `#!py None`, the class object's default precision will be used, which is `#!py 5` by default.
+    `rounding` | `#!py None`  | The [rounding mode](../strings.md#rounding) used with `precision`: `digits`, `sigfig`, or `decimal`. If `#!py None`, the class object's default rounding mode will be used.
     `fit`      | `#!py False` | A boolean, string, or dictionary that controls whether gamut mapping is performed on string creation. By default, colors will **not** be fit to their own color space. A string can be used to set a specific gamut mapping method, or a dictionary that defines the method with parameters.
     `color`    | `#!py False` | A boolean that will determine if the `color(space coord+ / alpha)` format is used for string output. Has highest precedence.
-    `percent`  | Varies       | A boolean that will output color channels as percents. Not all color spaces support percents, or may support percents only in certain scenarios. Default value may be determined by the color space.
+    `none`     | `#!py False` | A boolean that determines if undefined channels are output as `none`. If `#!py False`, undefined channels will be resolved as defined values.
+    `percent`  | `#!py False` | A boolean, or sequence of booleans (one per channel), that will output color channels as percents. Not all color spaces support percents, or may support percents only in certain scenarios. Legacy HSL output (`comma=True`) always uses percents for saturation and lightness.
 
     sRGB specific parameters:
 
     Parameters | Defaults     | Description
     ---------- | ------------ | -----------
-    `hex`.     | `#!py False` | String output will be in `#RRGGBBAA` format.
-    `names`    | `#!py False` | Boolean indicating a preference for CSS color names. When translating a color to it's closest hex form, if that hex value matches a CSS color name, that color name will be returned as the output. `hex` does not have to be `#!py3 True` for this to apply.
+    `hex`      | `#!py False` | String output will be in `#RRGGBBAA` format.
+    `names`    | `#!py False` | Boolean indicating a preference for CSS color names. When translating a color to its closest hex form, if that hex value matches a CSS color name, that color name will be returned as the output. `hex` does not have to be `#!py3 True` for this to apply.
     `compress` | `#!py False` | If `hex` is `#!py3 True` and `compress` is `#!py3 True`, hex values will be compressed if possible: `#RRGGBBAA` --> `#RGBA`.
+    `upper`    | `#!py False` | If `hex` is `#!py3 True` and `upper` is `#!py3 True`, hex values will be output in uppercase.
 
     Space dependent parameters:
 
     Parameters | Defaults     | Description
-    ---------- | -------------| -----------
-    `comma`    | `#!py False` | If supported by the color space and the current output format, commas will be used instead of space format: `rgba(0, 0, 0, 1)` --> `rgb(0 0 0 /1)`.
+    ---------- | ------------ | -----------
+    `comma`    | `#!py False` | If supported by the color space and the current output format, commas will be used instead of space format: `rgb(0 0 0 / 1)` --> `rgba(0, 0, 0, 1)`.
+    `angle`    | `#!py 'deg'` | If the color space has an angular channel, controls the unit used for the output: `deg`, `rad`, `grad`, or `turn`. Spaces defined with other units, such as Msh, may use a different default.
 
 Return
 
@@ -613,33 +617,37 @@ Description
 
 -   Method that converts the current color to an output format supported by the color space. While a number of the
     parameters are common, some may be specific to the color space. The [usage guide](../strings.md#) covers color space
-    specific options in more details.
+    specific options in more detail.
 
 Parameters
 
 -   Common parameters:
 
     Parameters | Defaults     | Description
-    ---------- | -------------| -----------
+    ---------- | ------------ | -----------
     `alpha`    | `#!py None`  | Boolean or `#!py3 None` value which determines whether the output includes `alpha`. If `#!py3 None`, the default alpha will only be shown if less than 1. If `#!py3 True`, alpha will always be shown. If `#!py3 False`, alpha will be omitted.
-    `precision`| `#!py 5`     | Integer value that sets precision and scale. Precision and scale will match the value if greater than zero. If `0`, values will be rounded to the nearest integer. If `-1`, number will be output at the highest precision.
+    `precision`| `#!py None`  | An integer, or sequence of integers (one per channel), that sets the [precision](../strings.md#precision) of the output. If `0`, values will be rounded to the nearest integer. If `-1`, when using the `digits` or `sigfig` rounding mode, numbers will be output at the highest precision. If `#!py None`, the class object's default precision will be used, which is `#!py 5` by default.
+    `rounding` | `#!py None`  | The [rounding mode](../strings.md#rounding) used with `precision`: `digits`, `sigfig`, or `decimal`. If `#!py None`, the class object's default rounding mode will be used.
     `fit`      | `#!py True`  | A boolean, string, or dictionary that controls whether gamut mapping is performed on string creation. By default, colors will be fit to their own color space. This can be disabled by setting to `#!py3 False`. A string can be used to set a specific gamut mapping method, or a dictionary that defines the method with parameters.
     `color`    | `#!py False` | A boolean that will determine if the `color(space coord+ / alpha)` format is used for string output. Has highest precedence.
-    `percent`  | Varies       | A boolean that will output color channels as percents. Not all color spaces support percents, or may support percents only in certain scenarios. Default value may be determined by the color space.
+    `none`     | `#!py False` | A boolean that determines if undefined channels are output as `none`. If `#!py False`, undefined channels will be resolved as defined values.
+    `percent`  | `#!py False` | A boolean, or sequence of booleans (one per channel), that will output color channels as percents. Not all color spaces support percents, or may support percents only in certain scenarios. Legacy HSL output (`comma=True`) always uses percents for saturation and lightness.
 
     sRGB specific parameters:
 
     Parameters | Defaults     | Description
     ---------- | ------------ | -----------
-    `hex`.     | `#!py False` | String output will be in `#RRGGBBAA` format.
-    `names`    | `#!py False` | Boolean indicating a preference for CSS color names. When translating a color to it's closest hex form, if that hex value matches a CSS color name, that color name will be returned as the output. `hex` does not have to be `#!py3 True` for this to apply.
+    `hex`      | `#!py False` | String output will be in `#RRGGBBAA` format.
+    `names`    | `#!py False` | Boolean indicating a preference for CSS color names. When translating a color to its closest hex form, if that hex value matches a CSS color name, that color name will be returned as the output. `hex` does not have to be `#!py3 True` for this to apply.
     `compress` | `#!py False` | If `hex` is `#!py3 True` and `compress` is `#!py3 True`, hex values will be compressed if possible: `#RRGGBBAA` --> `#RGBA`.
+    `upper`    | `#!py False` | If `hex` is `#!py3 True` and `upper` is `#!py3 True`, hex values will be output in uppercase.
 
     Space dependent parameters:
 
     Parameters | Defaults     | Description
     ---------- | -------------| -----------
-    `comma`    | `#!py False` | If supported by the color space and the current output format, commas will be used instead of space format: `rgba(0, 0, 0, 1)` --> `rgb(0 0 0 /1)`.
+    `comma`    | `#!py False` | If supported by the color space and the current output format, commas will be used instead of space format: `rgb(0 0 0 / 1)` --> `rgba(0, 0, 0, 1)`.
+    `angle`    | `#!py 'deg'` | If the color space has an angular channel, controls the unit used for the output: `deg`, `rad`, `grad`, or `turn`. Spaces defined with other units, such as Msh, may use a different default.
 
 Return
 
@@ -672,10 +680,10 @@ Parameters
 
 Return
 
--   Returns an float indicating the relative luminance.
+-   Returns a float indicating the relative luminance.
 ///
 
-## `#!py Color.contrast`
+## `#!py Color.contrast` {#contrast}
 
 ```py
 def contrast(
@@ -758,17 +766,19 @@ Description
 
     Name                                     | Input           | Parameters
     ---------------------------------------- | --------------- | --------------------
-    [∆E^\*^~ab~][de76]\ (CIE76)              | `76`            |
-    [∆E^\*^~cmc~][decmc]\ (CMC\ l:c\ (1984)) | `cmc`           | `l=2, c=1`
-    [∆E^\*^~94~][de94]\ (CIE94)              | `94`            | `kl=1, k1=0.045, k2=0.015`
-    [∆E^\*^~00~ ][de2000]\ (CIEDE2000)       | `2000`          | `kl=1, kc=1, kh=1`
-    [∆E~HyAB~][dehyab]\ (HyAB)               | `hyab`          | `space="lab"`
+    [∆E^\*^~ab~][de76]\ (CIE76)              | `76`            | `space="lab-d65"`
+    [∆E^\*^~cmc~][decmc]\ (CMC\ l:c\ (1984)) | `cmc`           | `l=2, c=1, space="lab-d65"`
+    [∆E^\*^~94~][de94]\ (CIE94)              | `94`            | `kl=1, k1=0.045, k2=0.015, space="lab-d65"`
+    [∆E^\*^~00~ ][de2000]\ (CIEDE2000)       | `2000`          | `kl=1, kc=1, kh=1, space="lab-d65"`
+    [∆E~HyAB~][dehyab]\ (HyAB)               | `hyab`          | `space="lab-d65"`
     ∆E~ok~                                   | `ok`            | `scalar=1`
     [∆E~itp~][deitp]\ (ICtCp)                | `itp`           | `scalar=720`
     [∆E~z~][dez]\ (Jzazbz)                   | `jz`            |
     [∆E~99o~][de99o]\ (DIN99o)               | `99o`           |
-    ∆E~cam16~                                | `cam16`         | `model=ucs`
+    ∆E~cam02~                                | `cam02`         | `space="cam02-ucs"`
+    ∆E~cam16~                                | `cam16`         | `space="cam16-ucs"`
     ∆E~HCT~                                  | `hct`           |
+    ∆E~helmlab~                              | `helmlab`       |
 
 Parameters
 
@@ -807,14 +817,14 @@ Parameters
 - 
     Parameters | Defaults     | Description
     ---------- | ------------ | -----------
-    `colors`   |              | A list of color strings, [`Color`](#color) object, or dictionary representing a color.
+    `colors`   |              | A list of color strings, [`Color`](#color) objects, and/or dictionaries representing a color.
     `method`   | `#!py None`  | String that specifies the method of color distancing to use.
     `**kwargs` |              | Any distancing specific parameters to pass to ∆E method.
 
 Return
 
--   The [`Color`](#color) that is closest to the calling color object. In the off chance that an empty list is passed in
-    `#!py3 None` will be returned.
+-   The [`Color`](#color) that is closest to the calling color object. If an empty list is passed in, a
+    `#!py3 ValueError` will be raised.
 ///
 
 ## `#!py Color.mask` {#mask}
@@ -865,13 +875,13 @@ def interpolate(
     hue: str = util.DEF_HUE_ADJ,
     premultiplied: bool = True,
     extrapolate: bool = False,
-    domain: list[float] | None = None,
-    method: str = "linear",
+    domain: Vector | None = None,
+    method: str | None = None,
     padding: float | tuple[float, float] | None = None,
     carryforward: bool | None = None,
     powerless: bool | None = None,
     **kwargs: Any
-) -> Interpolator:
+) -> Interpolator[Self]:
     ...
 ```
 
@@ -887,7 +897,7 @@ Description
     Interpolation can be customized by limiting the interpolation to specific color channels, providing custom
     interpolation functions, and even adjusting the hue logic used.
 
-    [`stop`](#stop) objects can wrapped around colors to specify new color stops and easing functions can be placed
+    [`stop`](#stop) objects can be wrapped around colors to specify new color stops and easing functions can be placed
     between colors to alter the transition progress between the two colors.
 
     Hue\ Evaluation | Description
@@ -898,16 +908,18 @@ Description
     `decreasing`    | Angles are adjusted so that θ₂ - θ₁ ∈ [-360, 0]
     `specified`     | No fixup is performed. Angles are interpolated in the same way as every other component.
 
-    The method of interpolation to can also be selected via the `method` parameter.
+    The method of interpolation can also be selected via the `method` parameter.
 
-    Method     | Description
-    ---------- | -----------
-    `linear`   | An linear interpolation that employs piecewise logic to interpolate between two or more colors.
-    `bspline`  | An interpolation method that employs cubic B-spline curves to calculate an interpolation path through multiple colors.
-    `natural`  | A natural interpolation spline based on the cubic B-spline curve.
-    `monotone` | An interpolation method that utilizes a monotonic cubic spline based on the Hermite spline.
-    `catrom`   | Interpolation based on the Catmull-Rom cubic spline.
-    `spectral` | A paint like approach to mixing.
+    Method                | Description
+    --------------------- | -----------
+    `linear`              | A linear interpolation that employs piecewise logic to interpolate between two or more colors.
+    `continuous`          | A piecewise linear interpolation that interpolates undefined values through, and between, multiple colors.
+    `bspline`             | An interpolation method that employs cubic B-spline curves to calculate an interpolation path through multiple colors.
+    `natural`             | A natural interpolation spline based on the cubic B-spline curve.
+    `monotone`            | An interpolation method that utilizes a monotonic cubic spline based on the Hermite spline.
+    `catrom`              | Interpolation based on the Catmull-Rom cubic spline.
+    `spectral`            | A paint like approach to mixing.
+    `spectral-continuous` | The same as `spectral`, but undefined values are handled like they are in `continuous`.
 
 Parameters
 
@@ -915,14 +927,14 @@ Parameters
     Parameters      | Defaults          | Description
     --------------- | ----------------- | -----------
     `colors`        |                   | A list of color strings, [`Color`](#color) objects, dictionaries representing a color, [`stop`](#stop) objects, or easing functions.
-    `space`         | `#!py "lab"`      | Color space to interpolate in.
+    `space`         | `#!py None`       | Color space to interpolate in. If `#!py None`, the class object's default interpolation space will be used, which is `#!py "oklab"` by default.
     `out_space`     | `#!py None`       | Color space that the new color should be in. If `#!py None`, the return color will be in the same color space as specified by `space`.
     `progress`      | `#!py None`       | An optional function that allows for custom logic to perform non-linear interpolation.
     `hue`           | `#!py "shorter"`  | Define how color spaces which have hue angles are interpolated. Default evaluates between the shortest angle.
     `premultiplied` | `#!py True`       | Use premultiplied alpha when interpolating.
     `extrapolate`   | `#!py False`      | Interpolations should extrapolate when values exceed the domain range ([0, 1] by default).
     `domain`        | `#!py None`       | A list of numbers defining the domain range of the interpolation.
-    `method`        | `#!py "linear"`   | The interpolation method to use.
+    `method`        | `#!py None`       | The interpolation method to use. If `#!py None`, the class object's default interpolation method will be used, which is `#!py "linear"` by default.
     `padding`       | `#!py None`       | Adjust the padding of the interpolation range.
     `carryforward`  | `#!py None`       | Carry forward undefined channels when converting to the interpolation space. If `#!py None`, will use the class default, [`CARRYFORWARD`](../color.md#override-default-settings), which is `#!py False` by default.
     `powerless`     | `#!py None`       | Treat explicitly defined hues as powerless when the color is considered achromatic. If `#!py None`, will use the class default, [`POWERLESS`](../color.md#override-default-settings), which is `#!py False` by default.
@@ -942,7 +954,7 @@ def steps(
     colors: Sequence[ColorInput | interpolate.stop | Callable[..., float]],
     *,
     steps: int = 2,
-    max_steps: int = 1000,
+    max_steps: int | None = 1000,
     max_delta_e: float = 0,
     delta_e: str | None = None,
     delta_e_args: dict[str, Any] | None = None,
@@ -963,14 +975,14 @@ Description
     If more than one color is provided, the steps will be returned from the interpolations between all the provided
     colors.
 
-    Like [`interpolate`](#interpolate), the default interpolation space is `lab`.
+    Like [`interpolate`](#interpolate), the default interpolation space is `oklab`.
 
 Parameters
 
 - 
     Parameters                 | Defaults                           | Description
     -------------------------- | ---------------------------------- | -----------
-    `color`                    |                                    | A list of color strings, [`Color`](#color) objects, dictionaries representing a color, [`stop`](#stop) objects, or easing functions.
+    `colors`                   |                                    | A list of color strings, [`Color`](#color) objects, dictionaries representing a color, [`stop`](#stop) objects, or easing functions.
     `steps`                    | `#!py 2`                           | Minimum number of steps.
     `max_steps`                | `#!py 1000`                        | Maximum number of steps.
     `max_delta_e`              | `#!py 0`                           | Maximum delta E distance between the color stops. A value of `0` or less will be ignored.
@@ -994,11 +1006,11 @@ def discrete(
     space: str | None = None,
     out_space: str | None = None,
     steps: int | None = None,
-    max_steps: int = 1000,
+    max_steps: int | None = 1000,
     max_delta_e: float = 0,
     delta_e: str | None = None,
     delta_e_args: dict[str, Any] | None = None,
-    domain: list[float] | None = None,
+    domain: Vector | None = None,
     **interpolate_args: Any
 ) -> Interpolator[Self]:
     ...
@@ -1007,19 +1019,19 @@ def discrete(
 /// define
 Description
 
--   Generates an `interpolate` function with discrete color scale. By default it assumes as many discrete colors as the
-    user inputs, but `steps` can be used to generate more or less using the input colors. As `discrete` is built on
+-   Generates an `interpolate` function with a discrete color scale. By default it assumes as many discrete colors as
+    the user inputs, but `steps` can be used to generate more or less using the input colors. As `discrete` is built on
     [`steps`](#steps), it takes all the same arguments.
 
-    Like [`interpolate`](#interpolate), the default interpolation space is `lab`.
+    Like [`interpolate`](#interpolate), the default interpolation space is `oklab`.
 
 Parameters
 
 - 
     Parameters                       | Defaults                           | Description
     -------------------------------- | ---------------------------------- | -----------
-    `color`                          |                                    | A list of color strings, [`Color`](#color) objects, dictionaries representing a color, [`stop`](#stop) objects, or easing functions.
-    `space`                          | `#!py "lab"`                       | Color space to interpolate in.
+    `colors`                         |                                    | A list of color strings, [`Color`](#color) objects, dictionaries representing a color, [`stop`](#stop) objects, or easing functions.
+    `space`                          | `#!py None`                        | Color space to interpolate in. If `#!py None`, the class object's default interpolation space will be used, which is `#!py "oklab"` by default.
     `out_space`                      | `#!py None`                        | Color space that the new color should be in. If `#!py None`, the return color will be in the same color space as specified by `space`.
     `steps`                          | `#!py None`                        | Minimum number of steps. If `#!py None`, steps will be set to the number of input colors.
     `max_steps`                      | `#!py 1000`                        | Maximum number of steps.
@@ -1090,6 +1102,7 @@ def weighted_mix(
     hue: str = 'shorter',
     **kwargs: Any
 ) -> Self:
+    ...
 ```
 
 /// define
@@ -1104,9 +1117,9 @@ Parameters
     --------------- | ---------------- | -----------
     `colors`        |                  | An iterable of color strings, [`Color`](#color) objects, and/or dictionaries representing a color.
     `weights`       | `#!py None`      | An iterable of floats representing weights for the given `colors`.
-    `space`         | `#!py None`      | An optional string to specify what color space the colors should be averaged in. If none is provided, Oklab is assumed.
+    `space`         | `#!py None`      | An optional string to specify what color space the colors should be mixed in. If none is provided, the class object's default interpolation space will be used, which is `#!py "oklab"` by default.
     `out_space`     | `#!py None`      | Color space that the new color should be in. If `#!py None`, the return color will be in the same color space as specified via `space`.
-    `method`        | `#!py "linear"`  | The interpolation method to use.
+    `method`        | `#!py None`      | The interpolation method to use. If `#!py None`, the class object's default interpolation method will be used, which is `#!py "linear"` by default.
     `premultiplied` | `#!py True`      | Specify whether colors should be premultiplied during the averaging process.
     `carryforward`  | `#!py None`      | Carry forward undefined channels when converting to the interpolation space. If `#!py None`, will use the class default, [`CARRYFORWARD`](../color.md#override-default-settings), which is `#!py False` by default.
     `powerless`     | `#!py None`      | Treat explicitly defined hues as powerless when the color is considered achromatic. If `#!py None`, will use the class default, [`POWERLESS`](../color.md#override-default-settings), which is `#!py False` by default.
@@ -1139,7 +1152,7 @@ def average(
 /// define
 Description
 
--   Get the average mean of all channels given a particular set of input colors.
+-   Get the average (mean) of all channels given a particular set of input colors.
 
 Parameters
 
@@ -1148,7 +1161,7 @@ Parameters
     ---------------- | ------------| -----------
     `colors`         |             | An iterable of color strings, [`Color`](#color) objects, and/or dictionaries representing a color.
     `weights`        | `#!py None` | An iterable of floats representing weights for the given `colors`.
-    `space`          | `#!py None` | An optional string to specify what color space the colors should be averaged in. If none is provided, Oklab is assumed.
+    `space`          | `#!py None` | An optional string to specify what color space the colors should be averaged in. If none is provided, the class object's default average space will be used, which is `#!py "srgb-linear"` by default.
     `out_space`      | `#!py None` | Color space that the new color should be in. If `#!py None`, the return color will be in the same color space as specified via `space`.
     `premultiplied`  | `#!py True` | Specify whether colors should be premultiplied during the averaging process.
     `carryforward`   | `#!py None` | Carry forward undefined channels when converting to the averaging space. If `#!py None`, will use the class default, [`CARRYFORWARD`](../color.md#override-default-settings), which is `#!py False` by default.
@@ -1159,7 +1172,7 @@ Return
 
 ///
 
-## `#!py Color.filter` {#cvd}
+## `#!py Color.filter` {#filter}
 
 ```py
 def filter(
@@ -1180,10 +1193,11 @@ Description
 
 -   Apply a color filter to alter a given color. The non-CVD filters are based on the W3C [Filter Effects][filter-effects]
     and behave in the same manner. Colors are evaluated in the sRGB Linear color space unless otherwise specified via
-    the `space` parameter. No other color space will be accepted except sRGB and sRGB Linear.
+    the `space` parameter. No other color space will be accepted except sRGB and sRGB Linear, and CVD filters will only
+    accept sRGB Linear.
 
     An `amount` can be provided to adjust how much the color is filtered. Any clamping that occurs with the `amount`
-    parameter, and related ways in which `amount` are applied, follow the W3C [Filter Effects][filter-effects] spec.
+    parameter, and related ways in which `amount` is applied, follow the W3C [Filter Effects][filter-effects] spec.
 
     Some filters, such as CVDs, may take additional arguments via `kwargs`.
 
@@ -1210,8 +1224,8 @@ Parameters
     Parameters  | Defaults       | Description
     ----------- | ---------------| -----------
     `name`      |                | The name of the filter that should be applied.
-    `amount`    | See\ above     | A numerical value adjusting to what degree the filter is applied. Input range can vary depending on the filter being used. Default can also dependent on the filter being used.
-    `space`     | `#!py3 None`   | Controls the algorithm used for simulating the given CVD.
+    `amount`    | See\ above     | A numerical value adjusting to what degree the filter is applied. Input range can vary depending on the filter being used. Default can also depend on the filter being used.
+    `space`     | `#!py3 None`   | Color space to apply the filter in. If `#!py None`, sRGB Linear will be used.
     `in_place`  | `#!py3 False`  | Boolean used to determine if the current color should be modified "in place" or a new [`Color`](#color) object should be returned.
     `out_space` | `#!py None`    | Color space that the new color should be in. If `#!py None`, the return color will be in the same color space as specified via `space`.
     `**kwargs`  |                | Additional filter specific parameters.
@@ -1249,7 +1263,7 @@ Description
 
 -   The `harmony` method uses the current color and returns a set of harmonious colors (including the current color).
     The color harmonies are based on the classical color harmonies of color theory. By default, harmonious colors are
-    selected under the perceptually uniform OkLCh color space, but other cylindrical color spaces can be used.
+    selected under the perceptually uniform OkLCh color space, but other color spaces can be used.
 
     Harmony             | Name
     ------------------- | ------------
@@ -1268,7 +1282,7 @@ Parameters
     Parameters  | Defaults       | Description
     ----------- | ---------------| -----------
     `name`      |                | Name of the color harmony to use.
-    `space`     | `#!py 'oklch'` | Color space under which the harmonies will be calculated. Must be a cylindrical space.
+    `space`     | `#!py None`    | Color space under which the harmonies will be calculated. If `#!py None`, the class object's default harmony space will be used, which is `#!py 'oklch'` by default. See [Color Harmonies](../harmonies.md) for details on which color spaces can be used.
     `out_space` | `#!py None`    | Color space that the new color should be in. If `#!py None`, the return color will be in the same color space as specified via `space`.
     `**kwargs`  |                | Any harmony specific parameters to pass to the called harmony.
 
@@ -1285,8 +1299,8 @@ def layer(
     cls,
     colors: Sequence[ColorInput],
     *,
-    blend: str | bool = True,
-    operator: str | bool = True,
+    blend: str | bool = 'normal',
+    operator: str | bool = 'source-over',
     space: str | None = None,
     out_space: str | None = None
 ) -> Self:
@@ -1300,43 +1314,43 @@ def layer(
 /// define
 Description
 
--   Layer colors on time of each other and apply compositing which consists of a [blend mode](../compositing.md#blend-modes)
-    and a [Porter Duff operator](../compositing.md#compositing-operators) for alpha compositing. Colors are provided in
-    a list where the left most color is treated as the top most color and the right most color is treated as the bottom
-    most color. Colors will be composited in the `srgb` color space unless otherwise specified.
+-   Layer colors on top of each other and apply compositing which consists of a [blend
+    mode](../compositing.md#blend-modes) and a [Porter Duff operator](../compositing.md#compositing-operators) for alpha
+    compositing. Colors are provided in a list where the left most color is treated as the top most color and the right
+    most color is treated as the bottom most color. Colors will be composited in the `srgb` color space unless otherwise
+    specified.
 
     Compositing should generally be applied in RGB-ish color spaces (sRGB, Display P3, A98 RGB, etc.). The algorithm is
-    designed only for RGB-ish colors. Non-RGB-ish colors are likely to provide nonsense results.
+    designed only for RGB-ish colors. Specifying a non-RGB-ish color space will raise an error.
 
     Supported blend modes are:
 
-    Blend Modes  | &nbsp;       | &nbsp;       | &nbsp;
-    ------------ | ------------ | ------------ | ------------
-    `normal`     | `multiply`   | `darken`     | `lighten`
-    `burn`       | `dodge`      | `screen`     | `overlay`
-    `hard-light` | `exclusion`  | `difference` | `soft-light`
-    `hue`        | `saturation` | `luminosity` | `color`
-    `color`      | `hue`        | `saturation` | `luminosity`
+    Blend Modes  | &nbsp;        | &nbsp;       | &nbsp;
+    ------------ | ------------- | ------------ | ------------
+    `normal`     | `multiply`    | `darken`     | `lighten`
+    `color-burn` | `color-dodge` | `screen`     | `overlay`
+    `hard-light` | `exclusion`   | `difference` | `soft-light`
+    `hue`        | `saturation`  | `luminosity` | `color`
 
-    Supported Port Duff operators are:
+    Supported Porter Duff operators are:
 
-    Operators          | &nbsp;        | &nbsp;             | &nbsp;
-    ------------------ | ------------- | ------------------ | ------------
-    `clear`            | `copy`        | `destination`      |`source-over`
-    `destination-over` | `source-in`   | `destination-in`   | `source-out`
-    `destination-out`  | `source-atop` | `destination-atop` | `xor`
-    `lighter`          | &nbsp;        | &nbsp;             | &nbsp;
+    Operators          | &nbsp;         | &nbsp;             | &nbsp;
+    ------------------ | -------------- | ------------------ | ------------
+    `clear`            | `copy`         | `destination`      | `source-over`
+    `destination-over` | `source-in`    | `destination-in`   | `source-out`
+    `destination-out`  | `source-atop`  | `destination-atop` | `xor`
+    `lighter`          | `plus-lighter` | `plus-darker`      | &nbsp;
 
 Parameters
 
 - 
-    Parameters  | Defaults       | Description
-    ----------- | -------------- | -----------
-    `colors`    |                | A sequence of color strings, [`Color`](#color) objects, and/or dictionaries representing a color.
-    `blend`     | `#!py3 None`   | A blend mode to use to use when compositing. Values should be a string specifying the name of the blend mode to use. If `#!py None`, [`normal`](../compositing.md#normal) will be used. If `#!py False`, blending will be skipped.
-    `operator`  | `#!py3 None`   | A Porter Duff operator to use for alpha compositing. Values should be a string specifying the name of the operator to use. If `#!py None`, [`source-over`](../compositing.md#source-over) will be used. If `#!py False`, alpha compositing will be skipped.
-    `space`     | `#!py3 None`   | A color space to perform the overlay in. If `#!py None`, the base color's space will be used.
-    `out_space` | `#!py None`    | Color space that the new color should be in. If `#!py None`, the return color will be in the same color space as specified by `space`.
+    Parameters  | Defaults              | Description
+    ----------- | --------------------- | -----------
+    `colors`    |                       | A sequence of color strings, [`Color`](#color) objects, and/or dictionaries representing a color.
+    `blend`     | `#!py 'normal'`       | A blend mode to use when compositing. Values should be a string specifying the name of the blend mode to use. [`normal`](../compositing.md#normal) is the default.
+    `operator`  | `#!py 'source-over'`  | A Porter Duff operator to use for alpha compositing. Values should be a string specifying the name of the operator to use. [`source-over`](../compositing.md#source-over) is the default.
+    `space`     | `#!py3 None`          | A color space to perform the overlay in. If `#!py None`, `srgb` will be used.
+    `out_space` | `#!py None`           | Color space that the new color should be in. If `#!py None`, the return color will be in the same color space as specified by `space`.
 
 Return
 
@@ -1388,17 +1402,27 @@ Description
 
 -   Fits color to the current or specified color gamut.
 
-    By default, `lch-chroma` gamut mapping is used. This is essentially an approach that holds lightness and hue
-    constant in the CIELCh color space while reducing chroma until the color is in gamut. Clipping is done at each step
-    of the way and the color distance measured to see how close our color is to the intended color.
+    By default, `raytrace` gamut mapping is used. This is essentially an approach that holds lightness and hue constant
+    in a perceptual color space, OkLCh by default, while reducing chroma until the color is in gamut. Ray tracing is
+    used to quickly find the gamut surface.
 
     The supported gamut mapping methods are:
 
-    Name         | Input
-    ------------ | -----
-    Clipping     | `clip`
-    OkLCh Chroma | `oklch-chroma`
-    LCh Chroma   | `lch-chroma`
+    Name                          | Input
+    ----------------------------- | -----
+    Clipping                      | `clip`
+    Ray\ Tracing Chroma Reduction | `raytrace`
+    MINDE Chroma Reduction        | `minde-chroma`
+    OkLCh Chroma                  | `oklch-chroma`
+    LCh Chroma                    | `lch-chroma`
+    Scale                         | `scale`
+    Scale Luminance               | `scale-luminance`
+    HCT Chroma                    | `hct-chroma`
+    OkLCh Cubic                   | `oklch-cubic`
+
+    /// note | Optional Methods
+    `hct-chroma` and `oklch-cubic` are not registered in `Color` by default.
+    ///
 
 Parameters
 
@@ -1406,8 +1430,8 @@ Parameters
     Parameters | Defaults           | Description
     ---------- | ------------------ | -----------
     `space`    | `#!py None`        | The color space that the color must be mapped to. If space is `#!py None`, then the current color space will be used.
-    `method`   | `#!py None`        | String that specifies which gamut mapping method to use. If `#!py None`, `lch-chroma` will be used.
-    `**kwargs` |                    | Any supported parameters that should be passed to special gamuts.
+    `method`   | `#!py None`        | String that specifies which gamut mapping method to use. If `#!py None`, the class object's default method will be used, which is `#!py "raytrace"` by default.
+    `**kwargs` |                    | Any supported parameters that should be passed to the gamut mapping method or to special gamuts.
 
 Return
 
@@ -1438,7 +1462,7 @@ Parameters
     ---------- | ---------------- | -----------
     `space`    | `#!py None`      | The color space that the color must be fit within. If space is `#!py None`, then the current color space will be used.
     `tolerance`| `#!py None`      | Tolerance allowed when checking bounds of color. If `#!py None`, the default is used.
-    `**kwargs` |                  | Any supported parameters that should be passed to special gamuts.
+    `**kwargs` |                  | Any supported parameters that should be passed to the gamut mapping method or to special gamuts.
 
 Return
 
@@ -1494,12 +1518,13 @@ Parameters
     ---------- | ------------------ | -----------
     `name`     |                    | Channel name or sequence of channel names. Channel names can define the color space and channel name to retrieve value from a different color space.
     `nans`     | `#!py True`        | Determines whether an undefined value is allowed to be returned. If disabled, undefined values will be resolved before returning.
-    `precision`| `#!py None`  | Return value rounded to the specified significant figures. `0` will result in integer rounding. If `#!py None`, the default will be used. If the precision is a sequence, each returned coordinate will be rounded according to the precision at the corresponding index in the sequence.
+    `precision`| `#!py None`  | Return value rounded to the specified precision. `0` will result in integer rounding. If `#!py None`, the value is returned as is. If the precision is a sequence, each returned coordinate will be rounded according to the precision at the corresponding index in the sequence.
     `rounding` | `#!py None`  | The [rounding mode](../strings.md#rounding) used with `precision`: `digits`, `sigfig`, or `decimal`. If `#!py None`, the class object's default rounding mode will be used.
+
 Return
 
 -   Returns a numerical value that is stored internally for the specified channel, or a calculated value in the case
-    that a channel in a different color space is requested. If more than one value is requested, the a list of numerical
+    that a channel in a different color space is requested. If more than one value is requested, a list of numerical
     values will be returned.
 ///
 
@@ -1529,16 +1554,16 @@ Description
     `name` can also be a dictionary of channels, each with a `value`. In this case, the `value` parameter of the
     function can be ignored.
 
-    This function returns the current colors reference so that multiple sets can be chained together.
+    This function returns the current color's reference so that multiple sets can be chained together.
 
 Parameters
 
 - 
     Parameters | Defaults           | Description
     ---------- | ------------------ | -----------
-    `name`     |                    | A string containing a channel name or color space and channel separated by a `.` specifying the what channel to set. If `value` is omitted, `name` can also be a dictionary containing multiple channels, each specifying their own value to set.
-    `value`    |                    | A numerical value, a string value accepted by the specified color space, or a function.
-    `nans`     | `#!py True`        | When doing relative sets via a callback input, ensure the channel value passed to the callback is a real number, not an undefined value.
+    `name`     |                    | A string containing a channel name or color space and channel separated by a `.` specifying what channel to set. If `value` is omitted, `name` can also be a dictionary containing multiple channels, each specifying their own value to set.
+    `value`    |                    | A numerical value or a function.
+    `nans`     | `#!py True`        | When doing relative sets via a callback input, determines whether the channel value passed to the callback can be an undefined value. If set to `#!py False`, the value is ensured to be a real number.
 
 Return
 
@@ -1570,7 +1595,7 @@ Parameters
     Parameters | Defaults     | Description
     ---------- | ------------ | -----------
     `nans`     | `#!py True`  | If `nans` is set to `#!py False`, all undefined values will be returned as defined.
-    `precision`| `#!py None`  | Return value rounded to the specified significant figures. `0` will result in integer rounding. If `#!py None`, the default will be used. If the precision is a sequence, each returned coordinate will be rounded according to the precision at the corresponding index in the sequence.
+    `precision`| `#!py None`  | Return value rounded to the specified precision. `0` will result in integer rounding. If `#!py None`, the value is returned as is. If the precision is a sequence, each returned coordinate will be rounded according to the precision at the corresponding index in the sequence.
     `rounding` | `#!py None`  | The [rounding mode](../strings.md#rounding) used with `precision`: `digits`, `sigfig`, or `decimal`. If `#!py None`, the class object's default rounding mode will be used.
 
 Return
@@ -1579,7 +1604,7 @@ Return
 
 ///
 
-## `#!py Color.alpha` {#coords}
+## `#!py Color.alpha` {#alpha}
 
 ```py
 def alpha(
@@ -1667,7 +1692,8 @@ Return
 
 ```py
 def white(
-    self
+    self,
+    cspace: str = 'xyz'
 ) -> Vector:
     ...
 ```
@@ -1677,12 +1703,20 @@ Description
 
 -   Retrieves the white point for the current color's color space.
 
+Parameters
+
+- 
+    Parameters  | Defaults           | Description
+    ----------- | ------------------ | -----------
+    `cspace`    | `#!py 'xyz'`       | A string indicating the form in which the white point is returned: `xyz`, `xy-1931`, `uv-1960`, or `uv-1976`.
+
 Return
 
--   Returns a set of XYZ coordinates that align with the white point for the given color space.
+-   Returns a set of XYZ coordinates that align with the white point for the given color space. If a chromaticity space
+    is specified via `cspace`, 2D chromaticity coordinates (without luminance) will be returned instead.
 ///
 
-## `#!py Color.blackbody` {#blackbocy}
+## `#!py Color.blackbody` {#blackbody}
 
 ```py
 @classmethod
@@ -1695,7 +1729,7 @@ def blackbody(
     method: str | None = None,
     scale: bool = True,
     scale_space: str | None = None,
-    max_saturation: bool = False,
+    max_saturation: bool = True,
     clip_negative: bool = False,
     preserve_luminance: bool = False,
     **kwargs: Any
@@ -1708,27 +1742,27 @@ Description
 
 -   Creates a color from a temperature in Kelvin and an optional ∆~uv~. The color will be scaled within the linear RGB
     space specified by `scale_space` and can be disabled by setting `scale` to `#!py False`. By default, the
-    Ohno 2013 algorithm is used and can be configured via `method`.
+    Robertson 1968 algorithm is used and can be configured via `method`.
 
 Parameters
 
 - 
     Parameters           | Defaults             | Description
     -------------------- | -------------------- | -----------
-    `space`              | `#!py None`          | Color space that the new color should be in.
+    `space`              |                      | Color space that the new color should be in.
     `temp`               |                      | A positive temperature in Kelvin. Accepted range of temperature is based on the algorithm.
     `duv`                | `#!py 0.0`           | An optional ∆~uv~ specifying the distance from the black body curve.
     `method`             | `#!py None`          | A string specifying the algorithm to use. By default `robertson-1968` is used.
     `scale`              | `#!py True`          | Scale the color with a linear RGB color space as defined by `scale_space`.
     `scale_space`        | `#!py 'srgb-linear'` | If `scale` is enabled, `scale_space` defines the RGB color space in which the returned color should be scaled within. The color space should be a linear space for best results. If undefined, `srgb-linear` will be used.
-    `max_saturation`     | `#!py False`         | Whether to return colors with maximum saturation, discarding luminance.
+    `max_saturation`     | `#!py True`          | Whether to return colors with maximum saturation, discarding luminance.
     `clip_negative`      | `#!py False`         | Enable simple clipping of negative values opposed to lifting the channels to eliminate the negative values before scaling.
     `preserve_luminance` | `#!py False`         | Prioritize preserving luminance instead of colorfulness.
     `**kwargs`           |                      | Any plugin specific parameters to pass to the `blackbody` method.
 
 Return
 
--   Returns a reference to the current [`Color`](#color).
+-   Returns a reference to the new [`Color`](#color) object.
 ///
 
 ## `#!py Color.cct` {#cct}
@@ -1755,14 +1789,14 @@ Parameters
     Parameters  | Defaults             | Description
     ----------- | -------------------- | -----------
     `method`    | `#!py None`          | A string specifying the algorithm to use. By default `robertson-1968` is used.
-    `**kwargs`  |                      | Any plugin specific parameters to pass to the `blackbody` method.
+    `**kwargs`  |                      | Any plugin specific parameters to pass to the `cct` method.
 
 Return
 
 -   Returns a list containing the correlated color temperature in Kelvin and the ∆~uv~.
 ///
 
-## `#!py Color.wavele_ngth` {#wavelength}
+## `#!py Color.wavelength` {#wavelength}
 
 ```py
 def wavelength(
@@ -1778,12 +1812,12 @@ def wavelength(
 /// define
 Description
 
--   Returns the associated dominant wavelength for the color. Also returns two points representing the intersections.
+-   Returns the associated dominant wavelength for the color. Also returns two points representing the intersections
     with the spectral locus. Both points will be the same unless there is no dominant wavelength, in which case, the
-    complementary angle will be returned with a negative sign and the two point will be the intersection with the "line
+    complementary angle will be returned with a negative sign and the two points will be the intersection with the "line
     of purples" and the intersection at the complementary wavelength.
 
-    If `complementary` is set to `#!py true`, the wavelength is complementary wavelength is returned instead of the
+    If `complementary` is set to `#!py True`, the complementary wavelength is returned instead of the
     dominant, unless it cannot be found, in which case, the dominant is returned with a negative sign.
 
 Parameters
@@ -1792,7 +1826,7 @@ Parameters
     Parameters      | Defaults     | Description
     --------------- | ------------ | -----------
     `white`         | `#!py None`  | The white point to calculate the wavelengths relative to. If `#!py None` (the default) is passed, the current color space's white point will be used.
-    `complementary` | `#!py False` | A boolean indicating whether the a complementary wavelength should be returned instead of the dominant.
+    `complementary` | `#!py False` | A boolean indicating whether the complementary wavelength should be returned instead of the dominant.
     `closest`       | `#!py True`  | A boolean indicating whether the returned wavelength will be rounded to the nearest whole wavelength. This does not affect the intersection points.
 
 Return
@@ -1832,17 +1866,17 @@ Parameters
     Parameters           | Defaults             | Description
     -------------------- | -------------------- | -----------
     `space`              |                      | Color space that the new color should be in.
-    `wavelength`         |                      | A number indicating the wavelength to translate to a color
+    `wavelength`         |                      | A number indicating the wavelength to translate to a color.
     `scale`              | `#!py True`          | Scale the color with a linear RGB color space as defined by `scale_space`.
     `white`              | `#!py None`          | A tuple defining an arbitrary white point to be used as the reference for the wavelength.
     `scale_space`        | `#!py 'srgb-linear'` | If `scale` is enabled, `scale_space` defines the RGB color space in which the returned color should be scaled within. The color space should be a linear space for best results. If undefined, `srgb-linear` will be used.
-    `max_saturation`     | `#!py False`         | Whether to return colors with maximum saturation, discarding luminance. This is enabled by default.
+    `max_saturation`     | `#!py True`          | Whether to return colors with maximum saturation, discarding luminance. This is enabled by default.
     `clip_negative`      | `#!py False`         | Enable simple clipping of negative values opposed to lifting the channels to eliminate the negative values before scaling.
     `preserve_luminance` | `#!py False`         | Prioritize preserving luminance instead of colorfulness.
 
 Return
 
--   Returns a reference to the current [`Color`](#color).
+-   Returns a reference to the new [`Color`](#color) object.
 ///
 
 ## `#!py Color.chromatic_adaptation` {#chromatic_adaptation}
@@ -1851,8 +1885,8 @@ Return
 @classmethod
 def chromatic_adaptation(
     cls,
-    w1: tuple[float, float],
-    w2: tuple[float, float],
+    w1: VectorLike,
+    w2: VectorLike,
     xyz: VectorLike,
     *,
     method: str | None = None
@@ -1907,11 +1941,11 @@ Parameters
 
 Return
 
--   Returns a tuple of CIE 1931 (x, y) chromaticity points for the given color. The XYZ translation to xy will use the
+-   Returns a list of CIE 1931 (x, y) chromaticity points for the given color. The XYZ translation to xy will use the
     current color's white point to ensure the values are relative to the proper white point.
 ///
 
-## `#!py Color.uv` {#xy}
+## `#!py Color.uv` {#uv}
 
 ```py
 def uv(
@@ -1939,15 +1973,15 @@ Parameters
 
 Return
 
--   Returns a tuple of (u, v) -- either 1976 (u', v') or 1960 (u, v) -- chromaticity points for the given color. The XYZ
+-   Returns a list of (u, v) -- either 1976 (u', v') or 1960 (u, v) -- chromaticity points for the given color. The XYZ
    translation to uv will use the current color's white point to ensure the values are relative to the proper white
    point.
 ///
 
-## `#!py Color.get_chromaticity` {#get_chromaticity}
+## `#!py Color.split_chromaticity` {#split_chromaticity}
 
 ```py
-def get_chromaticity(
+def split_chromaticity(
     self,
     cspace: str = 'uv-1976',
     *,
@@ -1976,7 +2010,7 @@ Return
     or [u', v', Y] for 1976 u'v'.
 ///
 
-## `#!py Color.chromaticity` {#get_chromaticity}
+## `#!py Color.chromaticity` {#chromaticity}
 
 ```py
 @classmethod
@@ -1989,7 +2023,7 @@ def chromaticity(
     white: VectorLike | None = None,
     scale: bool = False,
     scale_space: str | None = None,
-    max_saturation: bool = True,
+    max_saturation: bool = False,
     clip_negative: bool = False,
     preserve_luminance: bool = False
 ) -> Self:
@@ -2001,7 +2035,7 @@ Description
 
 -   Returns a color that satisfies the provided chromaticity coordinates. Coordinates can be in the form 1931 xyY, 1960
     uvY, or 1976 u'v'Y and can be configured via `cspace`. The target space to convert to should be specified via
-    `space`. Chromaticity coordinates should math the white space of the targeted space, but if they are not the white
+    `space`. Chromaticity coordinates should match the white point of the targeted space, but if they do not, the white
     point of the chromaticity coordinates can be specified with `white`.
 
 Parameters
@@ -2009,11 +2043,11 @@ Parameters
 - 
     Parameters           | Defaults             | Description
     -------------------  | -------------------- | -----------
-    `space`              |                      | Color space to chromaticities to.
-    `coords`             |                      | The chromaticity coordinates. Values can be in either 3D form (with luminance Y).
+    `space`              |                      | Color space to convert the chromaticities to.
+    `coords`             |                      | The chromaticity coordinates. Values can be in either 2D form or 3D form (with luminance Y).
     `cspace`             | `#!py 'uv-1976'`     | A string indicating what chromaticity space to use. `uv-1976` being the default.
     `white`              | `#!py None`          | Specify the white in which to chromatically adapt the points from, if none is specified, the targeted color's white point is assumed.
-    `scale`              | `#!py True`          | Scale the color with a linear RGB color space as defined by `scale_space`.
+    `scale`              | `#!py False`         | Scale the color with a linear RGB color space as defined by `scale_space`.
     `scale_space`        | `#!py 'srgb-linear'` | If `scale` is enabled, `scale_space` defines the RGB color space in which the returned color should be scaled within. The color space should be a linear space for best results. If undefined, `srgb-linear` will be used.
     `max_saturation`     | `#!py False`         | Whether to return colors with maximum saturation, discarding luminance.
     `clip_negative`      | `#!py False`         | Enable simple clipping of negative values opposed to lifting the channels to eliminate the negative values before scaling.
@@ -2032,7 +2066,9 @@ def convert_chromaticity(
     cls,
     cspace1: str,
     cspace2: str,
-    coords: VectorLike
+    coords: VectorLike,
+    *,
+    white: VectorLike | None = None
 ) -> Vector:
     ...
 ```
@@ -2040,8 +2076,8 @@ def convert_chromaticity(
 /// define
 Description
 
--   Converts a 2D chromaticity pair from one chromaticity space to another. Supported spaces are `xy-1931`, `uv-1960`,
-    and `uv-1976`.
+-   Converts chromaticity coordinates from one chromaticity space to another. Supported spaces are `xy-1931`, `uv-1960`,
+    and `uv-1976`. Additionally, `xyz` can be specified to convert to or from XYZ coordinates.
 
 Parameters
 
@@ -2050,9 +2086,11 @@ Parameters
     ----------- | ------------------ | -----------
     `cspace1`   |                    | Initial chromaticity space for the given coordinates.
     `cspace2`   |                    | Target chromaticity space for the given coordinates.
-    `coords`    |                    | The 2D chromaticity coordinates to convert.
+    `coords`    |                    | The 2D or 3D (with luminance Y) chromaticity coordinates to convert. XYZ coordinates must be 3D.
+    `white`     | `#!py None`        | Specify the white point used to align colors like black on the achromatic axis when converting from XYZ.
 
 Return
 
--   Returns the converted 2D chromaticity coordinates.
+-   Returns the converted 3D chromaticity coordinates (with luminance Y). If no luminance was provided, it is assumed to
+    be 1.
 ///

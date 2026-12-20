@@ -1,7 +1,7 @@
 ---
 icon: lucide/scaling
 ---
-# Contrast
+# Gamut
 
 ## Description
 
@@ -26,7 +26,7 @@ class Gamut(Plugin, metaclass=ABCMeta):
 
     @abstractmethod
     def fit(self, color: Color, **kwargs: Any) -> None:
-        """Check if in gamut."""
+        """Fit the color to the gamut."""
 ```
 
 Once registered, the plugin can then be used via `in_gamut()` by passing its `NAME` as if it were a color space along
@@ -37,7 +37,7 @@ color.in_gamut(NAME, tolerance=0, **kwargs)
 ```
 
 Additionally the plugin is used via the `fit()` method and allows passing `NAME` as if it were a color space. Any other
-specified options, are passed to the plugin.
+specified options are passed to the plugin.
 
 ```py
 color.fit(NAME, **kwargs)

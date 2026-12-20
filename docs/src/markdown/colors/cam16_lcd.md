@@ -13,8 +13,8 @@
 > Name | Range^\*^
 > ---- | -----
 > `j`  | [0, 100]
-> `a`  | [-75, 75]
-> `b`  | [-75, 75]
+> `a`  | [-70, 70]
+> `b`  | [-70, 70]
 >
 > ^\*^ Space is not bound to the range and is only used as a reference to define percentage inputs/outputs in
 > relation to the Display P3 color space.

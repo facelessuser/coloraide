@@ -6,7 +6,7 @@
 > [!info | inline | end] Properties
 > **Name:** `oklch`
 >
-> **White Point:** D65 / 2˚ / 2˚
+> **White Point:** D65 / 2˚
 >
 > **Coordinates:**
 >
@@ -48,7 +48,7 @@ color(--oklch l c h / a)  // Color function
 ```
 
 The string representation of the color object will always default to the `#!css-color color(--oklch l c h / a)`
-form, but the default string output will be the `#!css-color oklch(l a b / a)` form.
+form, but the default string output will be the `#!css-color oklch(l c h / a)` form.
 
 ```py play
 Color("oklch", [0.62796, 0.25768, 29.234])

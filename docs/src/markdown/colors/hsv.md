@@ -53,7 +53,7 @@ Color("hsv", [0, 0, 0], 1)
 ```
 
 The string representation of the color object and default string output will always use the
-`#!css-color color(hsv h s v / a)` form.
+`#!css-color color(--hsv h s v / a)` form.
 
 ```py play
 Color("hsv", [0, 1, 1])

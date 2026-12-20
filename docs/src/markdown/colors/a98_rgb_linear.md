@@ -57,7 +57,7 @@ The string representation of the color object and the default string output will
 `#!css-color color(--a98-rgb-linear r g b / a)` form.
 
 ```py play
-Color("a98-rgb", [0.71513, 0, 0])
+Color("a98-rgb-linear", [0.71513, 0, 0])
 Color("a98-rgb-linear", [0.82231, 0.37626, 0.01549]).to_string()
 ```
 

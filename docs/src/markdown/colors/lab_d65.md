@@ -21,7 +21,7 @@
 
 ![CIELab D65 3D](../images/lab-d65-3d.png)
 //// figure-caption
-The sRGB gamut represented within the CIELab D50 color space.
+The sRGB gamut represented within the CIELab D65 color space.
 ////
 
 CIELab D65 is the same as [CIELab](./lab.md) except it uses a D65 white point.

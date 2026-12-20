@@ -25,9 +25,9 @@ The sRGB gamut represented within the Okl~r~ab color space.
 ////
 
 
-Okl~r~ab is a variation of Oklab that adjusts the lightness estimate to more closely mach that of CIELab. This alternate
-Oklab was designed as a trade-off for cases when a well defined reference white is desired, such as with Okhsl in color
-picking.
+Okl~r~ab is a variation of Oklab that adjusts the lightness estimate to more closely match that of CIELab. This
+alternate Oklab was designed as a trade-off for cases when a well defined reference white is desired, such as with Okhsl
+in color picking.
 
 _[Learn about Oklab](https://bottosson.github.io/posts/colorpicker/#intermission---a-new-lightness-estimate-for-oklab)_
 ///

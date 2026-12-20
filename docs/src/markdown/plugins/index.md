@@ -13,5 +13,5 @@ methods or even new color spaces quite easy. Currently, ColorAide implements the
 -   [Gamuts](./gamut.md)
 -   [Interpolation](./interpolate.md)
 
-While these documents will touch on each plugin, looking at the source code will provide a better view on how plugins
-are actually used as all functionality for all of these categories are implemented as plugins in ColorAide.
+While these documents will touch on each plugin, looking at the source code will provide a better view of how plugins
+are actually used as all functionality for all of these categories is implemented as plugins in ColorAide.

@@ -32,16 +32,16 @@ colors, even red, yellow, and blue. We've also since learned that the primary co
 additive color space) are red, green, and blue.
 
 Even though in modern day electronic screens and printing we rely on color models such as RGB and CMYK, RYB still holds
-a special place with artists. Color harmony is often used as the model when talking about color harmonies.
+a special place with artists. RYB is often used as the model when talking about color harmonies.
 
 There is no standard RYB color model. No standard primaries. The RYB model that ColorAide implements is based on the
 work of Nathan Gossett and Baoquan Chen at the University of Minnesota at Twin Cities. Their paper devised an approach
-of using trilinear interpolation to create a transform from RYB to sRGB. The bases of the model uses colors similar to
+of using trilinear interpolation to create a transform from RYB to sRGB. The basis of the model uses colors similar to
 Johannes Itten's color wheel (which we showed an example of above), but in all the literature, there are variants of the
 same color wheel and no precise color codes.
 
 ColorAide implements Gossett and Chen's algorithm to convert from RYB to sRGB, but also uses an algorithm that employs
-Newton's method to approximates the reverse transform, something that wasn't covered in the paper.
+Newton's method to approximate the reverse transform, something that wasn't covered in the paper.
 
 This approach to transforming the RGB color spaces does provide more paint like mixing.
 
@@ -88,13 +88,13 @@ of colors outside the gamut will have poor conversions.
 Wheel(Color('ryb-biased', [1, 0, 0]).harmony('wheel', space='ryb-biased'))
 ```
 
-In the Gosset and Chen paper, they also implemented an easing function that was applied to the trilinear interpolation
+In the Gossett and Chen paper, they also implemented an easing function that was applied to the trilinear interpolation
 transform. This additional easing function biases the color transform more to the corners of the cube. The idea was to
 better simulate how paint clumps when mixing. While we've also implemented this behavior to be true to the paper, the
 RYB color space does not utilize this biasing by default, but we instead provide an alternative RYB color space
 (`ryb-biased`) that implements everything fully.
 
-Notice how the colors in the "biased" RYB  are more concentrated at the corners while in the normal RYB they blend more.
+Notice how the colors in the "biased" RYB are more concentrated at the corners while in the normal RYB they blend more.
 
 //// tab | RYB
 ![RYB](../images/ryb-3d.png)

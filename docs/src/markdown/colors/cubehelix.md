@@ -25,7 +25,7 @@
 The sRGB gamut represented within the Cubehelix color space.
 ////
 
-Cubehelix is a color schemes created by Dave Green. It was originally created for the display of astronomical intensity
+Cubehelix is a color scheme created by Dave Green. It was originally created for the display of astronomical intensity
 images. While many may think of the cubehelix scheme as the default one described in the original paper, it is not
 really one color scheme, but a method to generate various "cubehelix" color schemes. The name comes from the way the
 color scheme spirals through the sRGB color space.
@@ -102,7 +102,7 @@ relate to our cylindrical color space and the interpolation process. Lastly, we'
 together to create color schemes.
 
 It should be noted that we assume interpolation is being performed with the `specified` hue logic as it is needed to
-handle hue rotations that are greater 360˚.
+handle hue rotations that are greater than 360˚.
 
 //// settings | Cubehelix Scheme Options
 /// define

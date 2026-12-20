@@ -25,7 +25,7 @@ The sRGB gamut represented within the Msh color space.
 ////
 
 The Msh color space is a polar transform of the [CIELab](./lab.md) color space developed by Kenneth Moreland. The
-space aims to help provide better color map for 3D scientific visualizations, specifically divergent color maps, by
+space aims to help provide better color maps for 3D scientific visualizations, specifically divergent color maps, by
 reducing Mach bands.
 
 /// note | Hue Units

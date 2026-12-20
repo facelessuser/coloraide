@@ -47,7 +47,7 @@ Wz   | Whiteness
 Hz   | Hue Quadrature
 
 A color space can be constructed by using a subset of these attributes: JzCzhz, JzMzhz, QzMzhz, etc. The provided color
-spaces uses JzMzhz.
+space uses JzMzhz.
 
 [Learn more](https://opg.optica.org/oe/fulltext.cfm?uri=oe-29-4-6036).
 ///
@@ -73,7 +73,7 @@ the "gray world" assumption and sets the background to 20, an "average" surround
 `#!py False`.
 
 The default settings do not have to be used and a new ZCAM variant with different viewing conditions can be created.
-When doing this, the space should be derived from the default
+When doing this, the space should be derived from the default.
 
 ```py play
 from coloraide import Color as Base

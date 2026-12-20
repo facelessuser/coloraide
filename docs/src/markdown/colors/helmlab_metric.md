@@ -29,7 +29,7 @@ is the Helmgen space which is designed for gradient and palette generation (60-8
 360/360/360 gamut cusps, zero monotonicity violations).
 
 Helmlab Metric is the metric space and is specifically used for [color distancing](../distance.md#delta-e-helmlab) and
-is not meant to be used for interpolation and palettes, and least not directly.
+is not meant to be used for interpolation and palettes, at least not directly.
 
 [Learn more](https://arxiv.org/abs/2602.23010).
 ///

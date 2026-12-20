@@ -25,7 +25,7 @@ The sRGB gamut represented within the CAM02 UCS color space.
 ////
 
 The CAM02 UCS space takes the [CAM02](./cam02.md) model and applies an additional nonlinear transformation to lightness
-and colorfulness so that a color difference metric ΔE can be based more closely on Euclidean distance. The `cam02-ucd`
+and colorfulness so that a color difference metric ΔE can be based more closely on Euclidean distance. The `cam02-ucs`
 color space in ColorAide is based off CAM02 (Jab) which uses M (colorfulness) to derive the a and b values. There are
 also [SCD](./cam02_scd.md) and [LCD](./cam02_lcd.md) variants which optimize the spaces for "small" and "large" color
 distancing respectively.

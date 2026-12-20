@@ -39,7 +39,7 @@ Channels | Aliases
 -------- | -------
 `l`      | `luma`
 `cyb`    |
-`crb`    |
+`crg`    |
 
 ## Input/Output
 
@@ -47,7 +47,7 @@ The oRGB space is not currently supported in the CSS spec, the parsed input and 
 `#!css-color color()` function format using the custom name `#!css-color --orgb`:
 
 ```css-color
-color(--orgb l cyb crb / a)  // Color function
+color(--orgb l cyb crg / a)  // Color function
 ```
 
 The string representation of the color object and the default string output use the

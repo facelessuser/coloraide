@@ -15,7 +15,7 @@ print a book, the actual colors are limited to what that device or process can h
 
 The sRGB and Display P3 color spaces are both RGB color spaces, but they actually can represent a different amount of
 colors. Display P3 has a wider gamut and allows for greener greens and redder reds, etc. In the image below, we show
-four different RGB color spaces, each with varying different gamut sizes. Display P3 contains all the colors in sRGB
+four different RGB color spaces, each with different gamut sizes. Display P3 contains all the colors in sRGB
 and extends it even further. Rec. 2020, another RGB color space, is even wider. ProPhoto is so wide that it contains
 colors that the human eye can't even see.
 
@@ -51,7 +51,7 @@ Color("rgb(30% 105% 0%)").in_gamut()
 ```
 
 On the other hand, some color spaces do not have a limit. CIELab and Oklab are such color spaces and can be represented
-in any gamut that'd you'd like.
+in any gamut that you'd like.
 
 ![Out of Gamut](images/oklab-gamuts-3d.png)
 
@@ -175,7 +175,7 @@ channel's value to fit within the specified gamut, and `#!py3 fit()` is a method
 mapping approaches that, while often not as performant and simple as naive clipping, generally yield much better
 results in certain contexts.
 
-While clipping won't always yield the most perceptually correct results, it can be a useful way get a color back into
+While clipping won't always yield the most perceptually correct results, it can be a useful way to get a color back into
 gamut. There may be better approaches, but clipping is still very important and can be used to trim channel noise after
 certain mathematical operations or even used in other gamut mapping algorithms if used carefully. For this reason, clip
 has its own dedicated method for quick access: `#!py3 clip()`.
@@ -184,7 +184,7 @@ has its own dedicated method for quick access: `#!py3 clip()`.
 Color('rgb(270 30 120)').clip()
 ```
 
-The `#!py3 fit()` method, is the generic gamut mapping method that exposes access to all the different gamut mapping
+The `#!py3 fit()` method is the generic gamut mapping method that exposes access to all the different gamut mapping
 methods available. By default, `#!py3 fit()` uses a more advanced method of gamut mapping that tries to preserve hue and
 lightness, hue being the attribute the human eye is most sensitive to. If desired, a user can also specify any currently
 registered gamut mapping algorithm via the `method` parameter.
@@ -219,7 +219,7 @@ Color('color(display-p3 1 1 0)').clip('srgb')
 > not give exact results and, in some cases, exceed "in gamut" thresholds.
 
 There are actually many different ways to gamut map a color. Some are computationally expensive, some are quite simple,
-and many do really good in some cases and not so well in others. There is probably no perfect gamut mapping method, but
+and many do really well in some cases and not so well in others. There is probably no perfect gamut mapping method, but
 some are better than others.
 
 ### Clip
@@ -263,9 +263,9 @@ Steps(
 )
 ```
 
-Clipping is unique to all other clipping methods in that it has its own dedicated method `clip()` and its method name
-`clip` is reserved. While not always the best approach for all gamut mapping needs, clip is very important and its speed
-and simplicity are of great value.
+Clipping is unique among all the gamut mapping methods in that it has its own dedicated method `clip()` and its method
+name `clip` is reserved. While not always the best approach for all gamut mapping needs, clip is very important and its
+speed and simplicity are of great value.
 
 
 ### Scale
@@ -277,12 +277,12 @@ and simplicity are of great value.
 The scale method is an approach where the out of gamut color channels are scaled within a linear RGB space such that the
 channels keep a similar proportion to each other. This approach specifically ensures that the
 [dominant wavelength](./wavelengths.md#estimate-dominant-wavelength-of-color) of the color is preserved which contributes
-the hue. It can be implemented in a way that prioritizes the colorfulness of the color or the luminance.
+to the hue. It can be implemented in a way that prioritizes the colorfulness of the color or the luminance.
 
 #### Colorfulness Preserving Scale
 
-The default behavior of the `scale` method in ColorAide, behaves somewhat Like clipping as it prioritizes preserving
-high saturation, but unlike clipping it also preserves the dominant wavelength of the color relative to it's white point
+The default behavior of the `scale` method in ColorAide behaves somewhat like clipping as it prioritizes preserving
+high saturation, but unlike clipping it also preserves the dominant wavelength of the color relative to its white point
 (assuming it is applied within a linear RGB space). In the below image, we can see a green color on the spectral locus
 which has a wavelength of 550 nm being gamut mapped towards the white point in the xyY color space, preserving the
 wavelength.
@@ -297,11 +297,11 @@ c
 ```
 
 > [!tip]
-> ColorAide will automatically use a linear RGB space if one is associated with target gamut, but if one cannot be
+> ColorAide will automatically use a linear RGB space if one is associated with the target gamut, but if one cannot be
 > determined, a non-linear space will be used which cannot preserve the dominant wavelength.
 
 Normally, all color channels are lifted to remove negative values, then the channels are scaled to be within gamut, but
-if desired, these negative values can be clipped at the end instead.  In some cases, this can produce colors that are
+if desired, these negative values can be clipped at the end instead. In some cases, this can produce colors that are
 somewhat more vibrant at the cost of some shift in dominant wavelength. This is kind of a bridge between clipping and
 scaling.
 
@@ -349,7 +349,7 @@ the max saturated version of that color above the cusp of the linear RGB space, 
 xyY color space if the original luminance was below the cusp as, due to the geometry of the xyY space,
 any color below the cusp has no change in the saturation.
 
-The benefit of this approach is if you want to the preserve the colorfulness at high luminance, the colors will retain
+The benefit of this approach is if you want to preserve the colorfulness at high luminance, the colors will retain
 a similar intensity with the same dominant wavelength.
 
 If there is a strong requirement to preserve the luminance instead, the `preserve_luminance` option can be set to
@@ -398,7 +398,7 @@ Steps(
 
 > [!new] 8.0 the `raytrace` is now the default approach
 > Ray trace is the default gamut mapping algorithm unless otherwise changed, and can be performed by simply calling
-> `fit()` or by calling `fit(method='raytrace')` or using it in functions that offer a `fit` parameter
+> `fit()` or by calling `fit(method='raytrace')` or using it in functions that offer a `fit` parameter:
 > `to_string(fit='raytrace')`.
 
 > [!success] The `raytrace` gamut mapping is registered in `Color` by default.
@@ -410,7 +410,7 @@ targeted RGB gamut, that version will be used automatically for best results. Cu
 officially supported color spaces as they either have an RGB gamut or can be coerced into one.
 
 The ray trace approach works by taking a given color and converting it to a perceptual Lab-ish or LCh-ish color space
-(the default being OkLCh) and then calculates the achromatic version of the color which will be our anchor point.  If
+(the default being OkLCh) and then calculates the achromatic version of the color which will be our anchor point. If
 the achromatic color exceeds the maximum or minimum lightness of the gamut, the respective maximum or minimum achromatic
 color is returned. Assuming our anchor point is within bounds, a ray is cast from the inside of the cube, from the
 anchor point to the current color. The intersection along this path with the RGB gamut surface is then found.
@@ -438,7 +438,7 @@ approximation of the color we seek.
 
 One final improvement is that during the correction step, where we adjust the surface point back onto the chroma
 reduction path, if we find a point below the gamut surface, we can adjust our anchor to be this new point, closer to the
-gamut surface, which in some spaces will help to converge closer to our ideal color than they would without the
+gamut surface, which in some spaces will help to converge closer to our ideal color than it would without the
 adjustment.
 
 ![Ray Trace Gamut Mapping Example](images/raytrace-gma-improve.png)
@@ -453,7 +453,7 @@ Steps([c.fit('srgb', method='raytrace', rays=8) for c in Color.steps(['oklch(90%
 Steps([c.fit('srgb', method='raytrace', rays=2) for c in Color.steps(['oklch(90% 0.4 0)', 'oklch(90% 0.4 360)'], steps=100, space='oklch', hue='longer')])
 ```
 
-The results are comparable to MINDE using a low JND, but resolves much faster and within more predictable, consistent
+The results are comparable to MINDE using a low JND, but it resolves much faster and within more predictable, consistent
 time.
 
 ```py play
@@ -470,8 +470,8 @@ desirable results. In general though, results should be pretty good.
 As noted earlier, this method specifically targets RGB gamuts. This is because the ray tracing is performed on a simple
 RGB cube which is easy to calculate. ColorAide maps almost all colors to an RGB gamut, if they have one. And those
 gamuts are often associated with a linear RGB counterpart (which is preferred when gamut mapping), but there are a few
-color spaces/models that do not map to an obvious RGB gamut. If possible, these will be coerced into a cube, if 
-possible; results will vary depending on the space.
+color spaces/models that do not map to an obvious RGB gamut. If possible, these will be coerced into a cube; results
+will vary depending on the space.
 
 A space like HPLuv, which does not have an RGB gamut defined in ColorAide, can actually be converted into a cube with
 decent gamut mapping behavior.
@@ -538,9 +538,9 @@ required to reduce the color into the gamut. Additionally, by combining the redu
 additional performance hits as it must now perform costly color distancing checks.
 
 What the MINDE chroma reduction method lacks in speed, it makes up for in robustness. It isn't finicky about the type of
-gamut it works on, and the algorithm is generally fairly simple. If you are want to gamut map in a perceptual space
-that ray trace has a hard time with, it is likely MINDE can handle it, most of the time ray trace can handle things
-just as well.
+gamut it works on, and the algorithm is generally fairly simple. If you want to gamut map in a perceptual space
+that ray trace has a hard time with, it is likely MINDE can handle it, though most of the time ray trace can handle
+things just as well.
 
 Lastly, MINDE chroma reduction allows for the controlling of the JND. This is useful if you want to adjust how close to
 the gamut boundary you are before clipping. A larger JND may provide even more colorful colors while a lower JND will
@@ -582,14 +582,14 @@ LCh Chroma applies MINDE Chroma Reduction within the CIELCh color space.
 > [!note]
 > As most colors in ColorAide use a D65 white point by default, LCh D65 is used as the gamut mapping color space.
 
-CIELCh, is not necessarily the best perceptual color space available, but it is a generally well understood color space
+CIELCh is not necessarily the best perceptual color space available, but it is a generally well understood color space
 that has been available a long time. It does suffer from a purple shift when dealing with blue colors, but can generally
 handle colors in very wide gamuts reasonably due to its fairly consistent shape well past the spectral locus.
 
-CSS originally proposed MINDE Chroma Reduction with CIELCh, but has later changed to OkLCh. It is possible that the
-entire choice in algorithms could change as well in the future. We do offer an [OkLCh variant](#oklch-chroma), but we
-currently still use CIELCh due to its consistency even with colors far outside the gamut. If you are working within
-reasonable gamuts, OkLCh may be a better choice.
+CSS originally proposed MINDE Chroma Reduction with CIELCh, but later changed to OkLCh. It is possible that the
+entire choice in algorithms could change as well in the future. CIELCh is still offered due
+to its consistency even with colors far outside the gamut, but if you are working within reasonable gamuts, the
+[OkLCh variant](#oklch-chroma) may be a better choice.
 
 ```py play
 c = Color('srgb', [2, -1, 0])
@@ -606,7 +606,7 @@ c.fit(method='lch-chroma', jnd=0.2)
 
 #### OkLCh Chroma
 
-> [!success] The `lch-chroma` gamut mapping is registered in `Color` by default
+> [!success] The `oklch-chroma` gamut mapping is registered in `Color` by default
 
 The [CSS Color Level 4 specification](https://drafts.csswg.org/css-color/#binsearch) currently recommends using the
 perceptually uniform OkLCh color space with the MINDE Chroma Reduction approach.
@@ -640,9 +640,9 @@ c.fit(method='oklch-chroma', jnd=0.002)
 > users apply that approach as it performs a tight chroma reduction much quicker, and it doesn't require a special ∆E
 > method.
 >
-> On occasions, MINDE approach can be slightly more accurate very close to white due to the way ray trace handles HCT's
-> atypical achromatic response, but differences should be imperceptible to the eye at such lightness levels making the
-> improved performance of the ray trace approach much more desirable.
+> On occasion, the MINDE approach can be slightly more accurate very close to white due to the way ray trace handles
+> HCT's atypical achromatic response, but differences should be imperceptible to the eye at such lightness levels making
+> the improved performance of the ray trace approach much more desirable.
 >
 > ```py play
 > c = Color('hct', [325, 24, 50])
@@ -676,7 +676,7 @@ Steps([c.clone().set('tone', tone).convert('srgb').to_string(hex=True, fit={'met
 As shown above, the JND target can be controlled for tighter or looser gamut mapping via the `jnd` option. The default
 is `2`, but to get tonal palette results comparable to Google Material, we are using `0.0`.
 
-To HCT Chroma plugin is not registered by default, but can be added by subclassing `Color`. You must register the
+The HCT Chroma plugin is not registered by default, but can be added by subclassing `Color`. You must register the
 [∆E~hct~](./distance.md#delta-e-hct) distancing algorithm and the HCT color space as well.
 
 ```py
@@ -698,43 +698,43 @@ Color.register([HCT(), DEHCT(), HCTChroma()])
 
 > [!failure] The `oklch-cubic` gamut mapping is **not** registered in `Color` by default
 
-OkLCh Cubic is an approach created by @LeaVerou, at the CSS Working Group, that uses a cubic solver. It is similar to
-some other approaches used to reduced chroma in OkLCh, such as one approach the creator of OkLCh posted [about]
-(https://bottosson.github.io/posts/gamutclipping/#intersection-with-srgb-gamut), that also use cubic solver.
+OkLCh Cubic is an approach created by @LeaVerou, of the CSS Working Group, that uses a cubic solver. It is similar to
+some other approaches used to reduce chroma in OkLCh, such as one approach the creator of OkLCh posted
+[about](https://bottosson.github.io/posts/gamutclipping/#intersection-with-srgb-gamut) that also uses a cubic solver.
 
-While the author of OkLCh used a Halley's Method solver, which is an iterative approach, Lea opted for a non-iterative
-approach relying on a Cardano's Method. Additionally, the solving was split such that the hue related data could be
+While the author of OkLCh used a Halley's method solver, which is an iterative approach, Lea opted for a non-iterative
+approach relying on Cardano's method. Additionally, the solving was split such that the hue related data could be
 cached for faster repeat solving on a specific hue.
 
 Caching can obviously store a lot of data in memory, so by default, we provide a modified non-caching Cardano's solver
 which is optimized for speed without caching. Caching can be enabled via the `cache` option and will increase speed at
 the cost of storing a cached look-up-table in memory.
 
-What is nice about this approach is that it is by far the fastest chroma reduction approach, that ColorAide offers
+What is nice about this approach is that it is by far the fastest chroma reduction approach that ColorAide offers
 when using OkLCh as the working perceptual space. This is true with and without `cache` enabled.
 
 > [!note]
-> While OkLCh is the fastest OkLCh chroma reduction method, it can only be used with OkLCh. If a more generic approach
-> that can be paired with other perceptual spaces is needed, see [Ray Trace](#ray-tracing-chroma-reduction).
+> While OkLCh Cubic is the fastest OkLCh chroma reduction method, it can only be used with OkLCh. If a more generic
+> approach that can be paired with other perceptual spaces is needed, see [Ray Trace](#ray-tracing-chroma-reduction).
 
 Its speed comes from the fact that it is not an iterative approach. The [MINDE](#minde-chroma-reduction) approach has
-an unknown number of iterations and the [Ray Trace](#ray-tracing-chroma-reduction) approach that uses a constant 4
+an unknown number of iterations and the [Ray Trace](#ray-tracing-chroma-reduction) approach uses a constant 4
 iterations, but OkLCh Cubic is completed in a single pass. Additionally, it is not a general approach, but it relies
 heavily on specifics related to the Oklab color spaces.
 
 Additionally, not only is it faster, but it does preserve lightness and hue generally better in most linear RGB spaces
-when compared to Ray Trace. Since the MINDE approach can improve it's lightness and hue deviation by lowering the JND
+when compared to Ray Trace. Since the MINDE approach can improve its lightness and hue deviation by lowering the JND
 (at the cost of speed), it can at least be stated it does better with preservation compared to MINDE with a default JND
 of `0.02` with OkLCh. The improvements are likely not perceptible to the human eye, but worth calling attention to.
 
-It should be noted that OkLCh can only be used with spaces that have a gamut that can be associated with a linear RGB
-gamut. Spaces like `hpluv` cannot be resolved using this approach.
+It should be noted that OkLCh Cubic can only be used with spaces that have a gamut that can be associated with a linear
+RGB gamut. Spaces like `hpluv` cannot be resolved using this approach.
 
 ```py play
 Steps([c.fit('srgb', method='oklch-cubic') for c in Color.steps(['oklch(90% 0.4 0)', 'oklch(90% 0.4 360)'], steps=100, space='oklch', hue='longer')])
 ```
 
-ColorAide does implement a bounded cache for the hue data that can give an increase performance when gamut mapping
+ColorAide does implement a bounded cache for the hue data that can give an increase in performance when gamut mapping
 a series of colors with the same hue. The cache can be enabled and used by setting `cache` to `#!py True`.
 
 > [!note]
@@ -755,8 +755,8 @@ Steps([c.fit('srgb', method='oklch-cubic', clear_cache=True) for c in Color.step
 ### Gamut Mapping in Any Perceptual Space
 
 ColorAide provides a couple gamut mapping approaches and a few using different perceptual spaces to perform the
-operation, but th `minde-chroma` and the `raytrace` gamut mapping allow for using any perceptual space to perform the
-gamut mapping operation in. Any perceptual space in the LCh-ish or Lab-ish form can be specified via the `pspace`
+operation, but the `minde-chroma` and the `raytrace` gamut mapping allow for using any perceptual space to perform the
+gamut mapping operation. Any perceptual space in the LCh-ish or Lab-ish form can be specified via the `pspace`
 parameter.
 
 ```py play
@@ -766,13 +766,13 @@ Color('oklch(50% 0.4 270)').fit('srgb', method='raytrace', pspace='luv')
 
 For the MINDE chroma approach, you would need to specify and configure an appropriate ∆E distancing approach and
 determine an appropriate JND limit for said distancing approach. Ideally, a ∆E algorithm specific to the perceptual
-space is preferred to help prevent costly conversions to other color spaces. Performance of algorithm in different
+space is preferred to help prevent costly conversions to other color spaces. Performance of the algorithm in different
 perceptual spaces is dependent on the ∆E algorithm used, the JND selected, and how uniformly perceptual the color space
 is.
 
-As an example, `minde-chroma` method uses OkLCh and uses the ∆E~ok~ distancing algorithm with a JND of 0.02. The LCh
+As an example, the `minde-chroma` method uses OkLCh and uses the ∆E~ok~ distancing algorithm with a JND of 0.02. The LCh
 variant uses CIELCh D65 and uses ∆E~2000~ with a JND of 2. We can manually perform both of these by setting the
-perceptual space with `psapce`, the ∆E configuration via `de_options`, and the JND with `jnd`.
+perceptual space with `pspace`, the ∆E configuration via `de_options`, and the JND with `jnd`.
 
 ``` py play
 gma_lch = {'method': 'minde-chroma', 'pspace': 'lch-d65', 'de_options': {'method': '2000'}, 'jnd': 2}
@@ -788,7 +788,7 @@ others. While the characteristics of the color space can affect gamut mapping re
 mapping approach does not work, only that some color models may work best under more constraints.
 
 Consider the example below. We take a very saturated yellow in Display P3 (`#!color color(display-p3 1 1 0)`) and then
-we interpolate it's lightness between 0, masking off chroma so that we are only interpolating lightness. We do this
+we interpolate its lightness to 0, masking off chroma so that we are only interpolating lightness. We do this
 interpolation in CIELCh, whose chroma can swing very far outside the visible spectrum when interpolating hues at more
 extreme lightness. Finally, we gamut map in various LCh models. What we can observe is some models will struggle to map
 some of these colors as the hue preservation can break down at extreme limits. In the cases below, this specifically
@@ -895,8 +895,8 @@ tones = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 100]
 Steps([c.clone().set('tone', tone).convert('srgb').to_string(hex=True, fit='hct-chroma') for tone in tones])
 ```
 
-If we want to make ray tracing in HCT the default algorithm for all gamut mapping, we can simply set `FIT` to our
-method.
+If we want to make MINDE chroma reduction in HCT the default algorithm for all gamut mapping, we can simply set `FIT` to
+our method.
 
 ```py
 class Color(Base):
@@ -948,7 +948,7 @@ better accounts for the geometry of the perceptual color space and ensures that 
 more, not less, chroma in all situations.
 
 /// tab | Hue Independent (ɑ = 0.5)
-![Hue Independent ɑ = 0](images/adaptive-hue-independent-05.png)
+![Hue Independent ɑ = 0.5](images/adaptive-hue-independent-05.png)
 ///
 
 /// tab | Hue Dependent (ɑ = 0.5)
@@ -956,7 +956,7 @@ more, not less, chroma in all situations.
 ///
 
 /// note
-The current algorithms we use to determine anchor points relative to a lightness focal point as described in the
+The current algorithms we use to determine anchor points relative to a lightness focal point are described in the
 following article by the author of Oklab:
 
 - [Hue independent](https://bottosson.github.io/posts/gamutclipping/#adaptive-%2C-hue-independent).
@@ -966,18 +966,18 @@ These algorithms are not specific to Oklab and are general functions that can be
 ///
 
 Generally, the hue dependent approach is the more preferable approach, but it is more complex to calculate the cusp in
-every supported gamut for a every perceptual space in a performant, generic way. Conversely, the hue independent
+every supported gamut for every perceptual space in a performant, generic way. Conversely, the hue independent
 approach requires no specialized calculation as the lightness focal point is a single, arbitrary point with no relation
 to the perceptual hue or the gamut making it fast and easy to calculate the required anchor points, but its practical
-range will be more limited. If only a smaller factor is needed, the hue dependent approach could be a faster, and a more
-desirable approach.
+range will be more limited. If only a smaller factor is needed, the hue independent approach could be a faster, and a
+more desirable approach.
 
 Currently, ColorAide only implements a hue independent approach as a generalized approach for _any_ perceptual space
-and _any_ target gamut is difficult, that's not to say that a more specialized, limited hue dependent approach can't be
+and _any_ target gamut is difficult. That's not to say that a more specialized, limited hue dependent approach can't be
 offered in the future, but none are currently offered at this time.
 
 To enable hue independent adaptive lightness, simply set the `adaptive` option in any MINDE chroma or ray trace
-gamut mapping method. A factor of 0 is equivalent to constant lightness and will disables adaptive lightness. Any other
+gamut mapping method. A factor of 0 is equivalent to constant lightness and will disable adaptive lightness. Any other
 positive value will create a bias towards the focal point of 50% lightness. The biasing of the chroma reduction towards
 the focal point will increase as the provided factor increases. A practical range might be more in the ballpark of
 0 - 0.5, maybe even lower, but higher values can be used if desired.
@@ -1074,7 +1074,7 @@ Steps(
 
 The Pointer's gamut is (an approximation of) the gamut of real surface colors as can be seen by the human eye, based on
 the research by Michael R. Pointer (1980). What this means is that every color that can be reflected by the surface of
-an object of any material should be is inside the Pointer’s gamut. This does not include, however, those that do not
+an object of any material should be inside the Pointer’s gamut. This does not include, however, those that do not
 occur naturally, such as neon lights, etc.
 
 ![Pointer's Gamut](images/pointers-gamut.png)
@@ -1084,12 +1084,12 @@ showing the maximum range of the gamut. The actual boundary will be different at
 
 ![Pointer's Gamut lightness Levels](images/pointer-gamut-lightness.png)
 
-When viewed in 3D, we can see a lot more of sRGB is sticking out.
+When viewed in 3D, we can see that a lot more of sRGB is sticking out.
 
 ![Pointer's Gamut in 3D](images/srgb-pointer-3d.png)
 
 The original gamut's data is described in LCh using illuminant C. Using this color space, we can estimate the chroma
-limit for any color based on it's lightness and hue. We can then reduce the chroma, preserving the lightness and hue.
+limit for any color based on its lightness and hue. We can then reduce the chroma, preserving the lightness and hue.
 The image below shows the out of Pointer's gamut color `#!color red` (indicated by the `x`) which is clamped to the
 Pointer's gamut by reducing the chroma (indicated by the dot).
 
@@ -1097,7 +1097,7 @@ Pointer's gamut by reducing the chroma (indicated by the dot).
 
 The gamuts previously discussed are bound by a color space's limits, but the Pointer's gamut applies to colors more
 generally and was created from observed data via research. Because it doesn't quite fit with the color space gamut API,
-ColorAide exposes two special functions to test if a color is in the Pointer's gamut and to fit a color to the gamut.
+ColorAide exposes it as a special gamut.
 
 ColorAide provides an approximation of this gamut via a 3D LUT in the C illuminant and provides the special gamut name
 `pointer-gamut` that can be used in `in_gamut()` or `fit()` to check if a color is within the Pointer gamut limits or
@@ -1134,7 +1134,7 @@ Looking at the shape in 3D, we can get a full visualization of its geometry.
 
 ![Rösch-MacAdam Color Solid](images/rosch-macadam.png)
 
-Some color spaces can exceed these MacAdam limits as can be seen with Rec. 2020 color at higher luminance. The below
+Some color spaces can exceed these MacAdam limits as can be seen with Rec. 2020 colors at higher luminance. The below
 image shows the Rösch-MacAdam color solid and Rec. 2020 gamut rendered within xyY.
 
 ![Rösch-MacAdam Color Solid](images/rosch-macadam-rec2020.png)
@@ -1172,10 +1172,10 @@ just clamped between the ranges 0 - 1, regardless of the saturation of the color
 
 ![Rec. 2020 Within the Visible Spectrum](images/visible-spectrum-3d.png)
 
-We can check if a color is within the visible spectrum, by using the special gamut name `visible-spectrum`.
+We can check if a color is within the visible spectrum by using the special gamut name `visible-spectrum`.
 
 ```py play
-color = Color('prophoto-rgb', [0, 1, 0]).in_gamut('visible-spectrum')
+Color('prophoto-rgb', [0, 1, 0]).in_gamut('visible-spectrum')
 ```
 
 We can also use `fit()` to adjust colors to fit within the visible spectrum. The visible spectrum is a complex shape,
@@ -1199,8 +1199,8 @@ gamut. For this reason, using `visible-spectrum` with `in_gamut()` uses a defaul
 the xy coordinates, a larger tolerance than the normal default. In fact, we also use this same tolerance when trimming
 the xy coordinates of colors when using `fit()`.
 
-To change the xy tolerance, simply change `xy_tolerance` to you desired amount. Alternatively, you can set it
-`#!py None` and it will assume the general tolerance as set by `tolerance`. Since `fit()` doesn't have a default
+To change the xy tolerance, simply change `xy_tolerance` to your desired amount. Alternatively, you can set it
+to `#!py None` and it will assume the general tolerance as set by `tolerance`. Since `fit()` doesn't have a default
 tolerance, it effectively disables the xy tolerance.
 
 ```py play

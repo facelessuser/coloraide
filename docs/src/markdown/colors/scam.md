@@ -49,7 +49,7 @@ K    | Blackness
 H    | Hue Quadrature
 
 A color space can be constructed by using a subset of these attributes: JMh, JCh, QMh, etc. The provided color
-spaces uses JMh.
+space uses JMh.
 
 [Learn more](https://opg.optica.org/oe/fulltext.cfm?uri=oe-29-4-6036&id=447640).
 ///
@@ -73,7 +73,7 @@ point, an adapting luminance of 64 lux or a value of ~4 cd/m^2^, it uses the "gr
 background to 20, an "average" surround and leaves discounting set to `#!py False`.
 
 The default settings do not have to be used and a new sCAM variant with different viewing conditions can be created.
-When doing this, the space should be derived from the default
+When doing this, the space should be derived from the default.
 
 ```py play
 from coloraide import Color as Base

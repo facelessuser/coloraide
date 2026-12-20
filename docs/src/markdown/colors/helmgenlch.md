@@ -40,19 +40,19 @@ Channels | Aliases
 -------- | -------
 `l`      | `lightness`
 `c`      | `chroma`
-`hue`    | `hue`
+`h`      | `hue`
 
 **Inputs**
 
-The Helmlab space is not currently supported in the CSS spec, the parsed input and string output formats use the
+The Helmgenlch space is not currently supported in the CSS spec, the parsed input and string output formats use the
 `#!css-color color()` function format using the custom name `#!css-color --helmgenlch`:
 
 ```css-color
-color(--helmgenlch l a b / a)  // Color function
+color(--helmgenlch l c h / a)  // Color function
 ```
 
 The string representation of the color object and the default string output use the
-`#!css-color color(--helmgenlch l a b / a)` form.
+`#!css-color color(--helmgenlch l c h / a)` form.
 
 ```py play
 Color("helmgenlch", [0.56321, 0.34823, 32.189])

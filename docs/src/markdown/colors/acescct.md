@@ -1,6 +1,6 @@
 # ACEScct
 
-> [!failure] The ACEScc color space is not registered in `Color` by default
+> [!failure] The ACEScct color space is not registered in `Color` by default
 
 /// html | div.info-container
 > [!info | inline | end] Properties
@@ -12,11 +12,11 @@
 >
 > Name | Range^\*^
 > ---- | -----
-> `r`  | [-0.3584,\ 1.468]
-> `g`  | [-0.3584,\ 1.468]
-> `b`  | [-0.3584,\ 1.468]
+> `r`  | [0.0729,\ 1.468]
+> `g`  | [0.0729,\ 1.468]
+> `b`  | [0.0729,\ 1.468]
 >
-> ^\*^ Ranges are approximate and rounded to 3 decimal places.
+> ^\*^ Ranges are approximate and have been rounded.
 
 ACEScct is very similar to [ACEScc](./acescc.md) except that it adds a "toe" or a gamma curve in the dark region of the
 color space. This encoding is more appropriate for legacy color correction operators.
