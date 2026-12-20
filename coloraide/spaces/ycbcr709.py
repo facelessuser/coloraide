@@ -188,8 +188,8 @@ class YCbCr709Bit8(YCbCr):
     K = BT709
     CHANNELS = (
         Channel("y", ENV.y_range[0], ENV.y_range[1], nans=ENV.y_range[0], bound=True, limit=ENV.digital_round),
-        Channel("cb", ENV.c_range[0], ENV.c_range[1], nans=ENV.c_range[0], bound=True, limit=ENV.digital_round),
-        Channel("cr", ENV.c_range[0], ENV.c_range[1], nans=ENV.c_range[0], bound=True, limit=ENV.digital_round)
+        Channel("cb", ENV.c_range[0], ENV.c_range[1], nans=ENV.c_offset, bound=True, limit=ENV.digital_round),
+        Channel("cr", ENV.c_range[0], ENV.c_range[1], nans=ENV.c_offset, bound=True, limit=ENV.digital_round)
     )
     GAMUT_CHECK = 'rec709'
 
@@ -205,8 +205,8 @@ class YCbCr709Bit10(YCbCr):
     K = BT709
     CHANNELS = (
         Channel("y", ENV.y_range[0], ENV.y_range[1], nans=ENV.y_range[0], bound=True, limit=ENV.digital_round),
-        Channel("cb", ENV.c_range[0], ENV.c_range[1], nans=ENV.c_range[0], bound=True, limit=ENV.digital_round),
-        Channel("cr", ENV.c_range[0], ENV.c_range[1], nans=ENV.c_range[0], bound=True, limit=ENV.digital_round)
+        Channel("cb", ENV.c_range[0], ENV.c_range[1], nans=ENV.c_offset, bound=True, limit=ENV.digital_round),
+        Channel("cr", ENV.c_range[0], ENV.c_range[1], nans=ENV.c_offset, bound=True, limit=ENV.digital_round)
     )
     GAMUT_CHECK = 'rec709-oetf'
 

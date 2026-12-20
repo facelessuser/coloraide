@@ -33,8 +33,8 @@ class YCbCr2020Bit10(YCbCr):
     ENV = Environment(k=BT2020, bit_depth=10, standard=True)
     CHANNELS = (
         Channel("y", ENV.y_range[0], ENV.y_range[1], nans=ENV.y_range[0], bound=True, limit=ENV.digital_round),
-        Channel("cb", ENV.c_range[0], ENV.c_range[1], nans=ENV.c_range[0], bound=True, limit=ENV.digital_round),
-        Channel("cr", ENV.c_range[0], ENV.c_range[1], nans=ENV.c_range[0], bound=True, limit=ENV.digital_round)
+        Channel("cb", ENV.c_range[0], ENV.c_range[1], nans=ENV.c_offset, bound=True, limit=ENV.digital_round),
+        Channel("cr", ENV.c_range[0], ENV.c_range[1], nans=ENV.c_offset, bound=True, limit=ENV.digital_round)
     )
     GAMUT_CHECK = 'rec2020'
 
@@ -49,7 +49,7 @@ class YCbCr2020Bit12(YCbCr):
     ENV = Environment(k=BT2020, bit_depth=12, standard=True)
     CHANNELS = (
         Channel("y", ENV.y_range[0], ENV.y_range[1], nans=ENV.y_range[0], bound=True, limit=ENV.digital_round),
-        Channel("cb", ENV.c_range[0], ENV.c_range[1], nans=ENV.c_range[0], bound=True, limit=ENV.digital_round),
-        Channel("cr", ENV.c_range[0], ENV.c_range[1], nans=ENV.c_range[0], bound=True, limit=ENV.digital_round)
+        Channel("cb", ENV.c_range[0], ENV.c_range[1], nans=ENV.c_offset, bound=True, limit=ENV.digital_round),
+        Channel("cr", ENV.c_range[0], ENV.c_range[1], nans=ENV.c_offset, bound=True, limit=ENV.digital_round)
     )
     GAMUT_CHECK = 'rec2020'
