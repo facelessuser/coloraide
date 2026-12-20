@@ -149,10 +149,7 @@ class YCbCr(Luminant, Prism, Space):
             (coords[1] - co) / cs,
             (coords[2] - co) / cs,
         ]
-        coords = alg.matmul(env.ycbcr_to_rgb, coords, dims=alg.D2_D1)
-        int_size = env.max_integer_size
-        coords = [env.digital_round(c * int_size) / int_size for c in coords]
-        return coords
+        return alg.matmul(env.ycbcr_to_rgb, coords, dims=alg.D2_D1)
 
     def from_base(self, coords: Vector) -> Vector:
         """From base to oRGB."""
