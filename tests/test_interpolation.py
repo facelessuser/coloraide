@@ -1058,6 +1058,13 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
                 continue
             self.assertTrue(color.delta_e(colors[index - 1], method='2000') <= 3)
 
+    def test_steps_asymmetric_delta_e(self):
+        """Use the first color of each pair as the reference when refining steps."""
+
+        colors = Color.steps(['gray', 'red'], space='lab', max_delta_e=25, delta_e='94')
+        for left, right in pairwise(colors):
+            self.assertLessEqual(left.delta_e(right, method='94'), 25)
+
     def test_steps_custom_delta_compare(self):
         """Test a custom delta E input."""
 

@@ -556,7 +556,7 @@ class Interpolator(Generic[AnyColor], metaclass=ABCMeta):
                     color = self(p)
                     m_delta = max(
                         m_delta,
-                        color.delta_e(prev[1], method=delta_e, **delta_e_args),
+                        prev[1].delta_e(color, method=delta_e, **delta_e_args),
                         color.delta_e(cur[1], method=delta_e, **delta_e_args)
                     )
                     ret.insert(index, (p, color))
