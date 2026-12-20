@@ -3,6 +3,12 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
+## 8.17.4
+
+-   **FIX**: `Color.average()` and `Color.weighted_mix()` now treat an empty iterator of weights the same as an empty
+    list, giving every color full weight, instead of returning a color with all channels undefined.
+-   **FIX**: Correct the `weights` type hint of `Color.weighted_mix()` to accept any iterable.
+
 ## 8.17.3
 
 -   **FIX**: Fix regression where channel aliases in progress mappings were ignored.

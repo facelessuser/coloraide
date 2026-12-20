@@ -1248,7 +1248,7 @@ class Color(metaclass=ColorMeta):
     def weighted_mix(
         cls,
         colors: Sequence[ColorInput],
-        weights: Sequence[float] | None = None,
+        weights: Iterable[float] | None = None,
         *,
         space: str | None = None,
         out_space: str | None = None,
