@@ -73,7 +73,7 @@ color space.
 
 Delta\ E                                 | Symmetrical           | Name            | Parameters
 ---------------------------------------- | --------------------- | --------------- | ----------
-[∆E^\*^~cmc~][decmc]\ (CMC\ l:c\ (1984)) | :octicons-check-16:   | `cmc`           | `l=2, c=1, space='lab-d65'`
+[∆E^\*^~cmc~][decmc]\ (CMC\ l:c\ (1984)) | :octicons-x-16:       | `cmc`           | `l=2, c=1, space='lab-d65'`
 
 Delta E CMC is based on the [CIELCh](./colors/lch_d65.md) color space. The CMC calculation mathematically defines an
 ellipsoid around the standard color with semi-axis corresponding to hue, chroma and lightness.

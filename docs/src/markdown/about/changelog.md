@@ -8,6 +8,8 @@ icon: lucide/scroll-text
 -   **FIX**: `Color.average()` and `Color.weighted_mix()` now treat an empty iterator of weights the same as an empty
     list, giving every color full weight, instead of returning a color with all channels undefined.
 -   **FIX**: Correct the `weights` type hint of `Color.weighted_mix()` to accept any iterable.
+-   **FIX**: `Color.steps()` and `Color.discrete()` now respect `max_delta_e` when using an asymmetrical ∆E method such as
+    CIE94 or CMC.
 
 ## 8.17.3
 
