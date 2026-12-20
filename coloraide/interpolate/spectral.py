@@ -38,10 +38,9 @@ Modified by Isaac Muse
 """
 from __future__ import annotations
 import math
-import itertools as it
 from .. import algebra as alg
 from ..types import Vector, AnyColor, ColorInput
-from . import Interpolator, Interpolate, Sentinel
+from . import Interpolator, Interpolate, _iter_weights
 from .linear import InterpolatorLinear
 from .continuous import InterpolatorContinuous
 from ..spaces.srgb_linear import XYZ_TO_RGB
@@ -350,10 +349,6 @@ class Spectral(Interpolate):
         wavg = 0.0
         cavg = 0.0
         walpha = 0.0
-        no_weights = not weights
-        if no_weights:
-            weights = ()
-        mx = 0.0
 
         # Undefined channels inherit the (weighted) value of the colors that do define them, and an undefined alpha
         # inherits the resulting alpha, similar to interpolation. Spectral mixing needs a complete color, and the
@@ -406,29 +401,9 @@ class Spectral(Interpolate):
                     res_avgs[i] += (coord * w - res_avgs[i]) / n
 
         # Sum channel values using a rolling average. Apply premultiplication and additional weighting as required.
-        sentinel = Sentinel()
-        fill = 1 if no_weights else sentinel
-        for c, w in it.zip_longest(colors, [] if no_weights else weights, fillvalue=fill):  # type: ignore[arg-type]
+        for c, w in zip(colors, _iter_weights(weights)):
 
-            # Handle explicit weighted cases
-            if not no_weights:
-                # If there are more weights than colors, ignore additional weights
-                if c is sentinel:
-                    break
-
-                # If there are less weights than colors, assume full weight for colors without weights
-                if w is sentinel:
-                    w = mx
-
-                # Negative weights are considered as zero weight
-                if w < 0.0:
-                    w = 0.0
-
-                # Track the largest weight so we can populate colors with no weights
-                elif w > mx:
-                    mx = w
-
-            obj.update(c)  # type: ignore[arg-type]
+            obj.update(c)
 
             coords = obj.coords()
             alpha = obj.alpha()

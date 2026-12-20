@@ -23,7 +23,7 @@ from .. import util
 from .. import algebra as alg
 from .. spaces import HSVish, HSLish, RGBish, LChish, Labish, HWBish
 from ..types import Matrix, Vector, ColorInput, Plugin, AnyColor
-from collections.abc import Sequence, Mapping, Callable, Iterable
+from collections.abc import Sequence, Mapping, Callable, Iterable, Iterator
 from typing import Any, Generic, TYPE_CHECKING
 
 if TYPE_CHECKING:  #pragma: no cover
@@ -32,8 +32,19 @@ if TYPE_CHECKING:  #pragma: no cover
 __all__ = ('stop', 'hint', 'interpolator', 'Interpolate', 'Interpolator')
 
 
-class Sentinel(float):
-    """Sentinel object that is specific to averaging that we shouldn't see defined anywhere else."""
+def _iter_weights(weights: Iterable[float] | None) -> Iterator[float]:
+    """Fill missing weights with the largest supplied weight, or 1 if none were supplied."""
+
+    mx = None
+    if weights is not None:
+        for w in weights:
+            if w < 0.0:
+                w = 0.0
+            if mx is None or w > mx:
+                mx = w
+            yield w
+
+    yield from it.repeat(1.0 if mx is None else mx)
 
 
 class stop:
@@ -154,10 +165,6 @@ def multi_mix(
     if hue_index != -1:
         avgs[hue_index] = math.nan
     wavg = 0.0
-    no_weights = not weights
-    if no_weights:
-        weights = ()
-    mx = 0.0
 
     # Colors with an undefined alpha inherit the resulting alpha when applying premultiplication, similar to
     # interpolation. The resulting alpha isn't known until all colors are processed, so the contributions of these
@@ -170,33 +177,13 @@ def multi_mix(
 
     # Sum channel values using a rolling average. Apply premultiplication and additional weighting as required.
     count = 0
-    sentinel = Sentinel()
-    fill = 1 if no_weights else sentinel
-    for c, w in it.zip_longest(colors, [] if no_weights else weights, fillvalue=fill):  # type: ignore[arg-type]
-
-        # Handle explicit weighted cases
-        if not no_weights:
-            # If there are more weights than colors, ignore additional weights
-            if c is sentinel:
-                break
-
-            # If there are less weights than colors, assume full weight for colors without weights
-            if w is sentinel:
-                w = mx
-
-            # Negative weights are considered as zero weight
-            if w < 0.0:
-                w = 0.0
-
-            # Track the largest weight so we can populate colors with no weights
-            elif w > mx:
-                mx = w
+    for c, w in zip(colors, _iter_weights(weights)):
 
         if carryforward:
-            obj.mutate(c)  # type: ignore[arg-type]
+            obj.mutate(c)
             carryforward_convert(obj, space, hue_index, powerless)
         else:
-            obj.update(c)  # type: ignore[arg-type]
+            obj.update(c)
             if powerless and hue_index >= 0 and not math.isnan(obj[hue_index]) and obj.is_achromatic():
                 obj[hue_index] = math.nan
 
