@@ -1,8 +1,14 @@
 """
 YCbCr color space.
 
+These spaces are display-referred: the non-linear R'G'B' signal is interpreted with the
+ITU-R BT.1886 reference display EOTF (via `rec709`), not the camera OETF defined in BT.709.
+
 Rec. 709
 - https://www.itu.int/dms_pubrec/itu-r/rec/bt/R-REC-BT.709-6-201506-I!!PDF-E.pdf
+
+Reference display EOTF (BT.1886)
+- https://www.itu.int/dms_pubrec/itu-r/rec/bt/r-rec-bt.1886-0-201103-i!!pdf-e.pdf
 
 Matrix derivation and approach
 - https://www.itu.int/rec/T-REC-H.Sup18-201710-I
@@ -208,5 +214,5 @@ class YCbCr709Bit10(YCbCr):
         Channel("cb", ENV.c_range[0], ENV.c_range[1], nans=ENV.c_offset, bound=True, limit=ENV.digital_round),
         Channel("cr", ENV.c_range[0], ENV.c_range[1], nans=ENV.c_offset, bound=True, limit=ENV.digital_round)
     )
-    GAMUT_CHECK = 'rec709-oetf'
+    GAMUT_CHECK = 'rec709'
 

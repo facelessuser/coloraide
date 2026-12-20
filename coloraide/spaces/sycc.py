@@ -1,8 +1,9 @@
 """
 The sYCC color space.
 
-The sYCC sped
-- https://www.color.org/sycc.pdf
+The sYCC spec
+- https://registry.color.org/rgb-registry/sycc
+- https://registry.color.org/rgb-registry/files/sYCC.pdf
 
 Rec. 601
 - https://www.itu.int/dms_pubrec/itu-r/rec/bt/R-REC-BT.601-7-201103-I!!PDF-E.pdf

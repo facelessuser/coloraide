@@ -1,8 +1,14 @@
 """
 YCbCr color space.
 
+These spaces are display-referred: the non-linear R'G'B' signal is interpreted with the
+ITU-R BT.1886 reference display EOTF (via `rec2020`), not the camera OETF defined in BT.2020.
+
 Rec. 2020
 - https://www.itu.int/dms_pubrec/itu-r/rec/bt/R-REC-BT.2020-2-201510-I!!PDF-E.pdf
+
+Reference display EOTF (BT.1886)
+- https://www.itu.int/dms_pubrec/itu-r/rec/bt/r-rec-bt.1886-0-201103-i!!pdf-e.pdf
 """
 from __future__ import annotations
 from .ycbcr709 import YPbPr, YCbCr, Environment
