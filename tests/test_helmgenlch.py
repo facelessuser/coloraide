@@ -138,6 +138,11 @@ class TestNull(util.ColorAsserts, unittest.TestCase):
         c = Color('color(--helmgenlch 90% 0 120 / 1)').normalize()
         self.assertTrue(c.is_nan('hue'))
 
+    def test_white_point(self):
+        """Test that the white point matches the base Helmgen space."""
+
+        self.assertEqual(Color('helmgenlch', []).white(), Color('helmgen', []).white())
+
     def test_achromatic_hue(self):
         """Test that all RGB-ish colors convert to Helmgenlch with a null hue."""
 

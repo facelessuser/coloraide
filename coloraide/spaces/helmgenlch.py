@@ -38,4 +38,4 @@ class Helmgenlch(LCh):
         "chroma": "c",
         "hue": "h"
     }
-    WHITE = WHITES['2deg']['ASTM-E308-D65']
+    WHITE = WHITES['2deg']['D65']

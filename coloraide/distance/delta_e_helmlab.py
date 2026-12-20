@@ -32,7 +32,7 @@ class DEHelmlab(DeltaE):
             color.convert(space) if color.space() != space else color.clone().normalize(nans=False)
         )[:-1]
         l2, a2, b2 = (
-            sample.convert(space) if color.space() != space else sample.clone().normalize(nans=False)
+            sample.convert(space) if sample.space() != space else sample.clone().normalize(nans=False)
         )[:-1]
 
         dl = l1 - l2

@@ -97,7 +97,7 @@ POSTFIX = {
     ANGLE_DEG: 'deg',
     ANGLE_RAD: 'rad',
     ANGLE_GRAD: 'grad',
-    ANGLE_TURN: 'trun'
+    ANGLE_TURN: 'turn'
 }
 
 

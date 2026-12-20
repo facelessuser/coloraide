@@ -48,7 +48,7 @@ to a similar order of magnitude compared to B (maybe a factor of 10).
 Channels | Aliases
 -------- | -------
 `x`      |
-`y`      |
+`y`      | `lightness`
 `b`      |
 
 **Inputs**

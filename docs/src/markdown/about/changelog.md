@@ -10,6 +10,12 @@ icon: lucide/scroll-text
 -   **FIX**: Correct the `weights` type hint of `Color.weighted_mix()` to accept any iterable.
 -   **FIX**: `Color.steps()` and `Color.discrete()` now respect `max_delta_e` when using an asymmetrical ∆E method such as
     CIE94 or CMC.
+-   **FIX**: The string representation of a color whose hue channel is defined in turns now uses the `turn` unit instead
+    of the misspelled `trun`.
+-   **FIX**: ∆E Helmlab no longer returns the wrong distance when only one of the two colors is already in the Helmlab
+    Metric color space.
+-   **FIX**: Helmgenlch now reports the same D65 white point as Helmgen.
+-   **FIX**: The XYB `lightness` channel alias now refers to `y` instead of a channel that does not exist.
 
 ## 8.17.3
 

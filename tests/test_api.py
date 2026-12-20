@@ -1,7 +1,9 @@
 """Test miscellaneous API features."""
 import unittest
 from coloraide import Color, NaN
+from coloraide.channels import ANGLE_DEG, ANGLE_GRAD, ANGLE_RAD, ANGLE_TURN, Channel, FLG_ANGLE
 from coloraide.everything import ColorAll
+from coloraide.spaces.hsl import HSL
 from . import util
 import math
 import pytest
@@ -159,6 +161,31 @@ class TestMisc(util.ColorAsserts, unittest.TestCase):
         """Test string percent representation."""
 
         self.assertEqual(str(Color('white').convert('lab')), 'color(--lab 100 0 0 / 1)')
+
+    def test_repr_angle_units(self):
+        """Test that the representation of each angle unit can be read back in."""
+
+        for unit, postfix in ((ANGLE_DEG, 'deg'), (ANGLE_RAD, 'rad'), (ANGLE_GRAD, 'grad'), (ANGLE_TURN, 'turn')):
+
+            class AngleHSL(HSL):
+                """HSL with a hue in a specific unit."""
+
+                NAME = 'angle-hsl'
+                SERIALIZE = ('--angle-hsl',)
+                CHANNELS = (
+                    Channel('h', flags=FLG_ANGLE, angle=unit),
+                    Channel('s', 0.0, 1.0),
+                    Channel('l', 0.0, 1.0)
+                )
+
+            class Custom(Color):
+                """Custom color."""
+
+            Custom.register(AngleHSL())
+
+            c = Custom('angle-hsl', [0.5, 1, 0.5])
+            self.assertEqual(str(c), f'color(--angle-hsl 0.5{postfix} 1 0.5 / 1)')
+            self.assertEqual(Custom(str(c))[:], c[:])
 
     def test_color_indexing(self):
         """Test color indexing."""

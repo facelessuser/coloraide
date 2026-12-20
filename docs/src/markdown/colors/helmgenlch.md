@@ -6,7 +6,7 @@
 > [!info | inline | end] Properties
 > **Name:** `helmgenlch`
 >
-> **White Point:** D65 / 2˚ (Variant from ASTM-E308)
+> **White Point:** D65 / 2˚
 >
 > **Coordinates:**
 >

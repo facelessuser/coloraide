@@ -94,6 +94,14 @@ class TestXYBPoperties(util.ColorAsserts, unittest.TestCase):
         c['b'] = 0.1
         self.assertEqual(c['b'], 0.1)
 
+    def test_lightness_alias(self):
+        """Test that `lightness` is an alias of `y`."""
+
+        c = Color('color(--xyb -0.02 0.7 0.04)')
+        self.assertEqual(c['lightness'], 0.7)
+        c['lightness'] = 0.2
+        self.assertEqual(c['y'], 0.2)
+
     def test_alpha(self):
         """Test `alpha`."""
 

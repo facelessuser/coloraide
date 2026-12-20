@@ -83,6 +83,9 @@ class XYB(Lab):
         Channel("y", 0.0, 0.845),
         Channel("b", -0.45, 0.45, flags=FLG_MIRROR_PERCENT)
     )
+    CHANNEL_ALIASES = {
+        "lightness": "y"
+    }
 
     def is_achromatic(self, coords: Vector) -> bool:
         """Check if color is achromatic."""

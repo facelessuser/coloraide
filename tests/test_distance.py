@@ -683,6 +683,18 @@ class TestDistance(util.ColorAssertsPyTest):
             rounding=4
         )
 
+    def test_delta_e_helmlab_mixed_spaces(self):
+        """Test that the distance is the same no matter which of the colors is already in the Helmlab Metric space."""
+
+        color1 = Color('red')
+        color2 = Color('blue')
+        metric1 = color1.convert('helmlab-metric')
+        metric2 = color2.convert('helmlab-metric')
+        expected = color1.delta_e(color2, method='helmlab')
+
+        for c1, c2 in ((metric1, color2), (color1, metric2), (metric1, metric2)):
+            self.assertCompare(c1.delta_e(c2, method='helmlab'), expected)
+
     @pytest.mark.parametrize(
         'color1,color2,value',
         [
