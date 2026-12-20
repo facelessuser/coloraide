@@ -64,7 +64,7 @@ class Environment:
         self.c_range = [self.c_offset + -0.5 * self.c_scale, self.c_offset + 0.5 * self.c_scale]
         self.c_middle = self.digital_round(self.c_range[0] + (self.c_range[1] - self.c_range[0]) / 2)
 
-    def digital_round(self, x: float) -> int:
+    def digital_round(self, x: float) -> float:
         """
         Apply digital rounding and clamp to integer range.
 
@@ -73,10 +73,16 @@ class Environment:
 
         - https://www.itu.int/dms_pubrec/itu-r/rec/bt/R-REC-BT.2100-3-202502-I!!PDF-E.pdf
 
-        Clamping is then applied to keep the value within the target integer type.
+        Clamping is applied to keep the value within the target integer type. Clamping first
+        allows infinite values to be handled. Since the clamped value is never negative,
+        the BT.2100 rounding simplifies to `floor(x + 0.5)`.
+
+        Undefined values (NaN) are passed through unaltered and are resolved later.
         """
 
-        return alg.clamp(int(alg.sign(x) * math.floor(abs(x) + 0.5)), 0, self.max_integer_size)
+        if math.isnan(x):
+            return x
+        return int(math.floor(alg.clamp(x, 0, self.max_integer_size) + 0.5))
 
 
 class YPbPr(Labish, Space):
