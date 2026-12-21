@@ -141,6 +141,27 @@ class TestAlgebra(unittest.TestCase):
               [-9, 18, -9]]]
         )
 
+        # N-D stacks that are not square
+        self.assertEqual(
+            alg.cross([[[1, 2, 3]], [[4, 5, 6]]], [7, 8, 9]),
+            [[[-6, 12, -6]], [[-3, 6, -3]]]
+        )
+
+        self.assertEqual(
+            alg.cross([7, 8, 9], [[[1, 2, 3], [4, 5, 6], [7, 8, 9]]]),
+            [[[6, -12, 6], [3, -6, 3], [0, 0, 0]]]
+        )
+
+        self.assertEqual(
+            alg.cross([[[[1, 2, 3]], [[4, 5, 6]]]], [7, 8, 9]),
+            [[[[-6, 12, -6]], [[-3, 6, -3]]]]
+        )
+
+        self.assertEqual(
+            alg.cross([[[1, 2], [3, 4], [5, 6]]], [1, 1]),
+            [[-1, -1, -1]]
+        )
+
         self.assertEqual(
             alg.cross(
                 [1, 2, 3],
@@ -725,6 +746,16 @@ class TestAlgebra(unittest.TestCase):
             3
         )
 
+        # Dimensions of 1 can broadcast to 0
+        self.assertEqual(alg.broadcast_to([1], (3, 0)), [[], [], []])
+        self.assertEqual(alg.broadcast_to([[1], [2]], (2, 0)), [[], []])
+        self.assertEqual(alg.broadcast_to([1, 2], (0, 2)), [])
+        self.assertEqual(alg.broadcast_to([1], (0,)), [])
+
+        # Dimensions greater than 1 cannot broadcast to 0
+        with self.assertRaises(ValueError):
+            alg.broadcast_to([1, 2], (3, 0))
+
         with self.assertRaises(ValueError):
             alg.broadcast_to([1, 2, 3], ())
 
@@ -1157,6 +1188,33 @@ class TestAlgebra(unittest.TestCase):
              [[0, 1, 2, 3],
               [4, 5, 6, 7]]]
         )
+
+        # Empty dimensions in any position
+        self.assertEqual(alg.full((3, 0, 1), 5), [[], [], []])
+        self.assertEqual(alg.full((2, 0, 2), 5), [[], []])
+        self.assertEqual(alg.full((3, 1, 0), 5), [[[]], [[]], [[]]])
+        self.assertEqual(alg.full((0, 3), 5), [])
+        self.assertEqual(alg.full((0, 3, 2, 1), [1]), [])
+
+        # Extra leading dimensions of 1 are dropped
+        self.assertEqual(
+            alg.full((2, 3), [[[[5]]]]),
+            [[5, 5, 5], [5, 5, 5]]
+        )
+
+        self.assertEqual(
+            alg.full((2, 3), [[[1, 2, 3]]]),
+            [[1, 2, 3], [1, 2, 3]]
+        )
+
+        self.assertEqual(
+            alg.full((2,), [[1, 2]]),
+            [1, 2]
+        )
+
+        # Extra leading dimensions that are not 1 cannot be dropped
+        with self.assertRaises(ValueError):
+            alg.full((2, 3), [[[1, 2, 3]], [[4, 5, 6]]])
 
     def test_fill_diagonal(self):
         """Test filling  a diagonal."""
@@ -2356,6 +2414,12 @@ class TestAlgebra(unittest.TestCase):
             log([10, 100], 10),
             [1.0, 2.0]
         )
+
+        # All inputs are scalars
+        fma = alg.vectorize(lambda x, y, z: x * y + z)
+        self.assertEqual(fma(2, 3, 4), 10)
+        self.assertEqual(log(100, 10), 2.0)
+        self.assertEqual(fma([1, 2], 3, 4), [7, 10])
 
         # No arguments sanity check (don't do this in the real world :))
         pi = alg.vectorize(lambda: math.pi)

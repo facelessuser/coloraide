@@ -1936,12 +1936,6 @@ def cross(a: ArrayTLike[StrictNumber], b: ArrayTLike[StrictNumber]) -> Any:
 
     # Calculate cases of vector crossed either 2-D or N-D matrix and vice versa
     if dims_a == 1 or dims_b == 1:
-        # Calculate target shape
-        mdim = max(dims_a, dims_b)
-        new_shape = list(_broadcast_shape([shape_a, shape_b], mdim))
-        if mdim > 1 and new_shape[-1] == 2:
-            new_shape.pop(-1)
-
         if dims_a == 2:
             # Cross a 2-D matrix and a vector
             result: Any = [vcross(r, b) for r in a]  # type: ignore[arg-type, type-var]
@@ -1950,17 +1944,18 @@ def cross(a: ArrayTLike[StrictNumber], b: ArrayTLike[StrictNumber]) -> Any:
             # Cross a vector and a 2-D matrix
             result = [vcross(a, r) for r in b]  # type: ignore[arg-type, type-var]
 
-        elif dims_a > 2:
-            # Cross an N-D matrix and a vector
-            m = new_shape[-2]
-            rows = _extract_rows(a, shape_a)
-            result = [[vcross(next(rows), b) for _ in range(m)] for _ in range(m)]  # type: ignore[type-var]
-
         else:
-            # Cross a vector and an N-D matrix
-            m = new_shape[-2]
-            rows = _extract_rows(b, shape_b)
-            result = [[vcross(a, next(rows)) for _ in range(m)] for _ in range(m)]  # type: ignore[type-var]
+            # Cross an N-D matrix and a vector, or a vector and an N-D matrix.
+            # The result keeps the stack shape of the N-D matrix (all but the last dimension).
+            result = []
+            if dims_a > 2:
+                with ArrayBuilder(result, shape_a[:-1]) as build:
+                    for r in _extract_rows(a, shape_a):
+                        next(build).append(vcross(r, b))  # type: ignore[type-var]
+            else:
+                with ArrayBuilder(result, shape_b[:-1]) as build:
+                    for r in _extract_rows(b, shape_b):
+                        next(build).append(vcross(a, r))  # type: ignore[type-var]
 
         return result
 
@@ -3029,7 +3024,7 @@ def broadcast_to(a: ArrayTLike[Number] | Number, s: int | Shape) -> Number | Arr
         s1 = ([1] * (ndim_target - ndim_orig)) + s1
 
     for d1, d2 in zip(s1, _s):
-        if d1 != d2 and (d1 != 1 or d1 > d2):
+        if d1 != d2 and d1 != 1:
             raise ValueError(f"Cannot broadcast {s_orig} to {_s}")
 
     bcast = _BroadcastTo(a, s_orig, tuple(s1), tuple(_s))
@@ -3098,6 +3093,11 @@ class vectorize:
             # with the vectorized iteration while building up the array.
             bcast = broadcast(*vinputs)
             new_shape = bcast.shape
+
+            # All inputs are scalars, so the result is a scalar
+            if not new_shape:
+                return self.func(*inputs, **kwargs) if kwargs else self.func(*inputs)
+
             # Build up the matrix
             m: ArrayT[float] = []
             with ArrayBuilder(m, new_shape) as build:
@@ -4311,7 +4311,13 @@ def full(array_shape: int | Shape, fill_value: Number | ArrayTLike[Number]) -> A
 
     # If the shape doesn't fit the data, try and broadcast it.
     # If it does fit, just reshape it.
-    if shape(fill_value) != s:
+    s2 = shape(fill_value)
+    if s2 != s:
+        # Like assignment in `numpy`, extra leading dimensions are allowed if they are all 1.
+        extra = len(s2) - len(s)
+        if extra > 0 and s2[:extra] == (1,) * extra:
+            for _ in range(extra):
+                fill_value = fill_value[0]  # type: ignore[index]
         return broadcast_to(fill_value, s)  # type: ignore[arg-type]
     return ascopy(fill_value)
 
@@ -4408,8 +4414,11 @@ class ArrayBuilder(Generic[Number]):
     def _new_array_builder(a: ArrayT[Number], s: Shape) -> Iterator[Any]:
         """Generate a new array based on the specified size returning each row for appending."""
 
+        empty = not s or 0 in s
+        if empty and s:
+            # Nothing to yield. Only build the nested lists up to the first empty dimension.
+            s = s[:s.index(0) + 1]
         dims = len(s)
-        empty = not s or s[-1] == 0
         for idx in ndindex(s if not empty else (s[:-1] + (1,))):
             t: Any = a
             for d in range(dims - 1):
