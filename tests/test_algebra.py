@@ -622,6 +622,12 @@ class TestAlgebra(unittest.TestCase):
              (4, 0), (5, 0), (4, 1), (5, 1), (4, -1), (5, -1)]
         )
 
+        # Simple broadcast of arrays with 2 or fewer dimensions
+        b = alg.broadcast([[0, 1], [2, 3]], [4, 5])
+        self.assertEqual(next(b), (0, 4))
+        b.reset()
+        self.assertEqual(list(b), [(0, 4), (1, 5), (2, 4), (3, 5)])
+
     def test_broadcast(self):
         """Test broadcast."""
 
