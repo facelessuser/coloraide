@@ -2684,65 +2684,38 @@ class _BroadcastTo(Generic[Number]):
 
     We need 3 things to do this:
     - The original array.
-    - The stage 1 array shape (with prepended 1s). This helps us calculate our loop iterations.
+    - The stage 1 array shape (with prepended 1s). This tells us which dimensions must be expanded.
     - The new shape.
     """
 
     def __init__(self, array: ArrayTLike[Number] | Number, old: Shape, adjusted: Shape, new: Shape) -> None:
         """Initialize."""
 
+        self.shape: Shape = new
+
         # Unravel the data as it will be quicker to slice the data in a flattened form
         # than iterating over the dimensions to replicate the data.
-        self.data: VectorT[Number] = ravel(array, shape=old)
-        self.shape = new
+        data: VectorT[Number] = ravel(array, shape=old)
 
-        # Is the new shape actually different than the original?
-        self.different = adjusted != new
+        # Expand one dimension at a time, starting with the innermost. At each step, `size` is
+        # the number of values in a single entry of the current dimension.
+        size: int = 1
+        for x, y in zip(reversed(adjusted), reversed(new)):
+            if not y:
+                # One of the common dimensions makes this result empty
+                data = []
+                break
+            if x != y:
+                data = [v for i in range(0, len(data), size) for v in data[i:i + size] * y]
+            size *= y
 
-        if 0 in new:
-            # One of the common dimensions makes this result empty
-            self.amount = self.length = self.expand = self.repeat = 0
-        elif self.different:
-            # Calculate the shape of the data.
-            if len(adjusted) > 1:
-                self.amount = math.prod(adjusted[:-1])
-                self.length = adjusted[-1]
-            else:
-                # Vectors have to be handled a bit special as they only have 1-D
-                self.amount = adjusted[-1]
-                self.length = 1
-
-            # Calculate how many times we should replicate data both horizontally and vertically
-            # We need to flip them based on whether the original shape has an even or odd number of
-            # dimensions.
-            diff = [int(x / y) if y else y for x, y in zip(new, adjusted)]
-            self.repeat = math.prod(diff[:-1]) if len(adjusted) > 1 else 1
-            self.expand = diff[-1]
-            if len(diff) > 1 and diff[-2] > 1:
-                self.repeat, self.expand = self.expand, self.repeat
-        else:
-            # There is no modifications that need to be made on this array,
-            # So we'll be chunking it without any cleverness.
-            self.amount = math.prod(new)
-            self.length = self.expand = self.repeat = 1
-
+        self.data: VectorT[Number] = data
         self.reset()
 
     def reset(self) -> None:
         """Reset."""
 
-        if not self.different:
-            self._iter: Iterator[Number] = iter(self.data)
-        else:
-            self._iter = it.chain.from_iterable(
-                (
-                    it.chain.from_iterable(
-                        self.data[i * self.length:(i + 1) * self.length] * self.expand
-                        for i in range(self.amount)
-                    )
-                )
-                for _ in range(self.repeat)
-            )
+        self._iter: Iterator[Number] = iter(self.data)
 
     def __next__(self) -> Number:
         """Next."""
@@ -3221,11 +3194,8 @@ class _vectorize2:
             # Handle matrices of N-D and M-D size
             if dims_a > 2 or dims_b > 2:
                 m: ArrayT[float] = []
-                # Apply math to two N-D matrices
-                if dims_a == dims_b:
-                    empty = (not shape_a or 0 in shape_a) and (not shape_b or 0 in shape_b)
-                    if not empty and math.prod(shape_a) != math.prod(shape_b):  # pragma: no cover
-                        raise ValueError(f'Shape {shape_a} does not match the data total of {shape_b}')
+                # Apply math to two N-D matrices of the same shape
+                if shape_a == shape_b:
                     with ArrayBuilder(m, shape_a) as build:
                         for x, y in zip(flatiter(a, shape=shape_a), flatiter(b, shape=shape_b)):
                             next(build).append(func(x, y))
@@ -3243,7 +3213,7 @@ class _vectorize2:
                             for x in flatiter(a, shape=shape_a):
                                 next(build).append(func(x, b))
 
-                # Apply math to an N-D matrix and an M-D matrix by broadcasting to a common shape.
+                # Apply math to matrices of different shapes by broadcasting to a common shape.
                 else:
                     bcast = broadcast(a, b)
                     with ArrayBuilder(m, bcast.shape) as build:
