@@ -24,7 +24,7 @@ class sYCC(YPbPr):
     SERIALIZE = ("--sycc",)
     WHITE = WHITES['2deg']['D65']
     ENV = Environment(k=BT601)
-    GAMUT_CHECK = 'srgb'
+    GAMUT_CHECK = None
 
 
 class sYCC8(YCbCr):
@@ -40,4 +40,4 @@ class sYCC8(YCbCr):
         Channel("cb", ENV.c_range[0], ENV.c_range[1], nans=ENV.c_offset, bound=True, limit=ENV.digital_round),
         Channel("cr", ENV.c_range[0], ENV.c_range[1], nans=ENV.c_offset, bound=True, limit=ENV.digital_round)
     )
-    GAMUT_CHECK = 'srgb'
+    GAMUT_CHECK = 'sycc'

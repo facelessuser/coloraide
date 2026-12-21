@@ -23,6 +23,10 @@ from ..cat import WHITES
 from .. import algebra as alg
 
 BT709 = (0.2126, 0.0722)
+# Tolerance for floating point noise around rounding ties, as a fraction of the normalized signal.
+# It is scaled by each channel's code scale, so it covers the same noise at any bit depth
+# (1e-9 of a code for 8 bit full range).
+TIE_TOL = 1e-9 / 255
 
 
 class Environment:
@@ -70,6 +74,10 @@ class Environment:
         self.c_range = [self.c_offset + -0.5 * self.c_scale, self.c_offset + 0.5 * self.c_scale]
         self.c_middle = self.digital_round(self.c_range[0] + (self.c_range[1] - self.c_range[0]) / 2)
 
+        # Tie tolerances in code values
+        self.y_tie_tol = TIE_TOL * self.y_scale
+        self.c_tie_tol = TIE_TOL * self.c_scale
+
     def digital_round(self, x: float) -> float:
         """
         Apply digital rounding and clamp to integer range.
@@ -88,7 +96,30 @@ class Environment:
 
         if math.isnan(x):
             return x
-        return int(math.floor(alg.clamp(x, 0, self.max_integer_size) + 0.5))
+        return math.floor(alg.clamp(x, 0, self.max_integer_size) + 0.5)
+
+    def encode_round(self, x: float, tie_tol: float) -> float:
+        """
+        Apply digital rounding when encoding without hiding values beyond the integer range.
+
+        Uses the ITU-R BT.2100 rounding. Values within half a code of the integer range are
+        snapped to the nearest valid code, as they are only beyond the range due to rounding
+        (e.g. a full range chroma of 0.5 encodes to 255.5 in 8 bit). Values further out are
+        left beyond the range so that they can be detected as out of gamut and gamut mapped.
+
+        Values within `tie_tol` (in code values) below a half code are treated as the half code,
+        so floating point noise does not flip how ties are rounded (e.g. a gamut mapped chroma of
+        exactly -0.5).
+
+        Undefined and infinite values are passed through unaltered.
+        """
+
+        if not math.isfinite(x):
+            return x
+        mx = self.max_integer_size
+        if -0.5 - tie_tol <= x <= mx + 0.5 + tie_tol:
+            return math.floor(alg.clamp(x, 0, mx) + 0.5 + tie_tol)
+        return int(alg.sign(x) * math.floor(abs(x) + 0.5 + tie_tol))
 
 
 class YPbPr(Labish, Space):
@@ -169,7 +200,11 @@ class YCbCr(Luminant, Prism, Space):
             co + coords[1] * cs,
             co + coords[2] * cs,
         ]
-        return [env.digital_round(c) for c in coords]
+        return [
+            env.encode_round(coords[0], env.y_tie_tol),
+            env.encode_round(coords[1], env.c_tie_tol),
+            env.encode_round(coords[2], env.c_tie_tol)
+        ]
 
 
 class YPbPr709(YPbPr):
