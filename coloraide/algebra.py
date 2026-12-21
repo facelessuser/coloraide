@@ -2706,7 +2706,15 @@ class _BroadcastTo(Generic[Number]):
                 data = []
                 break
             if x != y:
-                data = [v for i in range(0, len(data), size) for v in data[i:i + size] * y]
+                if size == len(data):
+                    # Nothing outside this dimension yet, so just repeat the whole thing.
+                    data = data * y
+                else:
+                    expanded: VectorT[Number] = []
+                    extend = expanded.extend
+                    for i in range(0, len(data), size):
+                        extend(data[i:i + size] * y)
+                    data = expanded
             size *= y
 
         self.data: VectorT[Number] = data
@@ -3000,15 +3008,7 @@ def broadcast_to(a: ArrayTLike[Number] | Number, s: int | Shape) -> Number | Arr
         if d1 != d2 and d1 != 1:
             raise ValueError(f"Cannot broadcast {s_orig} to {_s}")
 
-    bcast = _BroadcastTo(a, s_orig, tuple(s1), tuple(_s))
-    if len(_s) > 1:
-        result: ArrayT[Number] = []
-        with ArrayBuilder(result, _s) as build:
-            for data in bcast:
-                next(build).append(data)
-        return result
-
-    return list(bcast)
+    return _build(_BroadcastTo(a, s_orig, tuple(s1), tuple(_s)).data, tuple(_s))
 
 
 class vectorize:
@@ -3072,19 +3072,18 @@ class vectorize:
                 return self.func(*inputs, **kwargs) if kwargs else self.func(*inputs)
 
             # Build up the matrix
-            m: ArrayT[float] = []
-            with ArrayBuilder(m, new_shape) as build:
-                for vargs in bcast:
-                    # Update arguments with vectorized arguments
-                    for e, i in enumerate(indexes):
-                        inputs[i] = vargs[e]
+            m: VectorT[Any] = []
+            for vargs in bcast:
+                # Update arguments with vectorized arguments
+                for e, i in enumerate(indexes):
+                    inputs[i] = vargs[e]
 
-                    # Update keyword arguments with vectorized keyword argument
-                    kwargs.update(zip(keys, vargs[size:]))
+                # Update keyword arguments with vectorized keyword argument
+                kwargs.update(zip(keys, vargs[size:]))
 
-                    # Create the final dimension, writing all the data
-                    next(build).append(self.func(*inputs, **kwargs) if kwargs else self.func(*inputs))
-            return m
+                # Create the final dimension, writing all the data
+                m.append(self.func(*inputs, **kwargs) if kwargs else self.func(*inputs))
+            return _build(m, new_shape)
 
         # Nothing to vectorize, just run the function with the arguments
         return self.func(*inputs, **kwargs) if kwargs else self.func(*inputs)
@@ -3134,12 +3133,8 @@ class _vectorize1:
             return [[func(c) for c in r] for r in a]  # type: ignore[union-attr]
 
         # Unknown size or larger than 2D (slow)
-        m: ArrayT[float] = []
         s = shape(a)
-        with ArrayBuilder(m, s) as build:
-            for f in flatiter(a, shape=s):
-                next(build).append(func(f))
-        return m
+        return _build([func(f) for f in flatiter(a, shape=s)], s)
 
 
 class _vectorize2:
@@ -3193,34 +3188,24 @@ class _vectorize2:
 
             # Handle matrices of N-D and M-D size
             if dims_a > 2 or dims_b > 2:
-                m: ArrayT[float] = []
                 # Apply math to two N-D matrices of the same shape
                 if shape_a == shape_b:
-                    with ArrayBuilder(m, shape_a) as build:
-                        for x, y in zip(flatiter(a, shape=shape_a), flatiter(b, shape=shape_b)):
-                            next(build).append(func(x, y))
+                    return _build(
+                        [func(x, y) for x, y in zip(flatiter(a, shape=shape_a), flatiter(b, shape=shape_b))],
+                        shape_a
+                    )
 
-                elif not dims_a or not dims_b:
-                    # Apply math to a number and an N-D matrix
-                    if not dims_a:
-                        with ArrayBuilder(m, shape_b) as build:
-                            for x in flatiter(b, shape=shape_b):
-                                next(build).append(func(a, x))
+                # Apply math to a number and an N-D matrix
+                if not dims_a:
+                    return _build([func(a, x) for x in flatiter(b, shape=shape_b)], shape_b)
 
-                    # Apply math to an N-D matrix and a number
-                    else:
-                        with ArrayBuilder(m, shape_a) as build:
-                            for x in flatiter(a, shape=shape_a):
-                                next(build).append(func(x, b))
+                # Apply math to an N-D matrix and a number
+                if not dims_b:
+                    return _build([func(x, b) for x in flatiter(a, shape=shape_a)], shape_a)
 
                 # Apply math to matrices of different shapes by broadcasting to a common shape.
-                else:
-                    bcast = broadcast(a, b)
-                    with ArrayBuilder(m, bcast.shape) as build:
-                        for x, y in bcast:
-                            next(build).append(func(x, y))
-
-                return m
+                bcast = broadcast(a, b)
+                return _build([func(x, y) for x, y in bcast], bcast.shape)
         else:
             dims_a, dims_b = dims
 
@@ -3580,15 +3565,13 @@ def linspace(
         return m1
 
     # To apply over N x M inputs, apply the steps over the broadcasted results (slower)
-    m: TensorT[float] = []
     bcast = broadcast(start, stop)
-    new_shape = (num,) + bcast.shape
-    with ArrayBuilder(m, new_shape) as build:
-        for r in range(num):
-            bcast.reset()
-            for a2, b2 in bcast:
-                next(build).append(lerp(float(a2), float(b2), r / d if d != 0 else 0.0))
-    return m
+    pairs = [(float(a2), float(b2)) for a2, b2 in bcast]
+    m: VectorT[float] = []
+    for r in range(num):
+        t = r / d if d != 0 else 0.0
+        m.extend([lerp(a2, b2, t) for a2, b2 in pairs])
+    return _build(m, (num,) + bcast.shape)
 
 
 def _isclose(a: StrictNumber, b: StrictNumber, *, equal_nan: bool = False, **kwargs: Any) -> bool:
@@ -4273,11 +4256,7 @@ def full(array_shape: int | Shape, fill_value: Number | ArrayTLike[Number]) -> A
 
     # Normalize `fill_value` to be an array.
     elif not isinstance(fill_value, Sequence):
-        m: ArrayT[Number] = []
-        with ArrayBuilder(m, s) as build:
-            for v in [fill_value] * math.prod(s):
-                next(build).append(v)
-        return m
+        return _build([fill_value] * math.prod(s), s)
 
     # If the shape doesn't fit the data, try and broadcast it.
     # If it does fit, just reshape it.
@@ -4579,6 +4558,22 @@ def _unflatten(data: VectorT[Number], s: Shape) -> ArrayT[Number]:
     s = s[1:]
     step = math.prod(s)
     return [_unflatten(data[i:i + step], s) for i in range(0, len(data), step)]  # type: ignore[return-value]
+
+
+def _build(data: VectorT[Number], s: Shape) -> ArrayT[Number]:
+    """
+    Build an array of the given shape from flat data.
+
+    Slicing is much faster than building the array one value at a time, but it cannot
+    express empty dimensions, so those are left to `ArrayBuilder`.
+    """
+
+    if not s or 0 in s:
+        m: ArrayT[Number] = []
+        with ArrayBuilder(m, s):
+            pass
+        return m
+    return _unflatten(data, s)
 
 
 @overload
