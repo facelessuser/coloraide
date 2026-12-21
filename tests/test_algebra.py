@@ -703,9 +703,34 @@ class TestAlgebra(unittest.TestCase):
         )
         self.assertEqual(b.shape, (2, 2))
 
+        # Three dimensional arrays that must each expand a different dimension
+        b = alg.broadcast([[[1]], [[2]]], [[[3, 4], [5, 6]]])
+        self.assertEqual(
+            list(b),
+            [(1, 3), (1, 4), (1, 5), (1, 6), (2, 3), (2, 4), (2, 5), (2, 6)]
+        )
+        self.assertEqual(b.shape, (2, 2, 2))
+
         # Can't find common shape between two arrays that have no dimensions that are 1
         with self.assertRaises(ValueError):
             list(alg.broadcast([[3, 3], [3, 3]], [[3, 3, 3], [3, 3, 3]]))
+
+    def test_broadcast_math(self):
+        """Test element-wise math on N-D arrays with the same number of dimensions but different shapes."""
+
+        self.assertEqual(
+            alg.add([[[1]], [[2]]], [[[1, 2]]]),
+            [[[2, 3]], [[3, 4]]]
+        )
+
+        self.assertEqual(
+            alg.multiply([[[1], [2]]], [[[1, 2, 3], [4, 5, 6]]]),
+            [[[1, 2, 3], [8, 10, 12]]]
+        )
+
+        # Shapes are incompatible, even if they have the same total
+        with self.assertRaises(ValueError):
+            alg.add([[[1, 2, 3], [4, 5, 6]]], [[[1, 2], [3, 4], [5, 6]]])
 
     def test_broacast_to(self):
         """Test broadcasting to."""
@@ -723,6 +748,18 @@ class TestAlgebra(unittest.TestCase):
         self.assertEqual(
             alg.broadcast_to(3, ()),
             3
+        )
+
+        # Expand multiple dimensions
+        self.assertEqual(
+            alg.broadcast_to([[[1]], [[2]]], (2, 2, 3)),
+            [[[1, 1, 1], [1, 1, 1]], [[2, 2, 2], [2, 2, 2]]]
+        )
+
+        # Expand an outer and an inner dimension
+        self.assertEqual(
+            alg.broadcast_to([[[1], [2]]], (2, 2, 2)),
+            [[[1, 1], [2, 2]], [[1, 1], [2, 2]]]
         )
 
         with self.assertRaises(ValueError):
