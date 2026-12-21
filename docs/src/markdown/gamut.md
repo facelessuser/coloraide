@@ -473,6 +473,10 @@ gamuts are often associated with a linear RGB counterpart (which is preferred wh
 color spaces/models that do not map to an obvious RGB gamut. If possible, these will be coerced into a cube; results
 will vary depending on the space.
 
+> [!note]
+> If a space does not have an associated RGB gamut, or the gamut cannot be reasonably coerced into a compatible
+> RGB-like cube, gamut mapping will fall back to simple bisection.
+
 A space like HPLuv, which does not have an RGB gamut defined in ColorAide, can actually be converted into a cube with
 decent gamut mapping behavior.
 
@@ -480,10 +484,10 @@ decent gamut mapping behavior.
 Steps([c.fit('hpluv', method='raytrace') for c in Color.steps(['oklch(90% 0.4 0)', 'oklch(90% 0.4 360)'], steps=100, space='oklch', hue='longer')])
 ```
 
-Spaces like Okhsl and Okhsv, which are only approximations of the sRGB gamut, do not have a perfect sRGB gamut. These
-spaces are redirected to sRGB by default, and coercing these to cubes only works well for Okhsv, and only up to the
-capabilities of the color spaces to transform colors that are very wide. It should be noted though that the MINDE
-approach doesn't do much better. In these cases, manually specifying sRGB is usually the best approach.
+Spaces like Okhsl and Okhsv, which are only approximations of the sRGB gamut, do not have a perfect sRGB gamut. Coercing
+these to cubes only works well for Okhsv, and only up to the capabilities of the color spaces to transform colors that
+are very wide. It should be noted though that the MINDE approach doesn't do much better. In these cases, manually
+specifying sRGB is usually the best approach.
 
 /// tab | Ray Trace
 ```py play
@@ -727,8 +731,9 @@ when compared to Ray Trace. Since the MINDE approach can improve its lightness a
 (at the cost of speed), it can at least be stated it does better with preservation compared to MINDE with a default JND
 of `0.02` with OkLCh. The improvements are likely not perceptible to the human eye, but worth calling attention to.
 
-It should be noted that OkLCh Cubic can only be used with spaces that have a gamut that can be associated with a linear
-RGB gamut. Spaces like `hpluv` cannot be resolved using this approach.
+> [!note] Limitations
+> It should be noted that OkLCh Cubic can only be used with spaces that have a gamut that can be associated with a
+> linear RGB gamut. If a space is not associated with a linear RGB space, it will fall back to simple bisection.
 
 ```py play
 Steps([c.fit('srgb', method='oklch-cubic') for c in Color.steps(['oklch(90% 0.4 0)', 'oklch(90% 0.4 360)'], steps=100, space='oklch', hue='longer')])

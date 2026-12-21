@@ -3,6 +3,11 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
+## 8.18
+
+-   **NEW**: `raytrace` and `oklch-cubic` gamut mapping algorithms will now fall back to simple bisection for spaces
+    that do not have an appropriate RGB gamut and/or cannot coerced well into supported form.
+
 ## 8.17.4
 
 -   **FIX**: `Color.average()` and `Color.weighted_mix()` now treat an empty iterator of weights the same as an empty

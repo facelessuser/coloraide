@@ -27,6 +27,7 @@ from __future__ import annotations
 import math
 from functools import lru_cache
 from . import Fit, clip_channels
+from .fit_minde_chroma import minde_chroma
 from .fit_raytrace import get_conversion_matrices
 from .. import util
 from ..cat import WHITES, CAT
@@ -267,6 +268,7 @@ class OkLChCubic(Fit):
             cs = color.CS_MAP[space]
 
         if not isinstance(cs, RGBish) or not hasattr(cs, 'TO_RGB'):
+            minde_chroma(color, space, pspace='oklch', jnd=0.0)
             raise ValueError(f"'{space}' is not supported in OkLCh Cubic")
 
         orig = color.space()

@@ -34,7 +34,7 @@ def srgb_to_hwb(coords: Vector) -> Vector:  # pragma: no cover
 
 
 @lru_cache(maxsize=20, typed=True)
-def coerce_to_rgb(cs: Space) -> Space:
+def coerce_to_rgb(cs: Space) -> Space | None:
     """
     Coerce an HSL, HSV, or HWB color space to RGB to allow us to ray trace the gamut.
 
@@ -57,7 +57,7 @@ def coerce_to_rgb(cs: Space) -> Space:
         to_ = hwb_to_srgb
         from_ = srgb_to_hwb
     else:  # pragma: no cover
-        raise ValueError(f'Cannot coerce {cs.NAME} to an RGB space.')
+        return None
 
     class xRGB(RGB):
         """Custom RGB class."""
@@ -151,7 +151,10 @@ def scale_rgb(
     coerced = False
     if not isinstance(cs, Prism) or isinstance(cs, Luminant):
         coerced = True
-        cs = coerce_to_rgb(cs)
+        temp_cs = coerce_to_rgb(cs)
+        if temp_cs is None:  # pragma: no cover
+            raise ValueError(f'Cannot coerce {cs.NAME} to an RGB space.')
+        cs = temp_cs
 
     # If there is a linear version of the RGB space, results will be better if we use that.
     maximum = cs.channels[0].high

@@ -10,6 +10,7 @@ from .. import util
 from .. import algebra as alg
 from . import Fit, coerce_to_rgb
 from .tools import adaptive_hue_independent
+from .fit_minde_chroma import minde_chroma
 from ..spaces import Space, Prism, Luminant
 from ..spaces.oklab import LMS_TO_XYZD65, OKLAB_TO_LMS3, LMS3_TO_OKLAB
 from ..cat import WHITES, calc_adaptation_matrices, Bradford, CAT, VonKries
@@ -449,10 +450,16 @@ class RayTrace(Fit):
 
         # Requires an RGB-ish or Prism space, preferably a linear space.
         # Coerce RGB cylinders with no defined RGB space to RGB
+        # Spaces that cannot be coerced fall back to MINDE chroma reduction
+        # with no JND, which bisects to the gamut surface along the same chroma reduction path.
         coerced = False
         if not isinstance(cs, Prism) or isinstance(cs, Luminant):
+            temp_cs = coerce_to_rgb(cs)
+            if temp_cs is None:  # pragma: no cover
+                minde_chroma(color, space, pspace=pspace, jnd=0.0, adaptive=adaptive)
+                return
+            cs = temp_cs
             coerced = True
-            cs = coerce_to_rgb(cs)
 
         # Get the maximum cube size, usually `[1.0, 1.0, 1.0]`
         mx = cs.CHANNELS[0].high
