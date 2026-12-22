@@ -3118,6 +3118,17 @@ class TestAlgebra(unittest.TestCase):
         l, u = alg.lu(m, permute_l=True)
         self.assertEqual(m, alg.dot(l, u))
 
+        # tall
+        m = [[1, 2], [4, 5], [7, 9]]
+        l, u = alg.lu(m, permute_l=True)
+        self.assertTrue(alg.allclose(alg.dot(l, u), m, abs_tol=1e-12))
+
+        # wide
+        m = [[1, 2, 3, 4], [5, 6, 7, 9]]
+        l, u = alg.lu(m, permute_l=True)
+        self.assertEqual((alg.shape(l), alg.shape(u)), ((2, 2), (2, 4)))
+        self.assertTrue(alg.allclose(alg.dot(l, u), m, abs_tol=1e-12))
+
         self.assertEqual(alg.lu([[], []]), ([], [[], []], []))
 
         m = [[[18, 13],

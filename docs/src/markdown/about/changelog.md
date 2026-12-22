@@ -7,6 +7,7 @@ icon: lucide/scroll-text
 
 -   **NEW**: `raytrace` and `oklch-cubic` gamut mapping algorithms will now fall back to simple bisection for spaces
     that do not have an appropriate RGB gamut and/or cannot coerced well into supported form.
+-   **FIX**: `algebra.lu()` no longer raises a `TypeError` for wide matrices when `permute_l` is enabled.
 
 ## 8.17.4
 

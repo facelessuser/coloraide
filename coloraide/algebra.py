@@ -5105,11 +5105,11 @@ def lu(
     elif wide:
         l = [r[:-diff] for r in l][:-diff]
         u = u[:-diff]
-        p = p[:-diff] if p_indices else [r[:-diff] for r in p][:-diff]
+        p = p[:-diff] if p_indices or permute_l else [r[:-diff] for r in p][:-diff]
 
     # Transpose the indexes and return LU after permuting L
     if permute_l:
-        pt = [0] * size
+        pt = [0] * len(p)
         for e, i in enumerate(p):
             pt[i] = e
         p = pt
