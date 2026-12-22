@@ -702,6 +702,28 @@ class TestAlgebra(unittest.TestCase):
         )
         self.assertEqual(b.shape, (2, 3))
 
+        # Zero is a value like any other and not a missing array
+        b = alg.broadcast([1, 2], 0)
+        self.assertEqual(
+            list(b),
+            [(1, 0), (2, 0)]
+        )
+        self.assertEqual(b.shape, (2,))
+
+        b = alg.broadcast(1, 0.0)
+        self.assertEqual(
+            list(b),
+            [(1, 0.0)]
+        )
+        self.assertEqual(b.shape, ())
+
+        b = alg.broadcast(0)
+        self.assertEqual(
+            list(b),
+            [(0,)]
+        )
+        self.assertEqual(b.shape, ())
+
         b = alg.broadcast([[1, 2], [3, 4]], 5)
         self.assertEqual(
             list(b),
@@ -2646,6 +2668,11 @@ class TestAlgebra(unittest.TestCase):
         self.assertEqual(
             alg.linspace([[0, 1], [2, 3]], [[4, 5], [6, 7]], 3),
             [[[0.0, 1.0], [2.0, 3.0]], [[2.0, 3.0], [4.0, 5.0]], [[4.0, 5.0], [6.0, 7.0]]]
+        )
+
+        self.assertEqual(
+            alg.linspace([[2, 4], [6, 8]], 0, 3),
+            [[[2.0, 4.0], [6.0, 8.0]], [[1.0, 2.0], [3.0, 4.0]], [[0.0, 0.0], [0.0, 0.0]]]
         )
 
         self.assertEqual(

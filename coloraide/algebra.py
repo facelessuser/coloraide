@@ -2753,7 +2753,7 @@ class _SimpleBroadcast(Generic[Number]):
 
         self.empty = 0 in new
 
-        total = len(arrays)
+        self.total = total = len(arrays)
         if total == 0:
             self.a: ArrayTLike[Number] | Number = []
             self.b: ArrayTLike[Number] | Number = []
@@ -2762,9 +2762,9 @@ class _SimpleBroadcast(Generic[Number]):
         else:
             self.a, self.b = arrays
 
-        self.dims_a = len(shapes[0]) if self.a else 0
-        self.shape_a = shapes[0] if self.a else ()
-        self.dims_b = len(shapes[1]) if self.b else 0
+        self.dims_a = len(shapes[0]) if total else 0
+        self.shape_a = shapes[0] if total else ()
+        self.dims_b = len(shapes[1]) if total > 1 else 0
 
         self.reset()
 
@@ -2790,8 +2790,8 @@ class _SimpleBroadcast(Generic[Number]):
             return
 
         # Broadcast a single array case or empty set of arrays.
-        if not self.b:
-            if self.a:
+        if self.total < 2:
+            if self.total:
                 yield from ((i,) for i in flatiter(self.a, shape=self.shape_a))
             return
 
