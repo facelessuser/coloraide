@@ -4744,6 +4744,7 @@ def fill_diagonal(
             if current < r:
                 if idx == dlast:
                     t[current] = val[pos]
+                    pos = pos + 1 if pos < dlen else 0
                 else:
                     t = t[current]
                 x[idx] += 1
@@ -4752,8 +4753,6 @@ def fill_diagonal(
             else:
                 x[0] = mx
                 break
-
-        pos = pos + 1 if pos < dlen else 0
 
 
 def eye(n: int, m: int | None = None, k: int = 0) -> MatrixT[float]:
