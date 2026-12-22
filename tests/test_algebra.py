@@ -3896,6 +3896,23 @@ class TestAlgebra(unittest.TestCase):
                 for j in range(i, cols):
                     self.assertEqual(h[i][j], r[i][j])
 
+    def test_qr_zero_pivot(self):
+        """Test QR decomposition when a pivot is zero, but the values below it are not."""
+
+        for a in (
+            [[0, 9], [-1, 3]],
+            [[0, 1, 2], [3, 4, 5], [6, 7, 9]],
+            [[1, 2, 3], [0, 0, 4], [0, 5, 6]],
+            [[0, 7], [-3, 1], [9, -2]],
+            [[0, -9, 0], [-3, 3, 6]]
+        ):
+            for mode in ('reduced', 'complete'):
+                q, r = alg.qr(a, mode=mode)
+                self.assertTrue(alg.allclose(alg.matmul(alg.transpose(q), q), alg.eye(len(q[0])), abs_tol=1e-12))
+                self.assertTrue(alg.allclose(alg.matmul(q, r), a, abs_tol=1e-12))
+
+        self.assertEqual(alg.qr([[0, 1], [2, 0]], mode='raw'), ([[-2.0, 0.0], [1.0, -1.0]], [1.0, 0.0]))
+
     def test_qr_batch(self):
         """Test that batched QR matches decomposing each matrix on its own."""
 
