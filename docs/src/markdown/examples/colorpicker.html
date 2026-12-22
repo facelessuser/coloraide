@@ -1,884 +1,1396 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="initial-scale=1">
-    <title>ColorAide Color Picker</title>
-    <style>
-        :root {
-          --swatch-bg-color: hsl(0, 0%, 100%);
-          --swatch-bg-alt-color: hsl(0, 0%, 90%);
-          --header-footer: hsl(0, 0%, 100%, 0.1);
-          --border: #353535;
-          --input: #2b2b2b;
-          --diag-text: #cdcdcd;
-          --slider-stops: transparent, transparent;
-          --text: black;
-          --transparency: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill-opacity="0.1"><rect width="50" height="50" /><rect x="50" y="50" width="50" height="50" /></svg>')
-  0 0 / 20px 20px #fefefe;
-        }
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ColorAide Facets</title>
+  <style>
+    /* The interface is strictly achromatic so that it doesn't bias how the colors are perceived. */
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#d6d6d6, #242424);
+      --raised: light-dark(#e6e6e6, #303030);
+      --field: light-dark(#f6f6f6, #1a1a1a);
+      --line: light-dark(#a8a8a8, #505050);
+      --text: light-dark(#161616, #f0f0f0);
+      --muted: light-dark(#4c4c4c, #b4b4b4);
+      --check: repeating-conic-gradient(#c8c8c8 0 25%, #fff 0 50%) 0 0 / 16px 16px;
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Roboto Mono", monospace;
+    }
 
-        .dark {
-          --text: white;
-          --header-footer: hsl(0, 0%, 0%, 0.1);
-        }
-        body {
-          font-family: "Helvetica Neue", Helvetica, "Segoe UI", Arial, freesans, sans-serif;
-          padding: 0;
-          margin: 0;
-          background: var(--transparency);
-        }
+    * {
+      box-sizing: border-box;
+    }
 
-        a {
-          color: var(--text);
-          font-weight: 800;
-          text-decoration: underline;
-        }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.45 "Helvetica Neue", Helvetica, "Segoe UI", Arial, sans-serif;
+    }
 
-        header, footer {
-            padding: 16px;
-            background: var(--header-footer);
-            color: var(--text);
-            box-sizing: border-box;
-        }
+    a {
+      color: inherit;
+    }
 
-        h1 {
-          display: inline-block;
-          padding: 0;
-          margin: 0;
-        }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 24px;
+      padding: 16px 24px;
+    }
 
-        footer {
-          position: absolute;
-          text-align: center;
-          bottom: 0;
-          left: 0;
-          width: 100%;
-        }
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+    }
 
-        #color-display {
-          position: relative;
-          height: 100%;
-          min-height: calc(100vh - 5em);
-          padding-bottom: 5em;
-        }
+    .hint {
+      margin: 0;
+      color: var(--muted);
+    }
 
-        #color-label {
-          display: block;
-          text-align: center;
-          font-size: 2em;
-          color: var(--text);
-          font-weight: 800;
-          width: 100%;
-          margin: 1em auto;
-          padding: 0;
-          border: none;
-          background-color: transparent;
-          -moz-appearance: none;
-          -webkit-appearance: none;
-          appearance: none;
-        }
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 380px;
+      gap: 24px;
+      align-items: center;
+      padding: 0 24px;
+      width: 100%;
+      max-width: 1240px;
+      margin: 0 auto;
+    }
 
-        #main {
-          font-weight: 400;
-          display: flex;
-          background-color: #222;
-          border: 2px solid var(--border);
-          border-radius: 1em;
-          color: var(--diag-text);
-          padding: 32px;
-          margin: 3em auto;
-          max-width: 60rem;
-          flex-direction: column;
-        }
+    /* The gem */
+    #stage {
+      position: relative;
+      width: min(100%, calc(100vh - 130px), 780px);
+      min-width: 280px;
+      aspect-ratio: 1;
+      margin: 0 auto;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: crosshair;
+    }
 
-        .slider {
-          flex-direction: row;
-          display: flex;
-        }
+    #gem {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
 
-        .range-wrapper {
-          display: flex;
-          width: 100%;
-        }
+    .handle, .marker {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 20px;
+      height: 20px;
+      margin: -10px 0 0 -10px;
+      border-radius: 50%;
+      border: 3px solid #fff;
+      box-shadow: 0 0 0 1.5px #000, inset 0 0 0 1px #000;
+      pointer-events: none;
+    }
 
-        .range, .range input {
-          position: relative;
-          display: flex;
-          width: 100%;
-          width: 100%;
-          -moz-appearance: none;
-          -webkit-appearance: none;
-          appearance: none;
-        }
+    .marker {
+      width: 14px;
+      height: 14px;
+      margin: -7px 0 0 -7px;
+      border-width: 2px;
+    }
 
-        .hidden {
-          display: none;
-          visibility: hidden;
-        }
+    .handle:focus-visible {
+      outline: 3px solid var(--text);
+      outline-offset: 4px;
+    }
 
-        .range {
-          background: var(--transparency);
-          border: 3px solid var(--border);
-          border-radius: 0.5em;
-        }
+    .axis {
+      position: absolute;
+      left: 0;
+      top: 0;
+      padding: 7px 10px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      font: 600 14px/1 var(--mono);
+      white-space: nowrap;
+      cursor: grab;
+    }
 
-        select{
-          background: url(data:image/svg+xml;base64,PHN2ZyBpZD0iTGF5ZXJfMSIgZGF0YS1uYW1lPSJMYXllciAxIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0Ljk1IDEwIj48ZGVmcz48c3R5bGU+LmNscy0ye2ZpbGw6IzQ0NDt9PC9zdHlsZT48L2RlZnM+PHRpdGxlPmFycm93czwvdGl0bGU+PHBvbHlnb24gY2xhc3M9ImNscy0yIiBwb2ludHM9IjEuNDEgNC42NyAyLjQ4IDMuMTggMy41NCA0LjY3IDEuNDEgNC42NyIvPjxwb2x5Z29uIGNsYXNzPSJjbHMtMiIgcG9pbnRzPSIzLjU0IDUuMzMgMi40OCA2LjgyIDEuNDEgNS4zMyAzLjU0IDUuMzMiLz48L3N2Zz4=) no-repeat 95% 50%;
-          -moz-appearance: none;
-          -webkit-appearance: none;
-          appearance: none;
-          height: 3rem;
-          margin-left: 16px;
-          padding: 5px 30px 5px 5px;
-          color: var(--diag-text);
-          background-color: var(--input);
-          border-radius: 0.3em;
-          border: 2px solid var(--border);
-          font-size: 1em;
-          text-overflow: ellipsis;
-        }
+    .axis:hover, .axis.moving {
+      background: var(--raised);
+      border-color: var(--line);
+    }
 
-        input[type=range] {
-          margin: 0;
-          position: relative;
-          height: 3rem;
-          background: linear-gradient(to right, var(--slider-stops));
-          border-radius: 0.3em;
-          z-index: 2;
-        }
+    .axis.moving {
+      z-index: 1;
+      cursor: grabbing;
+    }
 
-        input[type=range]::hover {
-          cursor: pointer;
-        }
+    .axis.target, .axis:focus-visible {
+      outline: 2px solid var(--text);
+    }
 
-        input[type=range]::-webkit-slider-thumb {
-          -webkit-appearance: none;
-          height: 3rem;
-          width: 1.5em;
-          border: 2px solid #222;
-          outline: 1px solid #ddd;
-          border-radius: 0.5em;
-          box-sizing: border-box;
-          z-index: 4;
-        }
+    #status {
+      position: absolute;
+      left: 50%;
+      bottom: 12%;
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: 90%;
+      padding: 8px 14px;
+      background: var(--field);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      text-align: center;
+    }
 
-        input[type=range]::-moz-range-thumb {
-          -moz-appearance: none;
-          background: transparent;
-          height: 3rem;
-          width: 1.5em;
-          border: 2px solid #222;
-          outline: 1px solid #ddd;
-          border-radius: 0.5em;
-          box-sizing: border-box;
-          z-index: 4;
-        }
+    #status:empty {
+      display: none;
+    }
 
-        input[inputmode=numeric] {
-          margin: 0 0 0 16px;
-          text-align: center;
-          height: 3rem;
-          padding: 0;
-          max-width: 6em;
-          min-width: 6em;
-          color: var(--diag-text);
-          border: 2px solid var(--border);
-          background-color: var(--input);
-          border-radius: 0.5em;
-          font-size: 1em;
-        }
+    /* The readout */
+    #panel {
+      display: grid;
+      gap: 16px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      min-width: 0;
+    }
 
-        #color-space {
-          display: flex;
-          flex-flow: wrap;
-          border-bottom: 3px solid var(--border);
-        }
+    #panel:disabled {
+      opacity: 0.45;
+    }
 
-        #environment-info {
-          margin: 1em 0 0 0;
-          border-top: 3px solid var(--border);
-          padding-top: 8px;
-        }
+    #swatch {
+      height: 112px;
+      border-radius: 6px;
+      background: linear-gradient(var(--color, transparent) 0 100%), var(--check);
+    }
 
-        #color-space span,
-        #environment-info span {
-          margin: 0 32px 1em 0;
-        }
+    #gamut-note {
+      margin: 6px 0 0;
+      min-height: 1.45em;
+      color: var(--muted);
+      font-size: 13px;
+    }
 
-        #color-space span,
-        #environment-info span:not(#warn) {
-          white-space: nowrap;
-        }
+    label, .label {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 13px;
+      color: var(--muted);
+    }
 
-        .slider-label {
-          display: inline-block;
-          margin: 1em 0 0.5em 0;
-        }
+    input, select, button {
+      width: 100%;
+      min-width: 0;
+      height: 36px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+      color: var(--text);
+      font: inherit;
+    }
 
-        [id=warn] {
-          color: red;
-          font-size: 80%;
-        }
+    input, output {
+      font-family: var(--mono);
+      font-size: 13px;
+    }
 
-        .loading{
-          position: fixed;
-          top: 0;
-          right: 0;
-          bottom: 0;
-          left: 0;
-          z-index: 2;
-          width: 100%;
-          height: 100%;
-          background-color: rgba(0,0,0,.5);
-          -webkit-backdrop-filter: blur(2px);
-          backdrop-filter: blur(2px)
-        }
+    button {
+      cursor: pointer;
+      background: var(--raised);
+    }
 
-        .loading .loader{
-          position: relative;
-          top: 50%;
-          left: 50%;
-          width: 80px;
-          height: 80px;
-          margin-top: -40px;
-          margin-left: -40px;
-          border-style: solid;
-          border-width: 10px;
-          border-top-color: #0ff;
-          border-right-color: #ff0;
-          border-bottom-color: #0f0;
-          border-left-color: #f0f;
-          border-radius: 50%;
-          animation: spin 2s linear infinite
-        }
+    input:focus-visible, select:focus-visible, button:focus-visible {
+      outline: 2px solid var(--text);
+      outline-offset: 1px;
+    }
 
-        .loading .loader~div{
-          position: absolute;
-          top: 52%;
-          width: 100%;
-          margin-top: 40px;
-          font-weight: 800;
-          font-size: 2rem;
-          text-align: center;
-          color: white;
-        }
+    input[aria-invalid="true"] {
+      border: 2px dashed var(--text);
+    }
 
-        .loading.relative{
-          position: absolute
-        }
+    .pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
 
-        .loading.relative .loader{
-          width: 2em;
-          height: 2em;
-          margin-top: -1em;
-          margin-left: -1em;
-          border-width: .4em
-        }
+    #channels {
+      display: grid;
+      grid-template-columns: repeat(var(--count, 4), minmax(0, 1fr));
+      gap: 8px;
+    }
 
-        .loading.relative .loader~div{
-          display: none
-        }
+    #channels input {
+      padding: 0 6px;
+    }
 
-        @keyframes spin{
-          0% {transform:rotate(0)}
-          100% {transform:rotate(-360deg)}
-        }
+    #channels small {
+      display: block;
+      margin-top: 3px;
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
 
-        @media (color-gamut: p3) {
-          input[type=range] {
-            background: linear-gradient(in xyz-d65 to right, var(--slider-stops));
-          }
-        }
+    .result {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 84px;
+      gap: 8px;
+    }
 
-        @media (color-gamut: rec2020) {
-          input[type=range] {
-            background: linear-gradient(in xyz-d65 to right, var(--slider-stops));
-          }
-        }
+    #result {
+      grid-column: 1 / -1;
+    }
 
-    </style>
+    #harmonies {
+      display: flex;
+      height: 44px;
+      margin-top: 8px;
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--check);
+    }
+
+    #harmonies button {
+      flex: 1;
+      height: 100%;
+      border: 0;
+      border-radius: 0;
+      background: var(--color);
+    }
+
+    #harmonies button:focus-visible {
+      outline: 3px solid #fff;
+      outline-offset: -5px;
+      box-shadow: inset 0 0 0 2px #000;
+    }
+
+    footer {
+      padding: 16px 24px;
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (max-width: 860px) {
+      header, main, footer {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      main {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      #stage {
+        width: min(100%, 560px);
+      }
+    }
+  </style>
 </head>
 <body>
-    <div id='color-display'>
-      <header>
-        <h1>ColorAide Color Picker</h1>
-      </header>
-      <div id="color-result">
-        <label class='hidden'>Color Value</label>
-        <input id="color-label" type="text" value="" spellcheck="false">
+  <header>
+    <h1>ColorAide Facets</h1>
+    <p class="hint">Drag inside a facet to change two channels, along a spoke for one, or around the ring for alpha. Drop a channel's name on another to swap them.</p>
+  </header>
+  <main>
+    <div id="stage">
+      <canvas id="gem"></canvas>
+      <div id="handles"></div>
+      <div id="status" role="status">Loading Python and ColorAide…</div>
+    </div>
+    <fieldset id="panel" disabled>
+      <div>
+        <div id="swatch"></div>
+        <p id="gamut-note"></p>
       </div>
-      <div id="main">
-        <div id="dialog">
-          <div id="color-space">
-            <span>
-            <label for="spaces">Color Space:</label>
-            <select name="spaces" id="spaces">
-            </select>
-            </span>
-            <span>
-            <label for="output">Output Space:</label>
-            <select name="output" id="output">
-            <option value='current' selected>current</option>
-            </select>
-            </span>
-            <span>
-            <label for="gmap">Gamut Map:</label>
-            <select name="gmap" id="gmap">
-            </select>
-            </span>
-          </div>
-          <div class="hidden">
-            <label class='hidden'>Current Space</label>
-            <input id="current-space" type="text" value="" spellcheck="false">
-          </div>
-          <div id="sliders">
-            <div class="slider-wrapper">
-              <label class="slider-label" for="slider1">Channel 1</label>
-              <div class="slider">
-                <div class="range-wrapper">
-                  <div class="range">
-                    <input id="slider1" type="range" value="-1" min="0" max="1">
-                  </div>
-                </div>
-                <label class="hidden" for="slider1-num">Slider 1 Number Input</label>
-                <input id="slider1-num" type="text" inputmode="numeric" pattern="(?:[+\-]?(?:[0-9]*\.)?[0-9]+(?:e[\-+]?[0-9]+)?)|NaN">
-              </div>
-            </div>
-            <div class="slider-wrapper">
-              <label class="slider-label" for="slider2">Channel 2</label>
-              <div class="slider">
-                <div class="range-wrapper">
-                  <div class="range">
-                    <input id="slider2" type="range" value="-1" min="0" max="1">
-                  </div>
-                </div>
-                <label class="hidden" for="slider2-num">Slider 2 Number Input</label>
-                <input id="slider2-num" type="text" inputmode="numeric" pattern="(?:[+\-]?(?:[0-9]*\.)?[0-9]+(?:e[\-+]?[0-9]+)?)|NaN">
-              </div>
-            </div>
-            <div class="slider-wrapper">
-              <label class="slider-label" for="slider3">Channel 3</label>
-              <div class="slider">
-                <div class="range-wrapper">
-                  <div class="range">
-                    <input id="slider3" type="range" value="-1" min="0" max="1">
-                  </div>
-                </div>
-                <label class="hidden" for="slider3-num">Slider 3 Number Input</label>
-                <input id="slider3-num" type="text" inputmode="numeric" pattern="(?:[+\-]?(?:[0-9]*\.)?[0-9]+(?:e[\-+]?[0-9]+)?)|NaN">
-              </div>
-            </div>
-            <div class="hidden slider-wrapper">
-              <label class="slider-label" for="slider4">Channel 4</label>
-              <div class="slider">
-                <div class="range-wrapper">
-                  <div class="range">
-                    <input id="slider4" type="range" value="-1" min="0" max="360">
-                  </div>
-                </div>
-                <label class="hidden" for="slider4-num">Slider 4 Number Input</label>
-                <input id="slider4-num" type="text" inputmode="numeric" pattern="(?:[+\-]?(?:[0-9]*\.)?[0-9]+(?:e[\-+]?[0-9]+)?)|NaN">
-              </div>
-            </div>
-            <div class="slider-wrapper">
-              <label class="slider-label" for="slider5">Alpha</label>
-              <div class="slider">
-                <div class="range-wrapper">
-                  <div class="range">
-                    <input id="slider5" type="range" value="1" min="0" max="360">
-                  </div>
-                </div>
-                <label class="hidden" for="slider5-num">Slider 5 Number Input</label>
-                <input id="slider5-num" type="text" inputmode="numeric" pattern="(?:[+\-]?(?:[0-9]*\.)?[0-9]+(?:e[\-+]?[0-9]+)?)|NaN">
-              </div>
-            </div>
-          </div>
-          <div id="environment-info">
-            <span>
-            <label for="display">Display Gamut:</label>
-            <select name="display" id="display">
-            </select>
-            </span>
-            <br><span class='hidden' id='warn'></span>
-          </div>
+      <div>
+        <label for="space">Color space</label>
+        <select id="space"></select>
+      </div>
+      <div>
+        <label for="color">Color (any color ColorAide understands)</label>
+        <input id="color" type="text" spellcheck="false" autocomplete="off">
+      </div>
+      <div id="channels"></div>
+      <div>
+        <label for="out">Output, gamut mapped to the display</label>
+        <div class="result">
+          <select id="out"></select>
+          <button id="copy" type="button">Copy</button>
+          <input id="result" type="text" readonly aria-label="Output color">
         </div>
       </div>
-      <footer>
-        <div>Created with <a href="/coloraide/demos" target="_blank", rel="noopener">ColorAide</a></div>
-        <div>Copyright &copy; 2020 - 2025 <a href="https://github.com/facelessuser">Isaac Muse</a></div>
-      </footer>
-    </div>
-  <script src="https://cdn.jsdelivr.net/npm/pyodide@314.0.8/pyodide.min.js"></script>
-  <script>
+      <div class="pair">
+        <div>
+          <label for="display">Display gamut</label>
+          <select id="display"></select>
+        </div>
+        <div>
+          <label for="gmap">Gamut mapping</label>
+          <select id="gmap"></select>
+        </div>
+      </div>
+      <div>
+        <label for="harmony">Harmony (select a color to use it)</label>
+        <select id="harmony"></select>
+        <div id="harmonies"></div>
+      </div>
+    </fieldset>
+  </main>
+  <footer>
+    Created with <a href="../demos/" target="_blank" rel="noopener">ColorAide</a>.
+    Copyright &copy; 2020 - 2026 <a href="https://github.com/facelessuser">Isaac Muse</a>
+  </footer>
 
-(() => {
-    // Global variables
-    let colorSpaces = null
-    let mapMethods = null
-    let space = 'srgb'
-    let coloraide = null
-    let pyodide = null
-    let webspace = ''
-    let initial = 'oklab(0.69 0.13 -0.1 / 0.85)'
-    let package = 'coloraide-8.17.4-py3-none-any.whl'
+  <!--
+    All color math happens in Python, in a worker, so that dragging never waits on it.
+    Everything after the first pass over the facets is a refinement that is abandoned if a newer color arrives.
+  -->
+  <script type="text/plain" id="worker-python">
+import json
+import math
+from coloraide.everything import ColorAll as Color
+from coloraide.harmonies import SUPPORTED
 
-    const base = `${window.location.origin}/${window.location.pathname.split('/')[1]}/playground/`
-    package = base + package
+# ACES spaces have enormous headroom, so arbitrarily limit them to something usable.
+LIMITS = {
+    'aces2065-1': (0.0, 1.0),
+    'acescg': (0.0, 1.0),
+    'acescc': (-0.358, 0.555),
+    'acescct': (0.073, 0.555)
+}
 
-    // Determine gamut to use
+SPACES = {
+    name: [
+        {
+            'name': str(c),
+            'low': LIMITS.get(name, (c.low, c.high))[0],
+            'high': LIMITS.get(name, (c.low, c.high))[1],
+            'hue': bool(c.flags & 1)
+        } for c in cs.channels[:-1]
+    ] for name, cs in sorted(Color.CS_MAP.items())
+}
+
+job = {}
+
+
+def info():
+    """Describe what is available."""
+
+    return json.dumps({
+        'spaces': SPACES,
+        'gmap': sorted([*Color.FIT_MAP, 'clip']),
+        'harmonies': list(SUPPORTED)
+    })
+
+
+def nullable(values):
+    """JSON has no concept of NaN."""
+
+    return [v if math.isfinite(v) else None for v in values]
+
+
+def css(color):
+    """Map a color to the display and return CSS the browser understands."""
+
+    return color.convert(job['display']).fit(method=job['gmap']).to_string(fit=False, color=True)
+
+
+def describe(data):
+    """Resolve the current color and everything that is derived from it."""
+
+    job.update(json.loads(data))
+    if job.get('text'):
+        c = Color(job['text'])
+    else:
+        c = Color(
+            job['space'],
+            [math.nan if v is None else v for v in job['coords']],
+            math.nan if job['alpha'] is None else job['alpha']
+        )
+    if job.get('to'):
+        c.convert(job['to'], in_place=True)
+    space = job['space'] = c.space()
+    job['base'] = c.coords(nans=False)
+
+    mapped = c.convert(job['display']).fit(method=job['gmap'])
+    displayable = c.in_gamut(job['display'])
+    # Don't round trip through the display if there is no need as channels can come back different
+    output = (mapped if not displayable else c).convert(space if job['out'] == 'current' else job['out'])
+
+    try:
+        harmonies = [
+            {'css': css(h), 'text': h.convert(space).to_string(fit=False, none=True, precision=8)}
+            for h in c.harmony(job['harmony'])
+        ]
+    except Exception:
+        harmonies = []
+
+    return json.dumps({
+        'space': space,
+        'coords': nullable(c.coords()),
+        'solid': job['base'],
+        'alpha': nullable([c.alpha()])[0],
+        'css': mapped.to_string(fit=False, color=True),
+        'opaque': mapped.to_string(fit=False, color=True, alpha=False),
+        'text': c.to_string(fit=False, none=True),
+        'full': c.to_string(fit=False, none=True, precision=10),
+        'output': output.to_string(fit=False),
+        'inDisplay': displayable,
+        'inSpace': c.in_gamut(),
+        'harmonies': harmonies
+    })
+
+
+def sample(changes):
+    """
+    Change some channels and return RGB for the canvas.
+
+    The last value is how far the color is outside the display gamut, negative if it is inside.
+    """
+
+    coords = job['base'][:]
+    for i, t in changes:
+        chan = SPACES[job['space']][i]
+        coords[i] = chan['low'] + (chan['high'] - chan['low']) * t
+    try:
+        c = Color(job['space'], coords).convert(job['display'], in_place=True)
+        rgb = c.coords(nans=False)
+        dist = max(max(rgb) - 1.0, -min(rgb))
+        if dist > 0:
+            c.fit(method=job['gmap'])
+        if job['display'] != job['canvas']:
+            c.convert(job['canvas'], in_place=True)
+        rgb = c.coords(nans=False)
+        if not all(math.isfinite(v) for v in (*rgb, dist)):
+            raise ValueError
+    except (ValueError, ArithmeticError):
+        # Combinations of channels that a color space cannot resolve
+        return [0.5, 0.5, 0.5, 1.0]
+    return [*rgb, max(-1.0, min(1.0, dist))]
+
+
+def spoke(i, count):
+    """Sample one channel."""
+
+    return json.dumps([sample([(i, n / (count - 1))]) for n in range(count)])
+
+
+def facet_row(i, j, row, cols, size):
+    """Sample one row of a facet."""
+
+    v = row / (size - 1)
+    return json.dumps([sample([(i, n / (size - 1)), (j, v)]) for n in cols])
+  </script>
+
+  <script type="text/plain" id="worker-js">
+import {loadPyodide} from 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.mjs'
+
+const SIZE = 49
+const STEPS = [8, 4, 2, 1]
+let pending = null
+let wake = null
+let begin = null
+const started = new Promise(resolve => { begin = resolve })
+const channel = new MessageChannel()
+
+self.onmessage = e => {
+  if (e.data.init) {
+    begin(e.data.init)
+    return
+  }
+  pending = e.data
+  if (wake) {
+    wake()
+    wake = null
+  }
+}
+
+// Give messages a chance to arrive without the throttling of `setTimeout`
+const breathe = () => new Promise(resolve => {
+  channel.port1.onmessage = resolve
+  channel.port2.postMessage(0)
+})
+
+async function run() {
+  const init = await started
+  const pyodide = await loadPyodide({fullStdLib: false})
+  await pyodide.loadPackage(init.wheel)
+  pyodide.runPython(init.python)
+  const [info, describe, spoke, facetRow] = ['info', 'describe', 'spoke', 'facet_row'].map(n => pyodide.globals.get(n))
+  const spaces = JSON.parse(info())
+  self.postMessage({type: 'ready', ...spaces})
+
+  let facets = new Map()
+  let layout = 0
+
+  function post({space, i, j, pass, data}) {
+    self.postMessage({type: 'facet', space, i, j, step: STEPS[pass - 1], size: SIZE, data})
+  }
+
+  // Sample one pass of a facet, only visiting points that previous passes did not
+  async function fill(facet, interrupted) {
+    const step = STEPS[facet.pass]
+    const prev = facet.pass ? STEPS[facet.pass - 1] : 0
+    for (let row = 0; row < SIZE; row += step) {
+      const cols = []
+      for (let col = 0; col < SIZE; col += step) {
+        if (!prev || row % prev || col % prev) {
+          cols.push(col)
+        }
+      }
+      const colors = JSON.parse(facetRow(facet.i, facet.j, row, cols, SIZE))
+      cols.forEach((col, n) => facet.data.set(colors[n], (row * SIZE + col) * 4))
+      await breathe()
+      if (interrupted()) {
+        return false
+      }
+    }
+    facet.pass++
+    post(facet)
+    return true
+  }
+
+  async function render(msg) {
+    let color = null
     try {
-      let gamut = 'srgb'
-      if (window.matchMedia("(color-gamut: rec2020)").matches) {
-        gamut = 'rec2020'
-      } else if (window.matchMedia("(color-gamut: p3)").matches) {
-        gamut = 'display-p3'
-      }
-      webspace = (CSS.supports('color: color(display-p3 1 0 0)')) ? gamut : 'srgb'
-    } catch {
-      webspace = 'srgb'
+      color = JSON.parse(describe(JSON.stringify(msg)))
+    } catch (err) {
+      self.postMessage({type: 'invalid', id: msg.id, text: msg.text, message: String(err)})
+      return
     }
+    self.postMessage({type: 'color', id: msg.id, ...color})
 
-    let gamutOptions = ['srgb']
-    if (webspace === 'display-p3') {
-      gamutOptions = ['display-p3', 'srgb']
-    } else if (webspace === 'rec2020') {
-      gamutOptions = ['rec2020', 'display-p3', 'srgb']
+    const count = color.solid.length
+    const spokes = []
+    for (let i = 0; i < count; i++) {
+      spokes.push(JSON.parse(spoke(i, 25)))
     }
+    self.postMessage({type: 'spokes', space: color.space, spokes})
 
-    /**
-     * Debounce functions for better performance
-     * (c) 2018 Chris Ferdinandi, MIT License, https://gomakethings.com
-     * @param  {Function} fn The function to debounce
-     */
-    function debounce(func, delay) {
-      let timeoutId;
-
-      return function() {
-        const args = arguments
-
-        clearTimeout(timeoutId)
-        timeoutId = setTimeout(function() {
-          func.apply(this, args)
-        }, delay)
-      }
+    // A facet only depends on the channels that it doesn't show, so reuse what is still valid
+    const next = new Map()
+    const ordered = msg.space === color.space && msg.order.length === count
+    const order = ordered ? msg.order : color.solid.map((_, n) => n)
+    for (let slot = 0; slot < count; slot++) {
+      const i = order[slot]
+      const j = order[(slot + 1) % count]
+      const others = color.solid.filter((_, n) => n !== i && n !== j)
+      const key = JSON.stringify([color.space, msg.display, msg.gmap, i, j, others])
+      next.set(key, facets.get(key) ||
+        {key, space: color.space, i, j, pass: 0, data: new Float32Array(SIZE * SIZE * 4)})
     }
+    facets = next
 
-    function showBusy(target, label, relative) {
-      // Show busy indicator
-
-      const loaderLabel = (typeof label === "undefined" || label === null) ? "Loading..." : label
-      const classes = relative ? "loading relative" : "loading"
-      const template = document.createElement("template")
-      template.innerHTML = `<div class="${classes}"><div class="loader"></div><div>${loaderLabel}</div></div>`
-      target.appendChild(template.content.firstChild)
-    }
-
-    function hideBusy(target) {
-      // Hide busy indicator
-
-      const loading = target.querySelector(".loading")
-      if (loading) {
-        target.removeChild(target.querySelector(".loading"))
+    // The page forgets facets that are swapped out, so show it again what doesn't need to be sampled
+    if (msg.layout !== layout) {
+      layout = msg.layout
+      for (const facet of facets.values()) {
+        if (facet.pass) {
+          post(facet)
+        }
       }
     }
 
-    function encodeuri(uri) {
-      // Encode the URI component.
+    // Let the first pass finish, if it is quick, so that facets keep up while dragging
+    const start = performance.now()
+    for (let pass = 0; pass < STEPS.length; pass++) {
+      for (const facet of facets.values()) {
+        const interrupted = () => pending && (pass || performance.now() - start > 150)
+        if (facet.pass === pass && !await fill(facet, interrupted)) {
+          return
+        }
+      }
+    }
+  }
 
-      return encodeURIComponent(uri).replace(/[.!'()*]/g, c => {
-        return `%${c.charCodeAt(0).toString(16)}`
+  while (true) {
+    if (!pending) {
+      await new Promise(resolve => { wake = resolve })
+    }
+    const msg = pending
+    pending = null
+    await render(msg)
+  }
+}
+
+run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
+  </script>
+
+  <script>
+(() => {
+    let package = 'coloraide-8.17.4-py3-none-any.whl'
+    package = new URL(`../playground/${package}`, window.location.href).href
+
+    const $ = id => document.getElementById(id)
+    const stage = $('stage')
+    const canvas = $('gem')
+    const TAU = Math.PI * 2
+    const TEXTURE = 160
+
+    // Determine the display's gamut
+    let detected = 'srgb'
+    if (CSS.supports('color: color(display-p3 1 0 0)')) {
+      if (window.matchMedia('(color-gamut: rec2020)').matches) {
+        detected = 'rec2020'
+      } else if (window.matchMedia('(color-gamut: p3)').matches) {
+        detected = 'display-p3'
+      }
+    }
+    const gamuts = ['rec2020', 'display-p3', 'srgb']
+    const displays = gamuts.slice(gamuts.indexOf(detected))
+
+    // Canvas is limited to sRGB and Display P3
+    let ctx = null
+    let canvasSpace = detected === 'srgb' ? 'srgb' : 'display-p3'
+    ctx = canvas.getContext('2d', {colorSpace: canvasSpace})
+    if (!ctx.getContextAttributes || ctx.getContextAttributes().colorSpace !== canvasSpace) {
+      canvasSpace = 'srgb'
+    }
+
+    const params = new URLSearchParams(window.location.search)
+    const state = {
+      space: 'oklch',
+      coords: [],
+      solid: [],
+      // Which channel is on each spoke
+      order: [],
+      alpha: 1,
+      css: '',
+      opaque: '',
+      out: params.get('out') || 'current',
+      gmap: params.get('gmap') || 'clip',
+      display: displays.includes(params.get('display')) ? params.get('display') : displays[0],
+      harmony: params.get('harmony') || 'analogous'
+    }
+
+    let spaces = {}
+    let spokes = []
+    let facets = new Map()
+    let geo = null
+    let ready = false
+    // While text or a color space change is being resolved, the channels on hand are out of date
+    let resolving = false
+    let msgId = 0
+    // Changes whenever spokes are swapped
+    let layout = 0
+    let urlTimer = null
+    let frame = null
+    let bloom = 1
+    const alphaChannel = {name: 'alpha', low: 0, high: 1, hue: false}
+
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
+    const channelsOf = space => spaces[space] || []
+    const allChannels = () => [...channelsOf(state.space), alphaChannel]
+    const valueOf = n => n === state.solid.length ? (state.alpha ?? 0) : state.solid[n]
+    const position = n => {
+      const {low, high} = allChannels()[n]
+      return clamp((valueOf(n) - low) / (high - low), 0, 1)
+    }
+    // The channel on a spoke, wrapping around to the first
+    const channelAt = slot => state.order[slot % state.order.length]
+    const pairs = () => state.order.map((n, slot) => `${n},${channelAt(slot + 1)}`)
+    const format = v => {
+      if (v === null) {
+        return 'none'
+      }
+      // Conversions of achromatic colors often leave behind floating point noise
+      return Math.abs(v) < 1e-8 ? '0' : String(Number(v.toPrecision(5)))
+    }
+
+    // ---- Worker ----
+
+    const source = new Blob([$('worker-js').textContent], {type: 'text/javascript'})
+    const worker = new Worker(URL.createObjectURL(source), {type: 'module'})
+    worker.postMessage({init: {wheel: package, python: $('worker-python').textContent}})
+
+    function send(extra) {
+      // Ask for everything derived from the current color. `extra` can specify `text` or `to`, a space to convert to.
+
+      if (resolving && !extra) {
+        return
+      }
+      resolving = !!extra
+      const {space, coords, order, alpha, out, gmap, display, harmony} = state
+      worker.postMessage({
+        id: ++msgId, layout, space, coords, order, alpha, out, gmap, display, harmony, canvas: canvasSpace, text: '', to: '', ...extra
       })
     }
 
-    function outputExist(name) {
-      // See if output name exists
-
-      let exists = false
-      var ddloption =  document.getElementById('output').options
-      for(var i = 0; i < ddloption.length; i++) {
-        if(ddloption[i].value === name ) {
-            exists = true
-            break
-        }
-      }
-      return exists
+    worker.onerror = e => {
+      $('status').textContent = `The color engine could not start. ${e.message || 'Check your connection and reload.'}`
     }
 
-    function mapExist(name) {
-      // See if mapping method name exists
-
-      let exists = false
-      var ddloption =  document.getElementById('gmap').options
-      for(var i = 0; i < ddloption.length; i++) {
-        if(ddloption[i].value === name ) {
-            exists = true
-            break
+    worker.onmessage = ({data}) => {
+      if (data.type === 'ready') {
+        setup(data)
+      } else if (data.type === 'failed') {
+        $('status').textContent = `ColorAide could not be loaded. Reload to try again. (${data.message.slice(0, 200)})`
+      } else if (data.type === 'invalid') {
+        invalid(data)
+      } else if (data.type === 'color') {
+        if (data.id === msgId || data.space === state.space) {
+          update(data)
         }
-      }
-      return exists
-    }
-
-    function displayExist(name) {
-      // See if display gamut name exists
-
-      let exists = false
-      var ddloption =  document.getElementById('display').options
-      for(var i = 0; i < ddloption.length; i++) {
-        if(ddloption[i].value === name ) {
-            exists = true
-            break
+      } else if (data.space === state.space) {
+        if (data.type === 'spokes') {
+          spokes = data.spokes
+        } else if (pairs().includes(`${data.i},${data.j}`)) {
+          facets.set(`${data.i},${data.j}`, texture(data))
         }
-      }
-      return exists
-    }
-
-    function popState() {
-      // Handle history
-
-      const base = window.location.pathname.split('/')[1]
-      if (
-        window.location.pathname === `/${base}/demos/colorpicker.html`
-      ) {
-        const params = new URLSearchParams(window.location.search)
-        const text = (params.has('color')) ? params.get('color') : initial
-        let output = (params.has('out')) ? params.get('out') : 'current'
-        let gmap = (params.has('gmap')) ? params.get('gmap') : 'clip'
-        let display = params.has('display') ? params.get('display') : webspace
-        if (!outputExist(output)) {
-          output = 'current'
-        }
-        if (!mapExist(map)) {
-          gmap = 'clip'
-        }
-        if (!displayExist(display)) {
-          display = webspace
-        }
-        updateColor({textInput: text, fullChange: output, gmap: gmap, display: display, skipPush: true})
+        draw()
       }
     }
 
-    /* Update/display colors. */
-    async function updateColor(kwargs) {
-        const values = []
-        let c = null
-        const textInput = kwargs.textInput
-        const fullChange = kwargs.fullChange
-        let displayMapping = kwargs.gmap
-        let displayGamut = kwargs.display
-        let output = document.getElementById('output').value
-        let working = document.getElementById('spaces').value
-        let space = document.getElementById('current-space').value
-        const skipPush = kwargs.skipPush
-        const is_current = (fullChange || output) === 'current'
+    function setup(data) {
+      // Populate all the options once ColorAide can tell us what they are
 
-        if (displayMapping === undefined) {
-          displayMapping = document.getElementById('gmap').value
-        }
+      spaces = data.spaces
+      const fill = (id, names, value) => {
+        $(id).replaceChildren(...names.map(n => new Option(n, n)))
+        $(id).value = names.includes(value) ? value : names[0]
+        return $(id).value
+      }
+      const names = Object.keys(spaces)
+      fill('space', names, state.space)
+      state.out = fill('out', ['current', ...names], state.out)
+      state.gmap = fill('gmap', data.gmap, data.gmap.includes(state.gmap) ? state.gmap : 'clip')
+      state.display = fill('display', displays, state.display)
+      state.harmony = fill('harmony', data.harmonies, state.harmony)
+      $('panel').disabled = false
+      $('status').textContent = ''
+      ready = true
+      send({text: params.get('color') || 'oklch(0.72 0.17 45)'})
+    }
 
-        if (displayGamut === undefined) {
-          displayGamut = document.getElementById('display').value
-        }
+    function invalid(data) {
+      if (data.id !== msgId) {
+        return
+      }
+      resolving = false
+      if (!state.coords.length) {
+        // The color in the URL was not valid
+        send({text: 'oklch(0.72 0.17 45)'})
+        return
+      }
+      if (data.text) {
+        $('color').setAttribute('aria-invalid', 'true')
+        $('gamut-note').textContent = 'ColorAide does not recognize that color. Try something like "orange" or "oklch(0.7 0.1 50)".'
+      } else {
+        $('space').value = state.space
+        $('gamut-note').textContent = 'That color could not be converted.'
+      }
+    }
 
-        if (!textInput) {
-          // Get color from slider or numerical inputs
-          document.querySelectorAll('.slider-wrapper:not(.hidden) input[inputmode=numeric]').forEach(s => {
-            values.push(parseFloat(s.value))
-          })
-          c = coloraide.ColorAll(space || working, values.slice(0, -1), values[values.length - 1])
-          if (is_current) {
-            output = c.space()
-          }
-        } else {
-          // Get color from result
-          try {
-            c = coloraide.ColorAll(textInput)
-          } catch (error) {
-            return
-          }
-          space = c.space()
-          if (is_current) {
-            working = space
-            document.getElementById('spaces').value = working
-            document.getElementById('output').value = 'current'
-            document.getElementById('gmap').value = displayMapping
-            document.getElementById('display').value = displayGamut
-            output = working
+    function update(data) {
+      // Show a color that Python has resolved
+
+      const latest = data.id === msgId
+      const changed = data.space !== state.space || !state.coords.length
+      if (latest) {
+        // Otherwise, the user has already dragged past these coordinates
+        state.space = data.space
+        state.coords = data.coords
+        state.solid = data.solid
+        state.alpha = data.alpha
+        resolving = false
+      }
+      state.css = data.css
+      state.opaque = data.opaque
+      if (changed) {
+        facets = new Map()
+        spokes = []
+        build()
+      }
+
+      $('space').value = state.space
+      $('swatch').style.setProperty('--color', data.css)
+      const color = $('color')
+      if (document.activeElement !== color || latest) {
+        color.value = data.text
+        color.removeAttribute('aria-invalid')
+      }
+      $('result').value = data.output
+
+      const notes = []
+      if (!data.inDisplay) {
+        notes.push(`Outside ${state.display}, so shown mapped with ${state.gmap}.`)
+      }
+      if (!data.inSpace) {
+        notes.push(`Outside the gamut of ${data.space}.`)
+      }
+      $('gamut-note').textContent = notes.join(' ') || `Inside ${state.display}. Any white lines mark its limits.`
+
+      $('harmonies').replaceChildren(...data.harmonies.map(h => {
+        const button = document.createElement('button')
+        button.type = 'button'
+        button.style.setProperty('--color', h.css)
+        button.title = h.text
+        button.setAttribute('aria-label', `Use ${h.text}`)
+        button.addEventListener('click', () => send({text: h.text}))
+        return button
+      }))
+
+      clearTimeout(urlTimer)
+      urlTimer = setTimeout(() => {
+        const {out, gmap, display, harmony} = state
+        history.replaceState(null, '', `?${new URLSearchParams({color: data.full, out, gmap, display, harmony})}`)
+      }, 300)
+
+      sync()
+    }
+
+    // ---- Controls for however many channels there are ----
+
+    function build() {
+      const channels = allChannels()
+      state.order = channels.slice(0, -1).map((_, n) => n)
+
+      $('channels').style.setProperty('--count', channels.length)
+      $('channels').replaceChildren(...channels.map((chan, n) => {
+        const cell = document.createElement('div')
+        const label = document.createElement('label')
+        const input = document.createElement('input')
+        const range = document.createElement('small')
+        label.textContent = chan.name
+        label.htmlFor = input.id = `channel-${n}`
+        input.type = 'text'
+        input.autocomplete = 'off'
+        range.textContent = `${Number(chan.low.toPrecision(3))} to ${Number(chan.high.toPrecision(3))}`
+        input.addEventListener('change', () => {
+          const text = input.value.trim().toLowerCase()
+          const value = text === 'none' ? null : Number(text)
+          if (text && (value === null || Number.isFinite(value))) {
+            assign([[n, value]])
           } else {
-            output = fullChange || space
-            document.getElementById('output').value = output
-            if (fullChange) {
-              working = space
-            }
-            document.getElementById('spaces').value = working
-            document.getElementById('gmap').value = displayMapping
-            document.getElementById('display').value = displayGamut
+            input.value = format(n === state.coords.length ? state.alpha : state.coords[n])
+          }
+        })
+        cell.append(label, input, range)
+        return cell
+      }))
+
+      const handles = channels.map((chan, n) => {
+        const handle = document.createElement('div')
+        handle.className = 'handle'
+        handle.tabIndex = 0
+        handle.setAttribute('role', 'slider')
+        handle.setAttribute('aria-label', chan.name)
+        handle.setAttribute('aria-valuemin', chan.low)
+        handle.setAttribute('aria-valuemax', chan.high)
+        handle.addEventListener('keydown', e => nudge(e, n))
+        return handle
+      })
+      const markers = channels.slice(0, -1).map(() => {
+        const marker = document.createElement('div')
+        marker.className = 'marker'
+        return marker
+      })
+      const names = channels.slice(0, -1).map((chan, n) => {
+        const name = document.createElement('div')
+        name.className = 'axis'
+        name.textContent = chan.name
+        name.dataset.channel = n
+        name.tabIndex = 0
+        name.setAttribute('role', 'button')
+        name.setAttribute('aria-label', `Move the ${chan.name} spoke with the left and right arrow keys`)
+        name.addEventListener('keydown', e => {
+          const move = {ArrowLeft: -1, ArrowRight: 1}[e.key]
+          if (move) {
+            e.preventDefault()
+            const count = state.order.length
+            const slot = state.order.indexOf(n)
+            swap(slot, (slot + move + count) % count)
+          }
+        })
+        return name
+      })
+      $('handles').replaceChildren(...names, ...markers, ...handles)
+
+      measure()
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const start = performance.now()
+        const grow = now => {
+          const t = clamp((now - start) / 450, 0, 1)
+          bloom = 1 - 0.35 * (1 - t) ** 3
+          measure()
+          if (t < 1) {
+            requestAnimationFrame(grow)
           }
         }
-
-        // Convert to color space if needed
-        if (space !== working) {
-          c.convert.callKwargs(working, {'in_place': true})
-          space = working
-        }
-
-        // Display color as background
-        let display = document.getElementById('color-display')
-        let mappedColor = c.clone().fit.callKwargs({'space': displayGamut, 'method': displayMapping})
-        display.setAttribute(
-          'style',
-          `background-color: ${mappedColor.convert(displayGamut)}`
-        )
-
-        // Add gamut warnings if out of display, input, or output gamut
-        let outOfGamut = ''
-        if (!c.in_gamut(displayGamut)) {
-          outOfGamut = 'display (gamut mapped)'
-        }
-        if (!c.in_gamut(working)) {
-          outOfGamut = (outOfGamut) ? outOfGamut.concat(' + input') : 'input'
-        }
-        if (!c.in_gamut(output)) {
-          outOfGamut = (outOfGamut) ? outOfGamut.concat(' + output') : 'output'
-        }
-        const og = document.getElementById('warn')
-        if (outOfGamut) {
-          og.classList.remove('hidden')
-          og.innerHTML = `Out of gamut: ${outOfGamut}`
-        } else {
-          og.classList.add('hidden')
-          og.innerHTML = ''
-        }
-
-        // Save input color to URI
-        let colorStr = c.to_string.callKwargs({'fit': false, 'none': true})
-        if (!skipPush) {
-          const uri = encodeuri(colorStr)
-          const uri2 = encodeuri((is_current) ? 'current' : output)
-          const uri3 = encodeuri(displayMapping)
-          const uri4 = encodeuri(displayGamut)
-          history.pushState(
-            {color: uri},
-            "",
-            `?${new URLSearchParams(`color=${uri}&out=${uri2}&gmap=${uri3}&display=${uri4}`).toString()}`
-          )
-        }
-
-        // Output color value
-        space = mappedColor.space()
-        if (!is_current && output !== space) {
-          const c2 = mappedColor.convert(output)
-          colorStr = c2.to_string.callKwargs({'fit': false})
-          c2.destroy()
-        } else {
-          colorStr = mappedColor.to_string.callKwargs({'fit': false})
-        }
-        document.getElementById('color-label').value = colorStr
-
-        // Adjust text color to accommodate contrast
-        const compose = coloraide.ColorAll.layer([mappedColor, 'white'])
-        if (compose.contrast('black') < 4.5) {
-          document.querySelector('body').classList.add('dark')
-        } else {
-          document.querySelector('body').classList.remove('dark')
-        }
-        compose.destroy()
-
-        // Hide show channels as needed to accommodate color space
-        const entry = colorSpaces[space]
-        if (entry['count'] === 5) {
-          const s4 = document.getElementById('slider4')
-          s4.closest('.slider-wrapper').classList.remove('hidden')
-        } else {
-          const s4 = document.getElementById('slider4')
-          s4.closest('.slider-wrapper').classList.add('hidden')
-        }
-
-        // Update min/max/step for each slider and numerical input
-        // Generate new interpolations for each slider.
-        document.getElementById('current-space').value = working
-        const sliders = document.querySelectorAll('.slider-wrapper:not(.hidden)')
-        const coords = c.coords.callKwargs({'nans': false})
-        coords.append(c.alpha.callKwargs({'nans': false}))
-        const defined = coords.toJs()
-        for (let i = 0; i < entry['count']; i++) {
-          const chan = entry['channels'][i]
-          const slider = sliders[i]
-          const range = slider.querySelector('.range input')
-          const label = slider.querySelector('label')
-          const text = slider.querySelector('input[inputmode=numeric]')
-          label.innerHTML = `${chan['name']} (${chan['low']} - ${chan['high']})`
-          const scale = (chan['angle']) ? 360 : 100
-          range.setAttribute('min', chan['low'])
-          range.setAttribute('max', chan['high'])
-          range.setAttribute('step', (chan['high'] - chan['low']) / scale)
-          text.value = c.get(i)
-          range.value = defined[i].toString()
-          const result = pyodide.runPython(`
-from coloraide.everything import ColorAll as Color
-c = Color('${c.to_string.callKwargs({'precision': 10, 'fit': false})}')
-cmin = c.clone().set('${chan['name']}', ${chan['low']})
-c.set('${chan['name']}', ${chan['high']})
-stops = []
-p = 1
-angle = ${(chan['angle']) ? 'True' : 'False'}
-for e, i in enumerate(Color.steps([cmin, c], steps=21, space='${space}', hue='specified')):
-    stops.append(i.fit('${displayGamut}', method='${displayMapping}').convert('${displayGamut}').to_string())
-'--slider-stops: ' + ','.join(stops)
-`)
-          range.setAttribute('style', result)
-        }
-        c.destroy()
-        mappedColor.destroy()
+        requestAnimationFrame(grow)
+      }
     }
 
-    /* Initialize page as soon as page is available. */
-    document.addEventListener("DOMContentLoaded", async () => {
-        const params = new URLSearchParams(window.location.search)
-        const initialColor = (params.has('color')) ? params.get('color') : ''
-        let initialOutput = (params.has('out')) ? params.get('out') : ''
-        let initialMap = (params.has('gmap')) ? params.get('gmap') : 'clip'
-        let initialDisplay = params.has('display') ? params.get('display') : webspace
+    function assign(changes) {
+      // Change channels by index, alpha being last
 
-        // Setup Pyodide
-        busyTarget = document.getElementById('color-display')
-        showBusy(busyTarget, 'Loading ColorAide...')
-        pyodide = await loadPyodide({
-          indexURL: "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/",
-          fullStdLib: false
-        })
-
-        // Load ColorAide
-        await pyodide.loadPackage(package)
-        coloraide = pyodide.pyimport("coloraide.everything")
-        hideBusy(busyTarget)
-
-        // Get all the color spaces and setup selector
-        const result = pyodide.runPython(`
-from coloraide.everything import ColorAll as Color
-space_info = {}
-fixup = {
-  'aces2065-1': {'low': 0.0, 'high': 1.0, 'offset': 0.0, 'span': 1.0},
-  'acescg': {'low': 0.0, 'high': 1.0, 'offset': 0.0, 'span': 1.0},
-  'acescc': {'low': -0.358, 'high': 0.555, 'offset': 0.0, 'span': 0.913},
-  'acescct': {'low': 0.073, 'high': 0.555, 'offset': 0.0, 'span': 0.482}
-}
-for key in sorted(Color.CS_MAP.keys()):
-    space = Color.CS_MAP[key]
-    info = {'count': len(space.channels), 'channels': {}}
-    for e, chan in enumerate(space.channels):
-        info['channels'][e] = {
-            'name': str(chan),
-            'low': fixup[key]['low'] if key in fixup else chan.low,
-            'high': fixup[key]['high'] if key in fixup else chan.high,
-            'span': fixup[key]['span'] if key in fixup else chan.span,
-            'offset': fixup[key]['offset'] if key in fixup else chan.offset,
-            'angle': chan.flags & 1
+      if (!ready || resolving || !state.coords.length) {
+        return
+      }
+      const count = state.coords.length
+      for (const [n, value] of changes) {
+        if (n === count) {
+          state.alpha = value === null ? null : clamp(value, 0, 1)
+        } else {
+          state.coords[n] = value
+          state.solid[n] = value ?? 0
         }
-    space_info[space.NAME] = info
+      }
+      sync()
+      send()
+    }
 
-gmap = list(sorted(list(Color.FIT_MAP.keys()) + ['clip']))
+    function swap(a, b) {
+      // Trade the channels on two spokes, which changes the pairs that get a facet
 
-results = {'spaces': space_info, 'gmap': gmap}
-results
-`)
-        const resultObj = result.toJs()
-        colorSpaces = resultObj['spaces']
-        mapMethods = resultObj['gmap']
-        result.destroy()
-        let outSet = null;
-        const options = document.getElementById('spaces')
-        const options2 = document.getElementById('output')
-        const options3 = document.getElementById('gmap')
-        const options4 = document.getElementById('display')
-        const defaultOutput = document.createElement('option')
-        defaultOutput.innerHTML = 'current'
-        defaultOutput.setAttribute('value', 'current')
-        for (const key in colorSpaces) {
-          const opt1 = document.createElement('option')
-          const opt2 = document.createElement('option')
-          opt1.innerHTML = key
-          opt1.setAttribute('value', key)
-          if (key === 'srgb') {
-            opt1.setAttribute('selected', 'selected')
-          }
-          if (key === initialOutput) {
-            outSet = opt2
-          }
-          opt2.innerHTML = key
-          opt2.setAttribute('value', key)
-          options.append(opt1)
-          options2.append(opt2)
+      if (!ready || resolving || a === b) {
+        return
+      }
+      const before = pairs()
+      const order = [...state.order]
+      ;[order[a], order[b]] = [order[b], order[a]]
+      state.order = order
+      layout++
+      const keep = pairs().filter(pair => before.includes(pair))
+      facets = new Map([...facets].filter(([pair]) => keep.includes(pair)))
+      sync()
+      send()
+    }
+
+    const fromPosition = (n, t) => {
+      const {low, high} = allChannels()[n]
+      return [n, Number((low + (high - low) * clamp(t, 0, 1)).toPrecision(6))]
+    }
+
+    function nudge(e, n) {
+      const step = e.shiftKey ? 0.1 : 0.01
+      const moves = {
+        ArrowUp: step, ArrowRight: step, ArrowDown: -step, ArrowLeft: -step, PageUp: 0.1, PageDown: -0.1, Home: -1, End: 1
+      }
+      if (e.key in moves) {
+        e.preventDefault()
+        let t = position(n) + moves[e.key]
+        if (allChannels()[n].hue && e.key.startsWith('Arrow')) {
+          t = (t + 1) % 1
         }
-        mapMethods.map(val => {
-          const opt = document.createElement('option')
-          opt.innerHTML = val
-          opt.setAttribute('value', val)
-          if (val === initialMap) {
-            opt.setAttribute('selected', 'selected')
-          }
-          options3.append(opt)
-        })
-        gamutOptions.map(val => {
-          const opt = document.createElement('option')
-          opt.innerHTML = val
-          opt.setAttribute('value', val)
-          if (val === initialDisplay) {
-            opt.setAttribute('selected', 'selected')
-          }
-          options4.append(opt)
-        })
-        if (!outSet) {
-          defaultOutput.setAttribute('selected', 'selected')
+        assign([fromPosition(n, t)])
+      }
+    }
+
+    // ---- Geometry ----
+    //
+    // Everything here works in slots, the positions around the center. `state.order` has the channel in each slot.
+    // Each channel gets a spoke, evenly spaced around the center. Every pair of neighboring spokes spans a facet, a
+    // rhombus where one channel runs along each edge. Three channels make a hexagon, four make a square, and so on.
+
+    function measure() {
+      const size = stage.clientWidth
+      const ratio = window.devicePixelRatio || 1
+      if (canvas.width !== Math.round(size * ratio)) {
+        canvas.width = canvas.height = Math.round(size * ratio)
+      }
+      const count = Math.max(3, channelsOf(state.space).length)
+      const half = Math.PI / count
+      const gap = clamp(size * 0.042, 18, 30) / Math.sin(half) * Math.sin(Math.PI / 3)
+      const ring = size / 2 - 16
+      const reach = ring - clamp(size * 0.065, 24, 44)
+      const length = Math.min((reach - gap) / (2 * Math.cos(half)), reach - gap * Math.cos(half)) * bloom
+      const angle = n => -Math.PI / 2 + n * half * 2
+      const unit = a => [Math.cos(a), Math.sin(a)]
+      geo = {
+        size, ratio, ring, length,
+        center: size / 2,
+        track: clamp(size * 0.02, 8, 14),
+        start: gap * Math.cos(half),
+        axes: Array.from({length: count}, (_, n) => unit(angle(n))),
+        origins: Array.from({length: count}, (_, n) => unit(angle(n) + half).map(v => size / 2 + v * gap))
+      }
+      sync()
+    }
+
+    const onSpoke = (n, t) => geo.axes[n].map(v => geo.center + v * (geo.start + geo.length * t))
+    const onFacet = (n, u, v) => {
+      const a = geo.axes[n]
+      const b = geo.axes[(n + 1) % geo.axes.length]
+      return geo.origins[n].map((o, k) => o + geo.length * (a[k] * u + b[k] * v))
+    }
+    // The ring starts and ends at the bottom, with a break so the two ends can't be confused
+    const BREAK = 0.16
+    const ringAngle = t => Math.PI / 2 + BREAK + t * (TAU - BREAK * 2)
+    const onRing = t => [
+      geo.center + geo.ring * Math.cos(ringAngle(t)),
+      geo.center + geo.ring * Math.sin(ringAngle(t))
+    ]
+
+    function facetPosition(n, x, y) {
+      // Solve for the position along the two edges of a facet
+
+      const a = geo.axes[n]
+      const b = geo.axes[(n + 1) % geo.axes.length]
+      const dx = (x - geo.origins[n][0]) / geo.length
+      const dy = (y - geo.origins[n][1]) / geo.length
+      const det = a[0] * b[1] - a[1] * b[0]
+      return [(dx * b[1] - dy * b[0]) / det, (a[0] * dy - a[1] * dx) / det]
+    }
+
+    function spokePosition(n, x, y) {
+      // Position along a spoke and the distance from it
+
+      const a = geo.axes[n]
+      const dx = x - geo.center
+      const dy = y - geo.center
+      return [(dx * a[0] + dy * a[1] - geo.start) / geo.length, Math.abs(dx * a[1] - dy * a[0])]
+    }
+
+    function ringPosition(x, y, last) {
+      let a = Math.atan2(y - geo.center, x - geo.center) - Math.PI / 2
+      a = ((a % TAU) + TAU) % TAU
+      const t = clamp((a - BREAK) / (TAU - BREAK * 2), 0, 1)
+      // Don't jump between opaque and transparent when dragging over the break
+      return last !== undefined && Math.abs(t - last) > 0.5 ? Math.round(last) : t
+    }
+
+    function pick(x, y) {
+      // Figure out what is under the pointer
+
+      const count = state.coords.length
+      if (Math.abs(Math.hypot(x - geo.center, y - geo.center) - geo.ring) < 18) {
+        return {type: 'ring', n: count}
+      }
+      let best = null
+      for (let n = 0; n < count; n++) {
+        const [t, distance] = spokePosition(n, x, y)
+        const margin = 12 / geo.length
+        if (t > -margin && t < 1 + margin && distance < geo.track / 2 + 6 && (!best || distance < best.distance)) {
+          best = {type: 'spoke', slot: n, n: channelAt(n), distance}
         }
-
-        if (initialOutput && !outputExist(initialOutput)) {
-          initialOutput = 'current'
+      }
+      if (best) {
+        return best
+      }
+      for (let n = 0; n < count; n++) {
+        const [u, v] = facetPosition(n, x, y)
+        if (u >= -0.03 && v >= -0.03 && u <= 1.03 && v <= 1.03) {
+          return {type: 'facet', slot: n, n: channelAt(n), m: channelAt(n + 1)}
         }
+      }
+      return null
+    }
 
-        // Initialize color
-        await updateColor({textInput: initial})
+    let drag = null
 
-        // Load up specified color if there is one
-        if (initialColor) {
-          if (initialOutput) {
-            await updateColor({textInput: initialColor, fullChange: initialOutput})
-          } else {
-            await updateColor({textInput: initialColor})
-          }
-        }
+    function dragTo(e) {
+      const box = stage.getBoundingClientRect()
+      const x = e.clientX - box.left
+      const y = e.clientY - box.top
+      if (drag.type === 'name') {
+        // Target whichever spoke is closest in direction
+        const along = geo.axes.map(([a, b]) => (x - geo.center) * a + (y - geo.center) * b)
+        Object.assign(drag, {x, y, over: along.indexOf(Math.max(...along))})
+        sync()
+      } else if (drag.type === 'ring') {
+        drag.last = ringPosition(x, y, drag.last)
+        assign([fromPosition(drag.n, drag.last)])
+      } else if (drag.type === 'spoke') {
+        assign([fromPosition(drag.n, spokePosition(drag.slot, x, y)[0])])
+      } else {
+        const [u, v] = facetPosition(drag.slot, x, y)
+        assign([fromPosition(drag.n, u), fromPosition(drag.m, v)])
+      }
+    }
 
-        // Setup change events for slider/numerical/text inputs
-        for (const slider of document.querySelectorAll('.slider-wrapper')) {
-          const range = slider.querySelector('.range input')
-          const text = slider.querySelector('input[inputmode=numeric]')
-          range.addEventListener('input', debounce(e => {
-            const id = e.target.id
-            document.getElementById(id.concat('-num')).value = e.target.value
-            updateColor({})
-          }, 250))
-          text.addEventListener('change', debounce(e => {updateColor({})}, 250))
-        }
-        options.addEventListener('change', e => {
-          updateColor({})
-        })
-        options2.addEventListener('change', e => {
-          updateColor({})
-        })
-        options3.addEventListener('change', e => {
-          updateColor({})
-        })
-        options4.addEventListener('change', e => {
-          updateColor({})
-        })
-        const textInput = document.getElementById('color-label')
-        textInput.addEventListener('change', e => {
-          updateColor({textInput: textInput.value})
-        })
-
-        // Handle history of pages as they are loaded dynamically
-        window.addEventListener("popstate", popState)
+    stage.addEventListener('pointerdown', e => {
+      if (!ready || resolving || e.button) {
+        return
+      }
+      const name = e.target.closest('.axis')
+      if (name) {
+        e.preventDefault()
+        stage.setPointerCapture(e.pointerId)
+        const slot = state.order.indexOf(Number(name.dataset.channel))
+        name.focus({preventScroll: true, focusVisible: false})
+        drag = {type: 'name', slot, over: slot}
+        return
+      }
+      const box = stage.getBoundingClientRect()
+      drag = pick(e.clientX - box.left, e.clientY - box.top)
+      if (drag) {
+        e.preventDefault()
+        stage.setPointerCapture(e.pointerId)
+        $('handles').querySelectorAll('.handle')[drag.n].focus({preventScroll: true, focusVisible: false})
+        dragTo(e)
+      }
     })
+    stage.addEventListener('pointermove', e => {
+      if (drag) {
+        dragTo(e)
+      }
+    })
+    for (const name of ['pointerup', 'pointercancel']) {
+      stage.addEventListener(name, () => {
+        const done = drag
+        drag = null
+        if (done?.type === 'name') {
+          sync()
+          if (name === 'pointerup') {
+            swap(done.slot, done.over)
+          }
+        }
+      })
+    }
+
+    // ---- Drawing ----
+
+    function texture({data, size, step}) {
+      // Smoothly upscale the samples and trace where they leave the display's gamut
+
+      const last = (size - 1) / step
+      const at = (col, row, k) => data[(row * step * size + col * step) * 4 + k]
+      const image = new ImageData(TEXTURE, TEXTURE, {colorSpace: canvasSpace})
+      for (let y = 0, p = 0; y < TEXTURE; y++) {
+        const fy = y / (TEXTURE - 1) * last
+        const row = Math.min(last - 1, Math.floor(fy))
+        const ty = fy - row
+        for (let x = 0; x < TEXTURE; x++) {
+          const fx = x / (TEXTURE - 1) * last
+          const col = Math.min(last - 1, Math.floor(fx))
+          const tx = fx - col
+          for (let k = 0; k < 3; k++) {
+            const top = at(col, row, k) * (1 - tx) + at(col + 1, row, k) * tx
+            const bottom = at(col, row + 1, k) * (1 - tx) + at(col + 1, row + 1, k) * tx
+            image.data[p++] = (top * (1 - ty) + bottom * ty) * 255
+          }
+          image.data[p++] = 255
+        }
+      }
+      const surface = document.createElement('canvas')
+      surface.width = surface.height = TEXTURE
+      surface.getContext('2d', {colorSpace: canvasSpace}).putImageData(image, 0, 0)
+
+      // Marching squares, ignoring noise from colors that sit right on the gamut surface
+      const limit = 0.001
+      const lines = []
+      for (let row = 0; row < last; row++) {
+        for (let col = 0; col < last; col++) {
+          const corners = [[col, row], [col + 1, row], [col + 1, row + 1], [col, row + 1]]
+          const values = corners.map(([c, r]) => at(c, r, 3) - limit)
+          const cuts = []
+          for (let k = 0; k < 4; k++) {
+            const m = (k + 1) % 4
+            if ((values[k] > 0) !== (values[m] > 0)) {
+              const t = values[k] / (values[k] - values[m])
+              cuts.push(corners[k].map((v, d) => (v + (corners[m][d] - v) * t) / last))
+            }
+          }
+          for (let k = 0; k + 1 < cuts.length; k += 2) {
+            lines.push([cuts[k], cuts[k + 1]])
+          }
+        }
+      }
+      return {surface, lines}
+    }
+
+    function draw() {
+      if (!frame) {
+        frame = requestAnimationFrame(() => {
+          frame = null
+          paint()
+        })
+      }
+    }
+
+    function line(points, width, style) {
+      ctx.beginPath()
+      points.forEach(([x, y], n) => n ? ctx.lineTo(x, y) : ctx.moveTo(x, y))
+      ctx.lineWidth = width
+      ctx.strokeStyle = style
+      ctx.stroke()
+    }
+
+    function rgb(color) {
+      const values = color.slice(0, 3).map(v => clamp(v, 0, 1))
+      return canvasSpace === 'srgb' ?
+        `rgb(${values.map(v => v * 255).join(' ')})` :
+        `color(display-p3 ${values.map(v => v.toFixed(5)).join(' ')})`
+    }
+
+    function paint() {
+      const {size, ratio, center, ring, length, track, axes, origins} = geo
+      // Resolves `light-dark()`, which canvas can't
+      const empty = getComputedStyle($('status')).borderTopColor
+      const count = axes.length
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+      ctx.clearRect(0, 0, size, size)
+      ctx.lineCap = 'round'
+      ctx.lineJoin = 'round'
+
+      // Facets
+      for (let n = 0; n < count; n++) {
+        const a = axes[n]
+        const b = axes[(n + 1) % count]
+        const facet = facets.get(`${channelAt(n)},${channelAt(n + 1)}`)
+        const corners = [onFacet(n, 0, 0), onFacet(n, 1, 0), onFacet(n, 1, 1), onFacet(n, 0, 1)]
+        if (!facet) {
+          ctx.globalAlpha = 0.35
+          ctx.beginPath()
+          corners.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y))
+          ctx.fillStyle = empty
+          ctx.fill()
+          ctx.globalAlpha = 1
+          continue
+        }
+        ctx.save()
+        ctx.transform(a[0] * length, a[1] * length, b[0] * length, b[1] * length, origins[n][0], origins[n][1])
+        ctx.drawImage(facet.surface, 0, 0, 1, 1)
+        ctx.restore()
+
+        ctx.beginPath()
+        for (const [p, q] of facet.lines) {
+          ctx.moveTo(...onFacet(n, ...p))
+          ctx.lineTo(...onFacet(n, ...q))
+        }
+        ctx.strokeStyle = 'rgb(0 0 0 / 0.55)'
+        ctx.lineWidth = 3
+        ctx.stroke()
+        ctx.strokeStyle = '#fff'
+        ctx.lineWidth = 1.25
+        ctx.stroke()
+      }
+
+      // Spokes
+      for (let n = 0; n < count; n++) {
+        const from = onSpoke(n, 0)
+        const to = onSpoke(n, 1)
+        let style = empty
+        const colors = spokes[channelAt(n)]
+        if (colors) {
+          style = ctx.createLinearGradient(...from, ...to)
+          colors.forEach((c, k) => style.addColorStop(k / (colors.length - 1), rgb(c)))
+        }
+        line([from, to], track, style)
+      }
+
+      // Ring
+      const arc = (t1, t2, style, width) => {
+        ctx.beginPath()
+        ctx.arc(center, center, ring, ringAngle(t1), ringAngle(t2))
+        ctx.lineWidth = width
+        ctx.strokeStyle = style
+        ctx.stroke()
+      }
+      if (!state.css) {
+        arc(0, 1, empty, track)
+        return
+      }
+      arc(0, 1, '#fff', track)
+      ctx.lineCap = 'butt'
+      const checks = 2 * Math.round(ring * TAU / track / 2)
+      for (let k = 0; k < checks; k += 2) {
+        arc(k / checks, (k + 1) / checks, '#c8c8c8', track)
+      }
+      const parts = 120
+      for (let k = 0; k < parts; k++) {
+        ctx.globalAlpha = (k + 0.5) / parts
+        arc(k / parts, (k + 1) / parts, state.opaque, track)
+      }
+      ctx.lineCap = 'round'
+      ctx.globalAlpha = 1
+      arc(1, 1.0001, state.opaque, track)
+
+      if (state.coords.length !== count) {
+        return
+      }
+
+      // Tie the marker in each facet to the handles that share its channels
+      for (let n = 0; n < count; n++) {
+        const [u, v] = [position(channelAt(n)), position(channelAt(n + 1))]
+        const guides = [[onFacet(n, u, 0), onFacet(n, u, v)], [onFacet(n, 0, v), onFacet(n, u, v)]]
+        for (const guide of guides) {
+          line(guide, 3, 'rgb(0 0 0 / 0.35)')
+          line(guide, 1, 'rgb(255 255 255 / 0.9)')
+        }
+      }
+    }
+
+    function sync() {
+      // Move everything to match the current channels, without waiting on Python
+
+      if (!geo) {
+        return
+      }
+      draw()
+      const count = state.coords.length
+      const handles = $('handles').querySelectorAll('.handle')
+      if (!count || handles.length !== count + 1) {
+        return
+      }
+      const move = (el, [x, y], extra = '') => { el.style.transform = `translate(${x}px, ${y}px) ${extra}` }
+      const markers = $('handles').querySelectorAll('.marker')
+      const names = $('handles').querySelectorAll('.axis')
+      for (let n = 0; n <= count; n++) {
+        const value = n === count ? state.alpha : state.coords[n]
+        const input = $(`channel-${n}`)
+        move(handles[n], n === count ? onRing(position(n)) : onSpoke(state.order.indexOf(n), position(n)))
+        handles[n].setAttribute('aria-valuenow', valueOf(n))
+        handles[n].setAttribute('aria-valuetext', format(value))
+        if (document.activeElement !== input || drag === null) {
+          input.value = format(value)
+        }
+      }
+      const moving = drag?.type === 'name' ? drag : null
+      for (let slot = 0; slot < count; slot++) {
+        const name = names[channelAt(slot)]
+        const held = moving?.slot === slot && moving.x !== undefined
+        move(markers[slot], onFacet(slot, position(channelAt(slot)), position(channelAt(slot + 1))))
+        move(
+          name,
+          held ? [moving.x, moving.y] : onSpoke(slot, 1 + clamp(geo.size * 0.035, 15, 24) / geo.length),
+          'translate(-50%, -50%)'
+        )
+        name.classList.toggle('moving', held)
+        name.classList.toggle('target', !!moving && moving.over === slot && moving.slot !== slot)
+      }
+    }
+
+    // ---- Events ----
+
+    $('space').addEventListener('change', e => send({to: e.target.value}))
+    $('color').addEventListener('change', e => send({text: e.target.value.trim() || state.css}))
+    for (const id of ['out', 'gmap', 'display', 'harmony']) {
+      $(id).addEventListener('change', e => {
+        state[id] = e.target.value
+        send()
+      })
+    }
+    $('copy').addEventListener('click', async() => {
+      try {
+        await navigator.clipboard.writeText($('result').value)
+        $('copy').textContent = 'Copied'
+      } catch {
+        $('result').select()
+        $('copy').textContent = 'Selected'
+      }
+      setTimeout(() => { $('copy').textContent = 'Copy' }, 1500)
+    })
+    new ResizeObserver(measure).observe(stage)
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw)
+    measure()
 })()
   </script>
 </body>
