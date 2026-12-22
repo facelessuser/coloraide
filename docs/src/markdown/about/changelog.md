@@ -7,6 +7,8 @@ icon: lucide/scroll-text
 
 -   **NEW**: `raytrace` and `oklch-cubic` gamut mapping algorithms will now fall back to simple bisection for spaces
     that do not have an appropriate RGB gamut and/or cannot coerced well into supported form.
+-   **FIX**: `algebra.broadcast()` ignored a last input of `0`, which also caused `algebra.linspace()` and functions
+    created with `algebra.vectorize()` to fail.
 
 ## 8.17.4
 
