@@ -14,6 +14,8 @@ icon: lucide/scroll-text
 -   **FIX**: `algebra.qr()` returned a wrong decomposition if a pivot was zero but values below it were not.
 -   **FIX**: `algebra.qr()` with `mode='raw'` now returns all rows of `h` for tall matrices, as some Householder
     reflections were lost, and returns `h` and `tau` for stacked matrices instead of a list of pairs.
+-   **FIX**: CSS color functions no longer accept a missing space between values that run together as one CSS token,
+    such as `rgb(1none 3)` or `hsl(120deg100% 50%)`.
 
 ## 8.17.4
 

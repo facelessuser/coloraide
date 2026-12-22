@@ -73,7 +73,12 @@ class TestsRGB(util.ColorAssertsPyTest):
         ('color(srgb 100% 100% 100%)', 'color(srgb 1 1 1)'),
         ('color(srgb -100% -100% -100%)', 'color(srgb -1 -1 -1)'),
         # Test corner cases
-        ('color(srgb 0.5-0.3.8)', 'color(srgb 0.5 -0.3 0.8)')
+        ('color(srgb 0.5-0.3.8)', 'color(srgb 0.5 -0.3 0.8)'),
+        ('rgb(50%none+20%)', 'color(srgb 0.5 none 0.2)'),
+        ('rgb(1none 3)', None),
+        ('rgb(none2 3)', None),
+        ('rgb(none-2 3)', None),
+        ('rgb(1 nonenone)', None)
     ]
 
     @pytest.mark.parametrize('color1,color2', COLORS)

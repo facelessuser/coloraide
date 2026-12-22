@@ -25,7 +25,11 @@ RE_NAME = re.compile(r'(?i)\b([a-z]{3,})\b')
 RE_IDENT = re.compile(r'(?i)(-{0,2}[a-z][-a-z0-9_]*)')
 RE_SPACE = re.compile(r'(\s+)')
 RE_LOOSE_SPACE = re.compile(r'(\s*)')
-RE_CHANNEL = re.compile(r'(?i)((?:[+\-]?(?:[0-9]*\.)?[0-9]+(?:e[-+]?[0-9]+)?))(?:(%)|(deg|rad|turn|grad))?|(none)')
+# Space between values is optional, but only if they do not run together as one CSS token (`1none`, `90deg50`, `none1`)
+RE_CHANNEL = re.compile(
+    r'(?i)((?:[+\-]?(?:[0-9]*\.)?[0-9]+(?:e[-+]?[0-9]+)?))(?:(%)|(deg|rad|turn|grad)(?![-\w])|(?![a-z]))'
+    r'|(none)(?![-\w])'
+)
 RE_FUNC_START = re.compile(r'(\()\s*')
 RE_FUNC_END = re.compile(r'\s*(\))')
 RE_COMMA = re.compile(r'\s*(,)\s*')
