@@ -9,6 +9,8 @@ icon: lucide/scroll-text
     that do not have an appropriate RGB gamut and/or cannot coerced well into supported form.
 -   **FIX**: `algebra.broadcast()` ignored a last input of `0`, which also caused `algebra.linspace()` and functions
     created with `algebra.vectorize()` to fail.
+-   **FIX**: `algebra.lu()` no longer raises a `TypeError` for wide matrices when `permute_l` is enabled. It also no
+    longer returns an `L` with extra rows when `p_indices` is enabled as well.
 
 ## 8.17.4
 
