@@ -12,6 +12,8 @@ icon: lucide/scroll-text
 -   **FIX**: `algebra.lu()` no longer raises a `TypeError` for wide matrices when `permute_l` is enabled. It also no
     longer returns an `L` with extra rows when `p_indices` is enabled as well.
 -   **FIX**: `algebra.qr()` returned a wrong decomposition if a pivot was zero but values below it were not.
+-   **FIX**: `algebra.qr()` with `mode='raw'` now returns all rows of `h` for tall matrices, as some Householder
+    reflections were lost, and returns `h` and `tau` for stacked matrices instead of a list of pairs.
 
 ## 8.17.4
 

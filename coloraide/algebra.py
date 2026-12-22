@@ -5808,9 +5808,9 @@ def _qr(a: MatrixT[float], m: int, n: int, mode: str = 'reduced') -> (
         norm = math.sqrt(sum([r[i][k] ** 2 for i in range(k, m)]))
         sig = -1.0 if r[k][k] >= 0 else 1.0
         u0 = r[k][k] - sig * norm
-        w = [[(r[i][k] / u0) if u0 else 1] for i in range(k, m)]
-        w[0][0] = 1
-        t = (-sig * u0 / norm) if norm else 0
+        w = [[(r[i][k] / u0) if u0 else 0.0] for i in range(k, m)]
+        w[0][0] = 1.0
+        t = (-sig * u0 / norm) if norm else 0.0
 
         # Capture householder reflections and tau
         if mode_raw:
@@ -5845,8 +5845,9 @@ def _qr(a: MatrixT[float], m: int, n: int, mode: str = 'reduced') -> (
         for j, i in enumerate(range(k + 1, m), 1):
             r[i][k] = h[k][j][0] if mode_raw else 0.0
 
-    # Trim unnecessary columns and rows
-    if tall and not mode_complete and not empty:
+    # Trim unnecessary columns and rows.
+    # Raw mode must keep all the rows of a tall matrix as they contain the householder reflections.
+    if tall and not mode_complete and not mode_raw and not empty:
         for row in q:
             del row[-diff:]
         del r[-diff:]
@@ -5964,7 +5965,7 @@ def qr(
     - "reduced": returns Q, R with dimensions `(…, M, K)`, `(…, K, N)`
     - "complete": returns Q, R with dimensions `(…, M, M)`, `(…, M, N)`
     - "r": returns R only with dimensions `(…, K, N)`
-    - "raw": returns h, tau with dimensions `(…, N, M)`, `(…, K,)` where
+    - "raw": returns h, tau with dimensions `(…, M, N)`, `(…, K,)` where
       h is the R matrix with the householder reflections in the lower triangle.
       Unlike Numpy, we do not provide the transposed matrix for Fortran.
     """
@@ -5974,7 +5975,7 @@ def qr(
 
     s = shape(a)
     dims = len(s)
-    mode_r = mode == 'r' or mode == 'raw'
+    mode_r = mode == 'r'
 
     # Ensure we have at least a matrix
     if dims < 2:
@@ -5989,6 +5990,7 @@ def qr(
         m, n = last
         r: MatrixT[float] = []
         if not mode_r:
+            # In raw mode, these are actually `h` and `tau`
             q: MatrixT[float] = []
             builder = MultiArrayBuilder([q, r], [first, first])
         else:

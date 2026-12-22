@@ -3759,7 +3759,8 @@ class TestAlgebra(unittest.TestCase):
         self.assertEqual(
             r,
             ([[-10.295630140986997, -8.93582993368683],
-              [0.2098543380329, -1.775089686812025]],
+              [0.2098543380329, -1.775089686812025],
+              [0.6295630140987, -0.9583311255359329]],
              [1.3885143449429056, 1.0425362362747328])
         )
 
@@ -3928,11 +3929,19 @@ class TestAlgebra(unittest.TestCase):
 
             # Raw mode returns the same `R` values on and above the diagonal
             h, tau = alg.qr(a, mode='raw')
+            self.assertEqual(alg.shape(h), (rows, cols))
             self.assertEqual(len(tau), k)
             r = alg.qr(a)[1]
             for i in range(k):
                 for j in range(i, cols):
                     self.assertEqual(h[i][j], r[i][j])
+
+            # Applying the reflections `I - tau * w * w^T` in reverse to `R` reproduces the input
+            result = [[h[i][j] if i <= j else 0.0 for j in range(cols)] for i in range(rows)]
+            for i in reversed(range(k)):
+                w = [0.0] * i + [1.0] + [h[j][i] for j in range(i + 1, rows)]
+                result = alg.subtract(result, alg.outer(alg.multiply(w, tau[i]), alg.matmul(w, result)))
+            self.assertTrue(alg.allclose(result, a, abs_tol=1e-12))
 
     def test_qr_zero_pivot(self):
         """Test QR decomposition when a pivot is zero, but the values below it are not."""
@@ -3950,6 +3959,26 @@ class TestAlgebra(unittest.TestCase):
                 self.assertTrue(alg.allclose(alg.matmul(q, r), a, abs_tol=1e-12))
 
         self.assertEqual(alg.qr([[0, 1], [2, 0]], mode='raw'), ([[-2.0, 0.0], [1.0, -1.0]], [1.0, 0.0]))
+
+    def test_qr_raw_zero_column(self):
+        """Test that no reflection is stored when a column is all zeros."""
+
+        self.assertEqual(alg.qr([[0, 1], [0, 2]], mode='raw'), ([[0.0, 1.0], [0.0, 2.0]], [0.0, 0.0]))
+
+    def test_qr_raw_batch(self):
+        """Test that batched QR in raw mode returns stacked `h` and `tau`."""
+
+        import random
+
+        rnd = random.Random(7)
+        for rows, cols in ((3, 3), (5, 2), (2, 5)):
+            a = [[[[rnd.uniform(-5, 5) for _ in range(cols)] for _ in range(rows)] for _ in range(3)] for _ in range(2)]
+            h, tau = alg.qr(a, mode='raw')
+            self.assertEqual(alg.shape(h), (2, 3, rows, cols))
+            self.assertEqual(alg.shape(tau), (2, 3, min(rows, cols)))
+            for i in range(2):
+                for j in range(3):
+                    self.assertEqual((h[i][j], tau[i][j]), alg.qr(a[i][j], mode='raw'))
 
     def test_qr_batch(self):
         """Test that batched QR matches decomposing each matrix on its own."""
