@@ -11,6 +11,7 @@ icon: lucide/scroll-text
     created with `algebra.vectorize()` to fail.
 -   **FIX**: `algebra.lu()` no longer raises a `TypeError` for wide matrices when `permute_l` is enabled. It also no
     longer returns an `L` with extra rows when `p_indices` is enabled as well.
+-   **FIX**: `algebra.qr()` returned a wrong decomposition if a pivot was zero but values below it were not.
 
 ## 8.17.4
 

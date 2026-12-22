@@ -5803,9 +5803,10 @@ def _qr(a: MatrixT[float], m: int, n: int, mode: str = 'reduced') -> (
         tau = [0.0] * (m if not tall else n)
 
     for k in range(0, m - 1 if not tall else n):
-        # Calculate the householder reflections
+        # Calculate the householder reflections. A zero pivot must still be given a sign,
+        # otherwise, no reflection is applied and the values below the pivot are lost.
         norm = math.sqrt(sum([r[i][k] ** 2 for i in range(k, m)]))
-        sig = -sgn(r[k][k])
+        sig = -1.0 if r[k][k] >= 0 else 1.0
         u0 = r[k][k] - sig * norm
         w = [[(r[i][k] / u0) if u0 else 1] for i in range(k, m)]
         w[0][0] = 1
