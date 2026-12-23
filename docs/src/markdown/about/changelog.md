@@ -7,6 +7,8 @@ icon: lucide/scroll-text
 
 -   **NEW**: `raytrace` and `oklch-cubic` gamut mapping algorithms will now fall back to simple bisection for spaces
     that do not have an appropriate RGB gamut and/or cannot coerced well into supported form.
+-   **NEW**: Require Python 3.11.5 or later as earlier versions of Python 3.11 have problems with possessive quantifiers
+    in regular expressions.
 -   **FIX**: `algebra.broadcast()` ignored a last input of `0`, which also caused `algebra.linspace()` and functions
     created with `algebra.vectorize()` to fail.
 -   **FIX**: `algebra.lu()` no longer raises a `TypeError` for wide matrices when `permute_l` is enabled. It also no
@@ -16,6 +18,10 @@ icon: lucide/scroll-text
     reflections were lost, and returns `h` and `tau` for stacked matrices instead of a list of pairs.
 -   **FIX**: CSS color functions no longer accept a missing space between values that run together as one CSS token,
     such as `rgb(1none 3)` or `hsl(120deg100% 50%)`.
+-   **FIX**: The CSS `color()` function no longer requires space after the color space name if the first value cannot be
+    part of the name, such as `color(srgb.5 0 0)`.
+-   **FIX**: CSS color functions now only accept whitespace that is valid in CSS. Vertical tabs, no-break spaces, and
+    other Unicode spaces are no longer accepted.
 
 ## 8.17.4
 
