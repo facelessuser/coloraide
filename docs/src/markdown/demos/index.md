@@ -145,3 +145,21 @@ vision.
 The Python code that reproduces the filtered color is provided.
 
 [Try it out](../examples/filters.html)
+
+## Interactive Color Harmonies
+
+![Color Harmonies](../images/harmonies-demo.png)
+
+Which colors go together depends on the color wheel. Pick a color, and see the same harmony on eight different wheels,
+from the painter's RYB to OkLCh. The opposite of red can be green, cyan, or teal, and none of them are wrong.
+
+Drag any color around the wheel, and all others will follow. Parts of a wheel that your display can't show are dimmed, and
+colors that end up there are replaced with the closest color that can be shown. All of the harmonies that ColorAide
+provides can be used.
+
+The colors are also used in a picture, and it can be shown with only the lightness of its colors to see whether they
+still stand out from each other.
+
+The Python code that reproduces the harmony is provided.
+
+[Try it out](../examples/harmonies.html)
