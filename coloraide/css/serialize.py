@@ -137,15 +137,15 @@ def get_coords(
     """Get the coordinates."""
 
     if fit:
+        # Fitting is done in place, so use a copy to avoid altering the original color
+        obj = obj.clone()
         if fit is True:
-            color = obj.fit()
+            obj.fit()
         elif isinstance(fit, str):
-            color = obj.fit(method=fit)
+            obj.fit(method=fit)
         else:
-            color = obj.fit(**fit)
-    else:
-        color = obj
-    return color.coords(nans=False if legacy or not none else True)
+            obj.fit(**fit)
+    return obj.coords(nans=False if legacy or not none else True)
 
 
 def get_alpha(

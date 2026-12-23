@@ -128,6 +128,37 @@ class TestMisc(util.ColorAsserts, unittest.TestCase):
         with self.assertRaises(ValueError):
             Color('srgb', [float('inf')] * 3).to_string(fit=False)
 
+    def test_to_string_no_modify(self):
+        """Test that serializing an out of gamut color does not alter the color."""
+
+        for kwargs in (
+            {},
+            {'hex': True},
+            {'hex': True, 'fit': False},
+            {'comma': True},
+            {'percent': True},
+            {'names': True},
+            {'color': True},
+            {'fit': 'clip'},
+            {'fit': {'method': 'oklch-chroma'}},
+            {'fit': False}
+        ):
+            with self.subTest(kwargs=kwargs):
+                color = Color('srgb', [-0.2, 0.6, 0.1], 0.5)
+                color.to_string(**kwargs)
+                self.assertEqual(color[:], [-0.2, 0.6, 0.1, 0.5])
+
+        color = Color('srgb', [-0.2, 0.6, 0.1], 0.5)
+        color.serialize(fit=True)
+        self.assertEqual(color[:], [-0.2, 0.6, 0.1, 0.5])
+
+    def test_to_string_no_modify_cylindrical(self):
+        """Test that serializing does not alter the hue of a color."""
+
+        color = Color('hsl', [400, 1.2, 0.5])
+        self.assertEqual(color.to_string(fit='clip'), 'hsl(40 100 50)')
+        self.assertEqual(color[:], [400, 1.2, 0.5, 1.0])
+
     def test_max_precision(self):
         """Test max precision."""
 

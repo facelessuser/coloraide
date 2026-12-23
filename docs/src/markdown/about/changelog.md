@@ -29,6 +29,7 @@ icon: lucide/scroll-text
 -   **FIX**: Non-separable blend modes no longer raise a `ZeroDivisionError` when blending colors whose luminosity is
     out of range, which could occur even with in gamut colors when using the `lighter` operator.
 -   **FIX**: The `cmccat97` CAT used an incorrect, transposed matrix.
+-   **FIX**: `Color.to_string()` no longer alters the original color when gamut mapping an out of gamut color.
 
 ## 8.17.4
 

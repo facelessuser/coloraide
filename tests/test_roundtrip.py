@@ -138,7 +138,7 @@ class TestRYBRoundTrip(TestRoundTrip):
         Color('ryb', [0, 1, 1]),
         Color('ryb', [1, 0, 1]),
         Color('ryb', [0, 0, 0]),
-        Color('ryb', [0.2, 5, 0.7]),
+        Color('ryb', [0.2, 0.5, 0.7]),
         Color('ryb', [0.8, 0.65, 0.21]),
         Color('ryb', [0.8, 0.65, 0.21]),
         Color('ryb', [0.8, 0.65, 0.21]),
