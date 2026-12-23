@@ -6,7 +6,7 @@ icon: lucide/scroll-text
 ## 8.18
 
 -   **NEW**: `raytrace` and `oklch-cubic` gamut mapping algorithms will now fall back to simple bisection for spaces
-    that do not have an appropriate RGB gamut and/or cannot coerced well into supported form.
+    that do not have an appropriate RGB gamut and/or cannot be coerced well into a supported form.
 -   **NEW**: Require Python 3.11.5 or later as earlier versions of Python 3.11 have problems with possessive quantifiers
     in regular expressions.
 -   **FIX**: `algebra.broadcast()` ignored a last input of `0`, which also caused `algebra.linspace()` and functions
@@ -18,8 +18,8 @@ icon: lucide/scroll-text
     reflections were lost, and returns `h` and `tau` for stacked matrices instead of a list of pairs.
 -   **FIX**: CSS color functions no longer accept a missing space between values that run together as one CSS token,
     such as `rgb(1none 3)` or `hsl(120deg100% 50%)`.
--   **FIX**: The CSS `color()` function no longer requires space after the color space name if the first value cannot be
-    part of the name, such as `color(srgb.5 0 0)`.
+-   **FIX**: The CSS `color()` function no longer requires a space after the color space name if the first value cannot
+    be part of the name, such as `color(srgb.5 0 0)`.
 -   **FIX**: CSS color functions now only accept whitespace that is valid in CSS. Vertical tabs, no-break spaces, and
     other Unicode spaces are no longer accepted.
 -   **FIX**: `algebra.fill_diagonal()` with `wrap` enabled no longer skips a value every time the diagonal wraps.
@@ -27,9 +27,9 @@ icon: lucide/scroll-text
     as did discretizing any interpolation whose output space differed from its interpolation space.
 -   **FIX**: The first and last colors of a discrete interpolation are now constant when `extrapolate` is enabled.
 -   **FIX**: Non-separable blend modes no longer raise a `ZeroDivisionError` when blending colors whose luminosity is
-    out of range, which could occur even with in gamut colors when using the `lighter` operator.
+    out of range, which could occur even with in-gamut colors when using the `lighter` operator.
 -   **FIX**: The `cmccat97` CAT used an incorrect, transposed matrix.
--   **FIX**: `Color.to_string()` no longer alters the original color when gamut mapping an out of gamut color.
+-   **FIX**: `Color.to_string()` no longer alters the original color when gamut mapping an out-of-gamut color.
 -   **FIX**: Color harmonies of achromatic colors no longer alter the seed color in rectangular spaces whose achromatic
     colors do not have equal channels, such as `ryb`, `ryb-biased`, and the XYZ spaces.
 
