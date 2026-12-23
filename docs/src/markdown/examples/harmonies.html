@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ColorAide Harmonies</title>
+  <style>
+    /* The interface is strictly achromatic so that it doesn't bias how the colors are perceived. */
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#d6d6d6, #242424);
+      --raised: light-dark(#e6e6e6, #303030);
+      --field: light-dark(#f6f6f6, #1a1a1a);
+      --line: light-dark(#a8a8a8, #505050);
+      --text: light-dark(#161616, #f0f0f0);
+      --muted: light-dark(#4c4c4c, #b4b4b4);
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Roboto Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.45 "Helvetica Neue", Helvetica, "Segoe UI", Arial, sans-serif;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    header, main, footer {
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 16px 24px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 24px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    p {
+      margin: 0;
+    }
+
+    .hint, .note, label {
+      color: var(--muted);
+    }
+
+    .note, label {
+      font-size: 13px;
+    }
+
+    main {
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+
+    #panel {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 400px;
+      gap: 24px 32px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      min-width: 0;
+    }
+
+    #panel:disabled {
+      opacity: 0.45;
+    }
+
+    #status {
+      margin-bottom: 16px;
+      padding: 8px 14px;
+      background: var(--field);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+
+    #status:empty {
+      display: none;
+    }
+
+    select, button {
+      min-width: 0;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+      color: var(--text);
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      background: var(--raised);
+    }
+
+    output, code {
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    :is(select, button, input, canvas):focus-visible {
+      outline: 2px solid var(--text);
+      outline-offset: 2px;
+    }
+
+    section {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+      align-content: start;
+      min-width: 0;
+    }
+
+    button.on, button[aria-pressed="true"] {
+      background: var(--text);
+      color: var(--bg);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      margin: 0;
+      accent-color: var(--text);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      border-radius: 6px;
+    }
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .field {
+      display: grid;
+      gap: 4px;
+    }
+
+    #both {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    #wheel {
+      aspect-ratio: 1;
+      background: none;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #art {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 6px;
+    }
+
+    #palette {
+      display: flex;
+      gap: 6px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    #palette li {
+      flex: 1 1 0;
+      min-width: 0;
+      font-size: 13px;
+    }
+
+    #palette span {
+      display: block;
+      height: 64px;
+      margin-bottom: 4px;
+      border-radius: 6px;
+    }
+
+    #palette code {
+      display: block;
+      overflow: hidden;
+      font-size: 12px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #palette code + code {
+      color: var(--muted);
+    }
+
+    #others {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+      gap: 10px;
+    }
+
+    #others button {
+      display: grid;
+      gap: 8px;
+      justify-items: center;
+      height: auto;
+      padding: 12px 10px;
+    }
+
+    #others .ring {
+      position: relative;
+      width: 100px;
+      height: 100px;
+    }
+
+    #others .ring i {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      mask: radial-gradient(closest-side, transparent 70%, #000 72%, #000 98%, transparent);
+    }
+
+    #others svg {
+      position: absolute;
+      inset: 0;
+    }
+
+    #others .chips {
+      display: flex;
+      width: 100%;
+      height: 26px;
+      overflow: hidden;
+      border-radius: 4px;
+    }
+
+    #others .chips b {
+      flex: 1;
+    }
+
+    .slide {
+      display: grid;
+      grid-template-columns: 96px minmax(0, 1fr) 48px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .slide output {
+      text-align: right;
+    }
+
+    #color-row {
+      display: grid;
+      grid-template-columns: 48px minmax(0, 1fr);
+      gap: 8px;
+    }
+
+    #pick {
+      width: 48px;
+      height: 34px;
+      padding: 2px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+    }
+
+    #text {
+      min-width: 0;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+      color: inherit;
+      font: 14px var(--mono);
+    }
+
+    #text[aria-invalid="true"] {
+      border-style: dashed;
+      border-color: var(--text);
+    }
+
+    .snippet {
+      position: relative;
+    }
+
+    .snippet pre {
+      margin: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+      overflow-x: auto;
+    }
+
+    .snippet button {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+    }
+
+    .wide {
+      grid-column: 1 / -1;
+    }
+
+    footer {
+      padding-top: 24px;
+      padding-bottom: 24px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 1060px) {
+      /* Keep the controls next to what they change */
+      #panel {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+      }
+
+      #panel > section:not(.wide) {
+        display: contents;
+      }
+
+      #panel > section > * {
+        order: 1;
+      }
+
+      #panel > section > .first {
+        order: 0;
+      }
+
+      #panel > .wide {
+        order: 2;
+      }
+    }
+
+    @media (max-width: 760px) {
+      header, main, footer {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      #both {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      #palette {
+        flex-wrap: wrap;
+      }
+
+      #palette li {
+        flex-basis: 72px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ColorAide Harmonies</h1>
+    <p class="hint">Which colors go together depends on the wheel you ask. Drag the colors around, and try another wheel.</p>
+  </header>
+  <main>
+    <p id="status" role="status">Loading ColorAide…</p>
+    <fieldset id="panel" disabled>
+      <section aria-label="The wheel and a picture">
+        <div id="both" class="first">
+          <canvas id="wheel" tabindex="0" role="img" aria-label="A color wheel with the colors of the harmony on it. Use the arrow keys to change the hue and the chroma"></canvas>
+          <svg id="art" viewBox="0 0 400 400" role="img" aria-label="A picture that is made of the colors"></svg>
+        </div>
+        <p class="note first" id="lesson" style="min-height: 2.9em"></p>
+        <ol id="palette" class="first"></ol>
+        <p id="facts" class="first" style="min-height: 2.9em"></p>
+        <div class="buttons first">
+          <select id="picture" aria-label="Picture"></select>
+          <button type="button" id="shift">Swap the colors around</button>
+          <button type="button" id="gray" aria-pressed="false">Only show how light they are</button>
+        </div>
+      </section>
+
+      <section aria-label="Controls">
+        <div class="field first"><label for="preset">Start with</label><select id="preset"></select></div>
+        <div class="field first"><label for="kind">Harmony</label><select id="kind"></select></div>
+        <div class="slide first" id="count-row"><label for="count">Colors</label><input type="range" id="count" min="2" max="12" step="1"><output id="count-out" for="count"></output></div>
+        <div class="field first"><label for="space">Wheel</label><select id="space"></select></div>
+        <p class="note first" id="about" style="min-height: 4.4em"></p>
+        <div class="field first">
+          <label for="text">Color</label>
+          <div id="color-row"><input type="color" id="pick" aria-label="Pick a color"><input type="text" id="text" spellcheck="false" autocomplete="off"></div>
+        </div>
+        <div class="slide first"><label for="h">Hue</label><input type="range" id="h" min="0" max="360" step="0.5"><output id="h-out" for="h"></output></div>
+        <div class="slide first"><label for="r">Chroma</label><input type="range" id="r" min="0" max="1" step="0.005"><output id="r-out" for="r"></output></div>
+        <div class="slide first"><label for="l">Lightness</label><input type="range" id="l" min="0.05" max="0.98" step="0.005"><output id="l-out" for="l"></output></div>
+      </section>
+
+      <section class="wide" aria-labelledby="others-title">
+        <h2 id="others-title">The same color on every wheel</h2>
+        <p class="note">Your color is at the top of each of them, so whatever is at the bottom is its opposite. Choose one to use it.</p>
+        <div id="others"></div>
+      </section>
+
+      <section class="wide" aria-labelledby="code-title">
+        <h2 id="code-title">In Python</h2>
+        <div class="snippet"><pre><code id="code"></code></pre><button type="button" id="copy">Copy</button></div>
+      </section>
+    </fieldset>
+  </main>
+  <footer>
+    Created with <a href="../demos/" target="_blank" rel="noopener">ColorAide</a>.
+    Copyright &copy; 2020 - 2026 <a href="https://github.com/facelessuser">Isaac Muse</a>
+  </footer>
+
+  <script type="text/plain" id="worker-python">
+import json
+import math
+from coloraide.everything import ColorAll as Color
+from coloraide.harmonies import from_cylinder, get_cylinder
+
+# Where lightness, chroma, and hue are, and the largest lightness.
+# RYB is mixed like paint, where nothing is white, so its lightness goes the other way.
+WHEELS = {
+    'oklch': (0, 1, 2, 1.0, False),
+    'ryb': (2, 1, 0, 1.0, True),
+    'srgb': (2, 1, 0, 1.0, False),
+    'okhsl': (2, 1, 0, 1.0, False),
+    'lch-d65': (0, 1, 2, 100.0, False),
+    'hct': (2, 1, 0, 100.0, False),
+    'jzczhz': (0, 1, 2, Color('white').convert('jzczhz')[0], False),
+    'cam16-jmh': (0, 1, 2, 100.0, False)
+}
+RADIUS = {}
+GAMUT = 'srgb'
+
+
+def setup(gamut):
+    """Find how much chroma each wheel has to show."""
+
+    global GAMUT
+    GAMUT = gamut
+    for name, (_, c, *_rest) in WHEELS.items():
+        if name in ('ryb', 'srgb', 'okhsl'):
+            RADIUS[name] = 1.0
+            continue
+        most = 0.0
+        for i in range(6):
+            for j in range(12):
+                b = j / 12
+                # Go around the most vivid colors
+                n = [(1, b, 0), (1 - b, 1, 0), (0, 1, b), (0, 1 - b, 1), (b, 0, 1), (1, 0, 1 - b)][i]
+                most = max(most, Color(gamut, n).convert(name)[c])
+        RADIUS[name] = most * 1.02
+
+
+def at(space, h, r, l):
+    """Get the color at a place on a wheel."""
+
+    li, ci, hi, top, flip = WHEELS[space]
+    coords = [0.0] * 3
+    coords[li] = (1 - l if flip else l) * top
+    coords[ci] = r * RADIUS[space]
+    coords[hi] = h % 360
+    return from_cylinder(Color(space, [0, 0, 0]), coords)
+
+
+def where(color, space):
+    """Get the place of a color on a wheel."""
+
+    li, ci, hi, top, flip = WHEELS[space]
+    color = color.convert(space)
+    if space in ('ryb', 'srgb'):
+        color.clip()
+    coords = get_cylinder(color)[0]
+    l = coords[li] / top
+    h = coords[hi]
+    return [0.0 if math.isnan(h) else h % 360, coords[ci] / RADIUS[space], 1 - l if flip else l]
+
+
+def fit(color):
+    """Get what the screen can show."""
+
+    return color.convert(GAMUT).fit()
+
+
+def css(color):
+    """Get a color for CSS."""
+
+    return color.to_string(hex=True) if GAMUT == 'srgb' else color.to_string(precision=4)
+
+
+def gray(color):
+    """Get a gray that is as light as a color."""
+
+    y = color.convert('xyz-d65')[1]
+    white = Color('white').convert('xyz-d65')
+    return css(fit(Color('xyz-d65', [v * y for v in white[:3]])))
+
+
+def options(job):
+    """Get the options of a harmony."""
+
+    return {'count': job['count']} if job['kind'] in ('mono', 'wheel') else {}
+
+
+def solve(data):
+    """Get the harmony."""
+
+    job = json.loads(data)
+    space = job['space']
+    bad = False
+    if job.get('set'):
+        try:
+            color = Color(job['set'])
+            job['h'], job['r'], job['l'] = where(color, space)
+        except ValueError:
+            bad = True
+    # Use what the code on the page has
+    seed = at(space, job['h'], job['r'], job['l'])
+    seed = Color(space, [round(c, 5) for c in seed[:-1]])
+    colors = seed.harmony(job['kind'], space=space, **options(job))
+    out = []
+    for c in colors:
+        shown = fit(c)
+        ok = c.in_gamut(GAMUT, tolerance=0.002)
+        out.append({
+            'css': css(shown), 'gray': gray(shown), 'at': where(c, space), 'ok': ok,
+            'got': where(shown, space), 'light': shown.convert('lch-d65')[0]
+        })
+    h = seed.convert('oklch').get('hue', nans=False)
+    c = min(1, seed.convert('oklch')['chroma'] / 0.1)
+    extra = [fit(Color('oklch', [0.96, 0.018 * c, h])), fit(Color('oklch', [0.24, 0.04 * c, h]))]
+    return json.dumps({
+        'colors': out, 'paper': [css(extra[0]), gray(extra[0])], 'ink': [css(extra[1]), gray(extra[1])],
+        'seed': seed[:-1], 'place': [job['h'], job['r'], job['l']], 'bad': bad,
+        'hex': fit(seed).convert('srgb').to_string(hex=True)
+    })
+
+
+def disc(space, l, hues, rings):
+    """Get the colors on a wheel, one hue at a time, and how far they can be shown."""
+
+    for i in range(hues):
+        h = i * 360 / hues
+        row = []
+        for j in range(rings + 1):
+            row.append([round(v * 255) for v in fit(at(space, h, j / rings, l))[:-1]])
+        edge = 1.0
+        if not at(space, h, 1.0, l).in_gamut(GAMUT, tolerance=0.002):
+            lo, hi = 0.0, 1.0
+            for _ in range(8):
+                mid = (lo + hi) / 2
+                if at(space, h, mid, l).in_gamut(GAMUT, tolerance=0.002):
+                    lo = mid
+                else:
+                    hi = mid
+            edge = lo
+        yield {'row': row, 'edge': edge}
+
+
+def others(data):
+    """Get the same harmony on every wheel, one wheel at a time."""
+
+    job = json.loads(data)
+    base = at(job['space'], job['h'], job['r'], job['l'])
+    for space in WHEELS:
+        seed = base.convert(space)
+        if space in ('ryb', 'srgb'):
+            seed.clip()
+        start = where(seed, space)[0]
+        ring = [css(fit(c)) for c in seed.harmony('wheel', space=space, count=36)]
+        colors = seed.harmony(job['kind'], space=space, **options(job))
+        yield {
+            'space': space, 'ring': ring, 'colors': [css(fit(c)) for c in colors],
+            'turns': [where(c, space)[0] - start for c in colors]
+        }
+
+
+def step(source):
+    """Get the next part as text, or nothing if that was the last."""
+
+    part = next(source, None)
+    return None if part is None else json.dumps(part)
+  </script>
+
+  <script type="text/plain" id="worker-js">
+import {loadPyodide} from 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.mjs'
+
+let begin = null
+const started = new Promise(resolve => { begin = resolve })
+let job = null
+let wake = null
+
+self.onmessage = ({data}) => {
+  if (data.init) {
+    begin(data.init)
+    return
+  }
+  // Only the latest matters
+  job = data
+  if (wake) {
+    wake()
+    wake = null
+  }
+}
+
+const rest = ms => new Promise(resolve => setTimeout(resolve, ms))
+
+async function run() {
+  const init = await started
+  const pyodide = await loadPyodide({fullStdLib: false})
+  await pyodide.loadPackage(init.wheel)
+  pyodide.runPython(init.python)
+  const [setup, solve, disc, others, step] = ['setup', 'solve', 'disc', 'others', 'step'].map(n => pyodide.globals.get(n))
+  setup(init.gamut)
+  self.postMessage({type: 'ready'})
+
+  // Collect all parts, but give up as soon as there is something newer to do
+  async function collect(source) {
+    const parts = []
+    try {
+      while (true) {
+        const until = performance.now() + 25
+        while (performance.now() < until) {
+          const part = step(source)
+          if (part === undefined || part === null) {
+            return parts
+          }
+          parts.push(JSON.parse(part))
+        }
+        await rest(0)
+        if (job) {
+          return null
+        }
+      }
+    } finally {
+      source.destroy()
+    }
+  }
+
+  let drawn = ''
+  while (true) {
+    if (!job) {
+      await new Promise(resolve => { wake = resolve })
+    }
+    const now = job
+    job = null
+    try {
+      const result = JSON.parse(solve(JSON.stringify(now)))
+      self.postMessage({type: 'solved', result, set: now.set})
+      const [h, r, l] = result.place
+      const key = `${now.space} ${l.toFixed(4)}`
+      if (!drawn.startsWith(key)) {
+        const parts = await collect(disc(now.space, l, 24, 4))
+        if (parts) {
+          drawn = key
+          self.postMessage({type: 'disc', space: now.space, parts, size: 150})
+        }
+      }
+      // Wait for things to settle down, but not if there is something new
+      if (!job) {
+        await Promise.race([rest(90), new Promise(resolve => { wake = resolve })])
+        wake = null
+      }
+      if (job) {
+        continue
+      }
+      if (drawn !== `${key} fine`) {
+        const parts = await collect(disc(now.space, l, 90, 12))
+        if (!parts) {
+          continue
+        }
+        drawn = `${key} fine`
+        self.postMessage({type: 'disc', space: now.space, parts, size: 440})
+      }
+      const parts = await collect(others(JSON.stringify({...now, h, r, l})))
+      if (parts) {
+        self.postMessage({type: 'others', parts})
+      }
+    } catch (err) {
+      self.postMessage({type: 'error', message: String(err)})
+    }
+    await rest(0)
+  }
+}
+
+run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
+  </script>
+
+  <script>
+(() => {
+    let package = 'coloraide-8.17.4-py3-none-any.whl'
+    package = new URL(`../playground/${package}`, window.location.href).href
+
+    const $ = id => document.getElementById(id)
+    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
+
+    const KINDS = {
+      complement: ['Complementary', [0, 180]],
+      split: ['Split complementary', [210, 0, 150]],
+      analogous: ['Analogous', [-30, 0, 30]],
+      triad: ['Triadic', [0, 120, 240]],
+      square: ['Square', [0, 90, 180, 270]],
+      rectangle: ['Rectangular', [0, 30, 180, 210]],
+      mono: ['Monochromatic', null],
+      wheel: ['Evenly spaced', null]
+    }
+    const WHEELS = {
+      oklch: ['OkLCh', 'ColorAide’s default. A perceptual wheel, where hues are steady and lightness stays the same all the way around.'],
+      ryb: ['RYB', 'The painter’s wheel, with red, yellow, and blue as primaries. It can’t make every color, so yours may change a little.'],
+      srgb: ['sRGB', 'The wheel of screens, with red, green, and blue as primaries. This is what HSL in CSS uses.'],
+      okhsl: ['Okhsl', 'Shaped like HSL, but with the hues of OkLCh. Every color on it can be shown, so chroma changes on the way around.'],
+      'lch-d65': ['CIE LCh', 'The older perceptual wheel. Blues lean toward purple in it.'],
+      hct: ['HCT', 'The wheel of Material Design, with hues from CAM16 and lightness from CIE Lab.'],
+      jzczhz: ['JzCzhz', 'Made for high dynamic range, with hues that stay the same when they get lighter or darker.'],
+      'cam16-jmh': ['CAM16', 'Made to predict how colors look under different viewing conditions.']
+    }
+    const PRESETS = {
+      'The opposite of red, in paint': {kind: 'complement', space: 'ryb', set: '#e0322b', picture: 'poster', lesson: 'Ask a painter for the opposite of red, and the answer is green. Now choose the sRGB wheel below, and it is cyan. Neither is wrong, as they are different wheels.'},
+      'The opposite of red, on screens': {kind: 'complement', space: 'srgb', set: '#e0322b', picture: 'poster', lesson: 'On the wheel of screens, the opposite of red is cyan: all the light that red leaves out. It is also a lot lighter than red.'},
+      'Four that are equally light': {kind: 'square', space: 'oklch', set: '#cf6a4b', picture: 'hills', gray: true, lesson: 'OkLCh keeps lightness the same, so without color there is almost nothing left to see. Good for colors that shouldn’t compete, and bad for text on a background.'},
+      'Four that are not': {kind: 'square', space: 'srgb', set: '#cf6a4b', picture: 'hills', gray: true, lesson: 'The same color and harmony as before, but on the sRGB wheel. It pays no attention to how light colors look, so the picture is still there without color.'},
+      'Colors that don’t exist': {kind: 'triad', space: 'oklch', set: '#2545e8', picture: 'poster', lesson: 'Most screens can’t show a green or a red as vivid as this blue at the same lightness. Whatever is past the line is brought back to the closest color that can be shown.'},
+      'Neighbors': {kind: 'analogous', space: 'oklch', set: '#d9822b', picture: 'hills', lesson: 'Colors next to each other are the calmest harmony, and the one where wheels disagree the least.'},
+      'One hue': {kind: 'mono', space: 'oklch', set: '#3a7d6e', count: 6, picture: 'page', lesson: 'Only one hue, mixed with black and with white. This one works well for a page, as there is something light and something dark to pick from.'}
+    }
+    const PICTURES = {poster: 'Poster', hills: 'Landscape', page: 'Website'}
+
+    const state = {space: 'oklch', kind: 'complement', count: 6, h: 28, r: 0.6, l: 0.6, picture: 'poster', shift: 0, gray: false, preset: ''}
+    let pending = ''
+    let solved = null
+    let typing = false
+
+    const wide = CSS.supports('color: color(display-p3 1 0 0)') && window.matchMedia('(color-gamut: p3)').matches
+    const gamut = wide ? 'display-p3' : 'srgb'
+
+    const source = new Blob([$('worker-js').textContent], {type: 'text/javascript'})
+    const worker = new Worker(URL.createObjectURL(source), {type: 'module'})
+    worker.postMessage({init: {wheel: package, python: $('worker-python').textContent, gamut}})
+
+    // ---- The wheel ----
+
+    const canvas = $('wheel')
+    const [surface, graySurface] = [document.createElement('canvas'), document.createElement('canvas')]
+    const decode = Array.from({length: 256}, (_, v) => v <= 10.31 ? v / 3294.6 : ((v / 255 + 0.055) / 1.055) ** 2.4)
+    const luminance = wide ? [0.22897, 0.69174, 0.07929] : [0.21264, 0.71517, 0.07219]
+    let painted = null
+
+    // Get the wheel, but with grays that are as light as the colors
+    function paintGray() {
+      if (!graySurface.width) {
+        const size = painted.width
+        const img = new ImageData(new Uint8ClampedArray(painted.data), size, size, {colorSpace: gamut})
+        for (let k = 0; k < img.data.length; k += 4) {
+          const y = luminance[0] * decode[img.data[k]] + luminance[1] * decode[img.data[k + 1]] + luminance[2] * decode[img.data[k + 2]]
+          img.data[k] = img.data[k + 1] = img.data[k + 2] = 255 * (y <= 0.0031308 ? y * 12.92 : 1.055 * y ** (1 / 2.4) - 0.055)
+        }
+        graySurface.width = graySurface.height = size
+        graySurface.getContext('2d', {colorSpace: gamut}).putImageData(img, 0, 0)
+      }
+      return graySurface
+    }
+
+    // Fill in what is between the colors that Python has worked out
+    function paintDisc({parts, size}) {
+      surface.width = surface.height = size
+      const ctx = surface.getContext('2d', {colorSpace: gamut})
+      const img = ctx.createImageData(size, size, {colorSpace: gamut})
+      const [hues, rings] = [parts.length, parts[0].row.length - 1]
+      const half = size / 2
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const [dx, dy] = [(x + 0.5 - half) / half, (y + 0.5 - half) / half]
+          const r = Math.hypot(dx, dy)
+          if (r > 1.01) {
+            continue
+          }
+          const h = (Math.atan2(dx, -dy) / (2 * Math.PI) + 1) % 1 * hues
+          const i = Math.floor(h) % hues
+          const [one, two] = [parts[i], parts[(i + 1) % hues]]
+          const u = h - Math.floor(h)
+          const v = Math.min(r, 1) * rings
+          const j = Math.min(rings - 1, Math.floor(v))
+          const w = v - j
+          const past = r - (one.edge + (two.edge - one.edge) * u)
+          const dim = one.edge > 0.999 && two.edge > 0.999 ? 1 : 1 - 0.68 * clamp(past * half + 0.5, 0, 1)
+          const k = (y * size + x) * 4
+          for (let c = 0; c < 3; c++) {
+            const a = one.row[j][c] + (one.row[j + 1][c] - one.row[j][c]) * w
+            const b = two.row[j][c] + (two.row[j + 1][c] - two.row[j][c]) * w
+            img.data[k + c] = 34 + (a + (b - a) * u - 34) * dim
+          }
+          img.data[k + 3] = 255 * clamp((1 - r) * half + 0.5, 0, 1)
+        }
+      }
+      ctx.putImageData(img, 0, 0)
+      painted = img
+      graySurface.width = 0
+      schedule()
+    }
+
+    const spot = (h, r, half) => [half + Math.sin(h * Math.PI / 180) * r * (half - 14), half - Math.cos(h * Math.PI / 180) * r * (half - 14)]
+
+    function drawWheel() {
+      if (!solved) {
+        return
+      }
+      const width = canvas.getBoundingClientRect().width
+      const ratio = window.devicePixelRatio || 1
+      const size = Math.round(width * ratio)
+      if (canvas.width !== size) {
+        canvas.width = canvas.height = size
+      }
+      const ctx = canvas.getContext('2d', {colorSpace: gamut})
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+      ctx.clearRect(0, 0, width, width)
+      const half = width / 2
+      if (painted) {
+        ctx.drawImage(state.gray ? paintGray() : surface, 14, 14, width - 28, width - 28)
+      }
+
+      const line = (points, close) => {
+        for (const [style, thick] of [['rgb(0 0 0 / 0.75)', 4], ['#fff', 1.75]]) {
+          ctx.beginPath()
+          points.forEach(p => ctx.lineTo(...p))
+          if (close) {
+            ctx.closePath()
+          }
+          ctx.strokeStyle = style
+          ctx.lineWidth = thick
+          ctx.stroke()
+        }
+      }
+      const colors = solved.colors
+      const points = colors.map(c => spot(c.at[0], Math.min(c.at[1], 1), half))
+      ctx.lineJoin = 'round'
+      if (state.kind === 'split' || state.kind === 'analogous') {
+        // These come from the color in the middle
+        const center = [half, half]
+        points.forEach(p => line([center, p]))
+      } else {
+        line(points, state.kind !== 'mono' && points.length > 2)
+      }
+
+      const main = seedAt()
+      const order = colors.map((_, i) => i).sort((a, b) => (a === main) - (b === main))
+      for (const i of order) {
+        const c = colors[i]
+        const [x, y] = points[i]
+        const color = state.gray ? c.gray : c.css
+        if (!c.ok) {
+          const [gx, gy] = spot(c.got[0], Math.min(c.got[1], 1), half)
+          ctx.setLineDash([3, 4])
+          line([[x, y], [gx, gy]])
+          ctx.setLineDash([])
+          ctx.beginPath()
+          ctx.arc(gx, gy, 5, 0, 7)
+          ctx.fillStyle = color
+          ctx.fill()
+          ctx.strokeStyle = '#fff'
+          ctx.lineWidth = 1.5
+          ctx.stroke()
+        }
+        const large = i === main ? 13 : 10
+        ctx.beginPath()
+        ctx.arc(x, y, large, 0, 7)
+        ctx.fillStyle = c.ok ? color : '#222'
+        ctx.fill()
+        ctx.strokeStyle = '#fff'
+        ctx.lineWidth = i === main ? 3 : 2
+        ctx.stroke()
+        ctx.beginPath()
+        ctx.arc(x, y, large + 2, 0, 7)
+        ctx.strokeStyle = 'rgb(0 0 0 / 0.75)'
+        ctx.lineWidth = 1
+        ctx.stroke()
+        if (!c.ok) {
+          ctx.beginPath()
+          ctx.moveTo(x - 4, y - 4)
+          ctx.lineTo(x + 4, y + 4)
+          ctx.moveTo(x + 4, y - 4)
+          ctx.lineTo(x - 4, y + 4)
+          ctx.strokeStyle = '#fff'
+          ctx.stroke()
+        }
+      }
+    }
+
+    let queued = false
+    function schedule() {
+      if (!queued) {
+        queued = true
+        requestAnimationFrame(() => {
+          queued = false
+          drawWheel()
+        })
+      }
+    }
+
+    // How far each color is turned from the one that is chosen
+    const turns = () => state.kind === 'mono' ? [0] : state.kind === 'wheel' ? Array.from({length: state.count}, (_, i) => i * 360 / state.count) : KINDS[state.kind][1]
+    function seedAt() {
+      if (state.kind !== 'mono') {
+        return turns().indexOf(0)
+      }
+      let best = 0
+      solved.colors.forEach((c, i) => {
+        const far = k => Math.abs(k.at[2] - solved.place[2])
+        if (far(c) < far(solved.colors[best])) {
+          best = i
+        }
+      })
+      return best
+    }
+
+    // ---- The pictures ----
+
+    // Paper is 'p' and ink is 'i', and all others are colors of the harmony
+    const paint = c => typeof c === 'number' ? `var(--c${c})` : c === 'p' ? 'var(--paper)' : 'var(--ink)'
+    const shape = {
+      rect: (x, y, w, h, c, r = 0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${paint(c)}"/>`,
+      disc: (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${paint(c)}"/>`,
+      path: (d, c) => `<path d="${d}" fill="${paint(c)}"/>`
+    }
+
+    function poster(n) {
+      const {rect, disc, path} = shape
+      const s = 100
+      // For each tile: what it is, the color behind it, and the color of it
+      const tiles = [
+        ['q0', 'p', 0], ['disc', 1, 'p'], ['q1', 0, 2], ['bars', 'p', 'i'],
+        ['half', 2, 1], ['q2', 'p', 1], ['q3', 1, 0], ['q0', 3, 'p'],
+        ['ring', 'i', 0], ['bars', 0, 3], ['q1', 'p', 'i'], ['disc', 2, 0],
+        ['q3', 1, 'p'], ['half', 'p', 3], ['ring', 2, 1], ['q2', 'i', 1]
+      ]
+      return tiles.map(([kind, back, front], i) => {
+        if (typeof back === 'number' && typeof front === 'number' && back % n === front % n) {
+          // With only a few colors, these would be the same
+          front = 'p'
+        }
+        const [x, y] = [i % 4 * s, Math.floor(i / 4) * s]
+        let out = rect(x, y, s + 0.5, s + 0.5, back)
+        if (kind === 'disc') {
+          out += disc(x + 50, y + 50, 34, front)
+        } else if (kind === 'ring') {
+          out += disc(x + 50, y + 50, 40, front) + disc(x + 50, y + 50, 20, back)
+        } else if (kind === 'half') {
+          out += path(`M${x} ${y + 50}a50 50 0 0 1 100 0zM${x} ${y + 100}a50 50 0 0 1 100 0z`, front)
+        } else if (kind === 'bars') {
+          out += [0, 1, 2, 3].map(k => rect(x, y + 6 + k * 25, s, 12.5, front)).join('')
+        } else {
+          out += path([
+            `M${x} ${y}h100a100 100 0 0 1 -100 100z`, `M${x + s} ${y}v100a100 100 0 0 1 -100 -100z`,
+            `M${x + s} ${y + s}h-100a100 100 0 0 1 100 -100z`, `M${x} ${y + s}v-100a100 100 0 0 1 100 100z`
+          ][kind[1]], front)
+        }
+        return out
+      }).join('')
+    }
+
+    function hills(n) {
+      const {rect, disc, path} = shape
+      const tree = (x, y, h, c) => path(`M${x} ${y - h}l${h * 0.28} ${h}h${-h * 0.56}z`, c)
+      return [
+        rect(0, 0, 400, 400, 'p'), disc(282, 112, 52, 0),
+        path('M0 176L74 96l58 62 52-46 88 92 60-58 68 60v220H0z', 1),
+        path('M0 232c70-44 140-34 206-6s132 30 194-12v186H0z', 2 % n),
+        path('M0 296c90-46 160 8 236 2s112-44 164-46v148H0z', 3 % n),
+        path('M0 352c80-30 190-24 262 2s100 10 138-6v52H0z', 4 % n),
+        path('M250 400c-30-26 20-34 0-56s-46-22-22-46l12 0c-14 22 26 24 40 46s-6 34 30 56z', 'p'),
+        tree(58, 356, 92, 'i'), tree(92, 362, 64, 'i'), tree(340, 356, 78, 'i'), tree(372, 352, 54, 'i')
+      ].join('')
+    }
+
+    function page() {
+      const {rect, disc, path} = shape
+      const words = (x, y, list, c, h = 7) => list.map((w, i) => rect(x, y + i * (h + 7), w, h, c, h / 2)).join('')
+      return [
+        rect(0, 0, 400, 400, 'p'), rect(0, 0, 400, 40, 'i'), disc(24, 20, 8, 0), words(270, 17, [28], 'p', 6),
+        words(310, 17, [28], 'p', 6), words(350, 17, [28], 'p', 6),
+        rect(0, 40, 400, 150, 0), words(28, 72, [150, 110], 'p', 15), words(28, 124, [130], 'p', 6),
+        rect(28, 146, 78, 26, 1, 13), disc(306, 115, 52, 1), path('M306 63a52 52 0 0 1 0 104z', 2), disc(306, 115, 22, 'p'),
+        ...[0, 1, 2].flatMap(i => {
+          const x = 24 + i * 121
+          return [rect(x, 212, 110, 92, i + 1, 8), disc(x + 24, 238, 11, 'p'), words(x + 14, 262, [76, 52], 'p', 6)]
+        }),
+        ...[34, 52, 40, 66, 48, 72, 58].map((h, i) => rect(24 + i * 26, 388 - h, 18, h, i % 4, 3)),
+        words(226, 330, [150, 132, 144, 90], 'i', 6)
+      ].join('')
+    }
+
+    function recolor() {
+      const k = state.gray ? 'gray' : 'css'
+      const colors = solved.colors
+      const from = seedAt()
+      const style = $('art').style
+      for (let i = 0; i < 4; i++) {
+        // With many colors, take them from all over
+        const every = Math.max(1, Math.floor(colors.length / 4))
+        style.setProperty(`--c${i}`, colors[(from + i * every + state.shift) % colors.length][k])
+      }
+      style.setProperty('--paper', solved.paper[state.gray ? 1 : 0])
+      style.setProperty('--ink', solved.ink[state.gray ? 1 : 0])
+    }
+
+    // ---- State ----
+
+    let timer = 0
+    function remember() {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        const params = new URLSearchParams()
+        for (const key of ['space', 'kind', 'count', 'picture', 'shift']) {
+          params.set(key, state[key])
+        }
+        params.set('h', Number(state.h.toFixed(6)))
+        params.set('r', Number(state.r.toFixed(8)))
+        params.set('l', Number(state.l.toFixed(8)))
+        if (state.gray) {
+          params.set('gray', 1)
+        }
+        window.history.replaceState(null, '', `?${params}`)
+      }, 300)
+    }
+
+    function code() {
+      const count = state.kind === 'mono' || state.kind === 'wheel' ? `, count=${state.count}` : ''
+      const end = gamut === 'srgb' ? `color.convert('srgb').to_string(hex=True)` : `color.convert('display-p3').to_string()`
+      return [
+        'from coloraide.everything import ColorAll as Color', '',
+        `color = Color('${state.space}', [${solved.seed.map(v => Number(v.toFixed(5))).join(', ')}])`,
+        `for color in color.harmony('${state.kind}', space='${state.space}'${count}):`,
+        `    print(${end})`
+      ].join('\n')
+    }
+
+    function sync() {
+      $('preset').value = state.preset
+      $('kind').value = state.kind
+      $('space').value = state.space
+      $('picture').value = state.picture
+      $('about').textContent = WHEELS[state.space][1]
+      $('count-row').style.display = state.kind === 'mono' || state.kind === 'wheel' ? '' : 'none'
+      $('count').value = state.count
+      $('count-out').textContent = state.count
+      $('gray').setAttribute('aria-pressed', state.gray)
+      $('h').value = state.h
+      $('r').value = state.r
+      $('l').value = state.l
+      $('h-out').textContent = `${Math.round(state.h)}°`
+      $('r-out').textContent = `${Math.round(state.r * 100)}%`
+      $('l-out').textContent = `${Math.round(state.l * 100)}%`
+    }
+
+    function change(custom = true) {
+      if (custom && state.preset) {
+        state.preset = ''
+      }
+      sync()
+      const {space, kind, count, h, r, l} = state
+      worker.postMessage({space, kind, count, h, r, l, set: pending})
+      remember()
+    }
+
+    function load(name) {
+      const p = PRESETS[name]
+      Object.assign(state, {kind: p.kind, space: p.space, picture: p.picture, count: p.count || state.count, gray: !!p.gray, shift: 0, preset: name})
+      pending = p.set
+      typing = false
+      $('lesson').textContent = p.lesson
+      draw()
+      change(false)
+    }
+
+    let drawn = ''
+    function draw() {
+      const n = solved ? Math.min(4, solved.colors.length) : 4
+      const key = `${state.picture} ${n}`
+      if (key !== drawn) {
+        drawn = key
+        $('art').innerHTML = {poster, hills, page}[state.picture](n)
+      }
+    }
+
+    // ---- What Python has worked out ----
+
+    function update(data, set) {
+      if (set && set === pending) {
+        pending = ''
+        if (!data.bad) {
+          [state.h, state.r, state.l] = data.place
+        }
+        $('text').setAttribute('aria-invalid', data.bad)
+        sync()
+        remember()
+      }
+      solved = data
+      const list = turns()
+      $('palette').replaceChildren(...data.colors.map((c, i) => {
+        const li = document.createElement('li')
+        const swatch = document.createElement('span')
+        swatch.style.background = state.gray ? c.gray : c.css
+        const [value, turn] = [document.createElement('code'), document.createElement('code')]
+        value.textContent = c.css
+        value.title = c.css
+        turn.textContent = state.kind === 'mono' ? `L* ${c.light.toFixed(0)}` : `${((list[i] || 0) + 540) % 360 - 180}° · L* ${c.light.toFixed(0)}`.replace(/^-180/, '180').replace(/(\.\d)\d+°/, '$1°')
+        li.append(swatch, value, turn)
+        return li
+      }))
+      const lights = data.colors.map(c => c.light)
+      const [low, high] = [Math.round(Math.min(...lights)), Math.round(Math.max(...lights))]
+      const lost = data.colors.filter(c => !c.ok).length
+      const screen = wide ? 'Display P3' : 'sRGB'
+      const parts = [high - low <= 6 ? `${lights.length === 2 ? 'Both' : 'All of them'} are about equally light, with an L* of ${low === high ? low : `${low} to ${high}`}.` : `How light they are goes from an L* of ${low} to ${high}.`]
+      if (lost) {
+        parts.push(`${lost === 1 ? 'One' : lost} of them can’t be shown in ${screen}, so the closest ${lost === 1 ? 'color is' : 'colors are'} used instead.`)
+      }
+      $('facts').textContent = parts.join(' ')
+      if (!typing) {
+        $('text').value = data.hex
+      }
+      $('pick').value = data.hex
+      $('code').textContent = code()
+      draw()
+      recolor()
+      schedule()
+    }
+
+    function updateOthers({parts}) {
+      const had = document.activeElement && document.activeElement.dataset.space
+      $('others').replaceChildren(...parts.map(p => {
+        const b = document.createElement('button')
+        b.type = 'button'
+        b.dataset.space = p.space
+        b.setAttribute('aria-pressed', p.space === state.space)
+        const ring = document.createElement('div')
+        ring.className = 'ring'
+        const line = document.createElement('i')
+        line.style.background = `conic-gradient(${[...p.ring, p.ring[0]].join(', ')})`
+        const at = p.turns.map(t => [50 + 43 * Math.sin(t * Math.PI / 180), 50 - 43 * Math.cos(t * Math.PI / 180)])
+        const lines = state.kind === 'split' || state.kind === 'analogous' ? at.map(a => `M50 50L${a}`).join('') : `M${at.join('L')}Z`
+        const svg = `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${lines}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>${at.map((a, i) => `<circle cx="${a[0]}" cy="${a[1]}" r="6" fill="${p.colors[i]}" stroke="#fff" stroke-width="2"/>`).join('')}</svg>`
+        ring.append(line)
+        ring.insertAdjacentHTML('beforeend', svg)
+        const chips = document.createElement('div')
+        chips.className = 'chips'
+        chips.append(...p.colors.map(c => {
+          const chip = document.createElement('b')
+          chip.style.background = c
+          return chip
+        }))
+        b.append(ring, WHEELS[p.space][0], chips)
+        b.addEventListener('click', () => choose(p.space))
+        return b
+      }))
+      if (had) {
+        $('others').querySelector(`[data-space="${had}"]`).focus()
+      }
+    }
+
+    // Use another wheel, but keep the color
+    function choose(space) {
+      if (space !== state.space) {
+        pending = pending || solved.colors[seedAt()].css
+        state.space = space
+        for (const b of $('others').children) {
+          b.setAttribute('aria-pressed', b.dataset.space === space)
+        }
+        change()
+      }
+    }
+
+    // ---- Controls ----
+
+    function setup() {
+      const custom = new Option('Custom', '')
+      custom.hidden = true
+      $('preset').append(custom, ...Object.keys(PRESETS).map(n => new Option(n, n)))
+      $('kind').append(...Object.entries(KINDS).map(([v, [t]]) => new Option(t, v)))
+      $('space').append(...Object.entries(WHEELS).map(([v, [t]]) => new Option(t, v)))
+      $('picture').append(...Object.entries(PICTURES).map(([v, t]) => new Option(t, v)))
+
+      const params = new URLSearchParams(window.location.search)
+      const has = (all, key) => Object.hasOwn(all, params.get(key) || '')
+      if (has(WHEELS, 'space') && has(KINDS, 'kind')) {
+        state.space = params.get('space')
+        state.kind = params.get('kind')
+        if (has(PICTURES, 'picture')) {
+          state.picture = params.get('picture')
+        }
+        for (const [key, lo, hi, whole] of [['h', 0, 360], ['r', 0, 1], ['l', 0.05, 0.98], ['count', 2, 12, true], ['shift', 0, 11, true]]) {
+          const value = parseFloat(params.get(key))
+          if (Number.isFinite(value)) {
+            state[key] = clamp(whole ? Math.round(value) : value, lo, hi)
+          }
+        }
+        state.gray = params.get('gray') === '1'
+        draw()
+        change()
+      } else {
+        load(Object.keys(PRESETS)[0])
+      }
+
+      $('preset').addEventListener('change', e => load(e.target.value))
+      $('kind').addEventListener('change', e => {
+        state.kind = e.target.value
+        change()
+      })
+      $('space').addEventListener('change', e => choose(e.target.value))
+      $('count').addEventListener('input', e => {
+        state.count = Number(e.target.value)
+        change()
+      })
+      for (const key of ['h', 'r', 'l']) {
+        $(key).addEventListener('input', e => {
+          state[key] = Number(e.target.value)
+          pending = ''
+          typing = false
+          change()
+        })
+      }
+      const enter = (text, typed) => {
+        typing = typed
+        pending = text.trim()
+        if (pending) {
+          change()
+        }
+      }
+      $('pick').addEventListener('input', e => enter(e.target.value, false))
+      $('text').addEventListener('input', e => enter(e.target.value, true))
+      $('text').addEventListener('blur', () => {
+        typing = false
+        $('text').value = solved.hex
+        $('text').setAttribute('aria-invalid', false)
+      })
+      $('picture').addEventListener('change', e => {
+        state.picture = e.target.value
+        draw()
+        remember()
+      })
+      $('shift').addEventListener('click', () => {
+        state.shift = (state.shift + 1) % solved.colors.length
+        recolor()
+        remember()
+      })
+      $('gray').addEventListener('click', () => {
+        state.gray = !state.gray
+        sync()
+        update(solved)
+        remember()
+      })
+
+      // Any of the colors can be dragged, and all others follow
+      let held = null
+      const place = e => {
+        const b = canvas.getBoundingClientRect()
+        const half = b.width / 2
+        return [e.clientX - b.left, e.clientY - b.top, half]
+      }
+      const move = e => {
+        const [x, y, half] = place(e)
+        const [dx, dy] = [x - half + held.dx, y - half + held.dy]
+        state.h = ((Math.atan2(dx, -dy) * 180 / Math.PI - held.turn) % 360 + 360) % 360
+        state.r = clamp(Math.hypot(dx, dy) / (half - 14), 0, 1)
+        pending = ''
+        typing = false
+        change()
+      }
+      canvas.addEventListener('pointerdown', e => {
+        if (e.button) {
+          return
+        }
+        const [x, y, half] = place(e)
+        held = {turn: 0, dx: 0, dy: 0}
+        let near = 24
+        if (state.kind !== 'mono') {
+          solved.colors.forEach((c, i) => {
+            const [px, py] = spot(c.at[0], Math.min(c.at[1], 1), half)
+            const far = Math.hypot(px - x, py - y)
+            if (far < near) {
+              near = far
+              held = {turn: turns()[i], dx: px - x, dy: py - y}
+            }
+          })
+        }
+        canvas.setPointerCapture(e.pointerId)
+        move(e)
+      })
+      canvas.addEventListener('pointermove', e => {
+        if (held && canvas.hasPointerCapture(e.pointerId)) {
+          move(e)
+        }
+      })
+      canvas.addEventListener('keydown', e => {
+        const by = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1]}[e.key]
+        if (by) {
+          e.preventDefault()
+          const far = e.shiftKey ? 5 : 1
+          state.h = (state.h + by[0] * far * 2 + 360) % 360
+          state.r = clamp(state.r + by[1] * far * 0.01, 0, 1)
+          pending = ''
+          typing = false
+          change()
+        }
+      })
+      $('copy').addEventListener('click', async () => {
+        let label = 'Copied'
+        try {
+          await navigator.clipboard.writeText($('code').textContent)
+        } catch (err) {
+          label = 'Failed'
+        }
+        $('copy').textContent = label
+        setTimeout(() => { $('copy').textContent = 'Copy' }, 1200)
+      })
+
+      $('panel').disabled = false
+      $('status').textContent = ''
+      new ResizeObserver(schedule).observe(canvas)
+    }
+
+    worker.onmessage = ({data}) => {
+      if (data.type === 'ready') {
+        setup()
+      } else if (data.type === 'solved') {
+        update(data.result, data.set)
+      } else if (data.type === 'disc') {
+        if (data.space === state.space) {
+          paintDisc(data)
+        }
+      } else if (data.type === 'others') {
+        updateOthers(data)
+      } else if (data.type === 'failed') {
+        $('status').textContent = `ColorAide could not be loaded: ${data.message}`
+      } else {
+        $('status').textContent = `Something went wrong: ${data.message}`
+      }
+    }
+})()
+  </script>
+</body>
+</html>

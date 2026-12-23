@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ColorAide Temperature</title>
+  <style>
+    /* The interface is strictly achromatic so that it doesn't bias how the colors are perceived. */
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#d6d6d6, #242424);
+      --raised: light-dark(#e6e6e6, #303030);
+      --field: light-dark(#f6f6f6, #1a1a1a);
+      --line: light-dark(#a8a8a8, #505050);
+      --text: light-dark(#161616, #f0f0f0);
+      --muted: light-dark(#4c4c4c, #b4b4b4);
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Roboto Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.45 "Helvetica Neue", Helvetica, "Segoe UI", Arial, sans-serif;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    header, main, footer {
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 16px 24px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 24px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    p {
+      margin: 0;
+    }
+
+    .hint, .note, label {
+      color: var(--muted);
+    }
+
+    .note, label {
+      font-size: 13px;
+    }
+
+    main {
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+
+    #panel {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 400px;
+      gap: 24px 32px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      min-width: 0;
+    }
+
+    #panel:disabled {
+      opacity: 0.45;
+    }
+
+    #status {
+      margin-bottom: 16px;
+      padding: 8px 14px;
+      background: var(--field);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+
+    #status:empty {
+      display: none;
+    }
+
+    select, button {
+      min-width: 0;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+      color: var(--text);
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      background: var(--raised);
+    }
+
+    output, code {
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    :is(select, button, input, canvas):focus-visible {
+      outline: 2px solid var(--text);
+      outline-offset: 2px;
+    }
+
+    section {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+      align-content: start;
+      min-width: 0;
+    }
+
+    /* The room */
+    .stage {
+      position: relative;
+      border-radius: 6px;
+      overflow: hidden;
+      background: #000;
+      aspect-ratio: 8 / 5;
+    }
+
+    #room {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    #spot {
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      margin: -11px;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      box-shadow: 0 0 0 1.5px #000, inset 0 0 0 1.5px #000;
+      pointer-events: none;
+    }
+
+    #whites {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    #whites div {
+      display: grid;
+      grid-template-columns: 56px minmax(0, 1fr);
+      gap: 0 12px;
+      align-items: center;
+    }
+
+    .chip {
+      grid-row: span 2;
+      height: 44px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: var(--color);
+    }
+
+    /* The lights and the camera */
+    .source {
+      display: grid;
+      gap: 8px;
+      padding: 12px 14px 14px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--raised);
+    }
+
+    .source .title {
+      display: grid;
+      grid-template-columns: 1fr minmax(0, 190px);
+      align-items: center;
+      gap: 10px;
+    }
+
+    .source .title span {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .letter {
+      display: inline-grid;
+      place-items: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--text);
+      font: 700 12px/1 var(--mono);
+    }
+
+    .slide {
+      display: grid;
+      grid-template-columns: 84px minmax(0, 1fr) 72px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .slide output {
+      text-align: right;
+    }
+
+    .slide input {
+      appearance: none;
+      width: 100%;
+      height: 16px;
+      margin: 0;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--track, var(--field));
+      cursor: pointer;
+    }
+
+    .slide input::-webkit-slider-thumb {
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 3px solid #fff;
+      box-shadow: 0 0 0 1.5px #000, inset 0 0 0 1.5px #000;
+    }
+
+    .slide input::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 3px solid #fff;
+      background: transparent;
+      box-shadow: 0 0 0 1.5px #000, inset 0 0 0 1.5px #000;
+    }
+
+    .pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field {
+      display: grid;
+      gap: 4px;
+    }
+
+    /* The diagram */
+    #diagram {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 6px;
+      background: var(--field);
+      cursor: grab;
+      touch-action: none;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 6px 0 6px 10px;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+      font-weight: 400;
+      text-align: right;
+    }
+
+    thead th {
+      border: 0;
+      color: var(--muted);
+    }
+
+    :is(th, td):first-child {
+      padding-left: 0;
+      text-align: left;
+    }
+
+    td {
+      font-family: var(--mono);
+    }
+
+    .snippet {
+      position: relative;
+    }
+
+    .snippet pre {
+      margin: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+      overflow-x: auto;
+    }
+
+    .snippet button {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+    }
+
+    .wide {
+      grid-column: 1 / -1;
+    }
+
+    footer {
+      padding-top: 24px;
+      padding-bottom: 24px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 1060px) {
+      #panel {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 760px) {
+      header, main, footer {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      #whites {
+        grid-template-columns: 1fr;
+      }
+
+      .slide {
+        grid-template-columns: 74px minmax(0, 1fr) 66px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ColorAide Temperature</h1>
+    <p class="hint">Two lights, one camera. Only one of them can be white.</p>
+  </header>
+  <main>
+    <p id="status" role="status">Loading ColorAide…</p>
+    <fieldset id="panel" disabled>
+      <section aria-label="The room">
+        <div class="stage">
+          <canvas id="room" tabindex="0" role="img" aria-label="A room lit by a lamp on the right and a window on the left"></canvas>
+          <div id="spot" hidden></div>
+        </div>
+        <p id="lesson" class="note"></p>
+        <div id="whites">
+          <div><span class="chip" id="white-window"></span><strong>White, by the window</strong><span class="note" id="cast-window"></span></div>
+          <div><span class="chip" id="white-lamp"></span><strong>White, by the lamp</strong><span class="note" id="cast-lamp"></span></div>
+        </div>
+      </section>
+
+      <section aria-label="Lights and camera">
+        <div class="field"><label for="scene">Scene</label><select id="scene"></select></div>
+        <div id="sources" style="display: contents"></div>
+        <div class="pair">
+          <div class="field"><label for="cat">Adaptation</label><select id="cat"></select></div>
+          <div class="field"><label for="method">Temperature method</label><select id="method"></select></div>
+        </div>
+        <p class="note" id="cat-note" hidden></p>
+      </section>
+
+      <section aria-labelledby="diagram-title">
+        <h2 id="diagram-title">Where the lights are</h2>
+        <canvas id="diagram" role="img" aria-label="A chromaticity diagram with the black body curve"></canvas>
+        <p class="note">The curve is every color that something glows as it is heated. The lines that cross it are
+          isotherms: all colors on one have the same temperature, and D<sub>uv</sub> is how far along it they are, greener
+          above the curve and pinker below. Drag the lamp, window, or camera anywhere,
+          though warm lights can only be slightly green. The dashed line is the limit of
+          <span id="gamut-name"></span>.</p>
+      </section>
+
+      <section aria-labelledby="table-title">
+        <h2 id="table-title">Measured from the screen</h2>
+        <table>
+          <thead><tr><th>Color shown</th><th>Robertson 1968</th><th>Ohno 2013</th></tr></thead>
+          <tbody id="readings"></tbody>
+        </table>
+        <p class="note" id="reading-note"></p>
+      </section>
+
+      <section class="wide" aria-labelledby="code-title">
+        <h2 id="code-title">In Python</h2>
+        <div class="snippet"><pre><code id="code"></code></pre><button type="button" id="copy">Copy</button></div>
+      </section>
+    </fieldset>
+  </main>
+  <footer>
+    Created with <a href="../demos/" target="_blank" rel="noopener">ColorAide</a>.
+    Copyright &copy; 2020 - 2026 <a href="https://github.com/facelessuser">Isaac Muse</a>
+  </footer>
+
+  <script type="text/plain" id="worker-python">
+import json
+import math
+from coloraide.everything import ColorAll as Color
+from coloraide import algebra as alg
+from coloraide import cmfs
+from coloraide import util
+
+D65 = tuple(Color('white').xy())
+# The range where a temperature is still meaningful
+LOW, HIGH, DUV = 1000, 100000, 0.05
+
+
+def light(kelvin, duv, method):
+    """Get the color of a light without altering it to fit in a gamut."""
+
+    return Color.blackbody('xyz-d65', kelvin, duv, method=method, scale=False)
+
+
+def photograph(xyz, lit, balance, cat):
+    """Light a surface, and then correct it with the camera's white balance."""
+
+    # Get what a surface seen in daylight becomes under the light
+    xyz = Color.chromatic_adaptation(D65, lit, xyz, method=cat)
+    # The camera assumes that its white balance is the color of the light, and makes that white
+    return Color.chromatic_adaptation(balance, D65, xyz, method=cat)
+
+
+def matrix(lit, balance, cat, display):
+    """All of the steps are linear, so find the matrix that takes linear sRGB surfaces to the display."""
+
+    columns = []
+    for i in range(3):
+        c = Color('srgb-linear', [float(i == j) for j in range(3)]).convert('xyz-d65')
+        c[:-1] = photograph(c[:-1], lit, balance, cat)
+        columns.extend(c.convert(f'{display}-linear')[:-1])
+    return columns
+
+
+def shown(kelvin, duv, method, display):
+    """Get a light as the brightest color that the display can show."""
+
+    space = f'{display}-linear'
+    return Color.blackbody(display, kelvin, duv, method=method, scale_space=space)
+
+
+def response(color, cat):
+    """
+    Get the weakest cone response to a light, relative to daylight.
+
+    Adapting to a light divides by its responses. The warmest lights barely have any blue in them, and with some green
+    tint, the response becomes negative. No real light does that, and all blues would flip to yellow.
+    """
+
+    m = Color.CAT_MAP[cat].MATRIX
+    return min(
+        a / b for a, b in zip(alg.matmul(m, color.coords(nans=False)), alg.matmul(m, Color('white').convert('xyz-d65')[:-1]))
+    )
+
+
+def limits(mireds, tint):
+    """Find how far from the curve a light can be at each temperature and still be adapted to."""
+
+    # CMCCAT97 already can't adapt to the warmest lights that are on the curve, so it can't be used to set a limit
+    cats = [cat for cat in Color.CAT_MAP if response(light(1e6 / mireds[0], 0, 'robertson-1968'), cat) > 0]
+
+    def usable(kelvin, duv):
+        color = light(kelvin, duv, 'robertson-1968')
+        return all(response(color, cat) > 0.02 for cat in cats)
+
+    result = []
+    for m in mireds:
+        found = []
+        for sign in (-1, 1):
+            low, high = 0.0, tint
+            if usable(1e6 / m, sign * high):
+                low = high
+            else:
+                for _ in range(16):
+                    mid = (low + high) / 2
+                    if usable(1e6 / m, sign * mid):
+                        low = mid
+                    else:
+                        high = mid
+            found.append(sign * low)
+        result.append(found)
+    return result
+
+
+HUES = (
+    (25, 'pink'), (85, 'orange'), (112, 'yellow'), (170, 'green'), (215, 'cyan'), (285, 'blue'), (320, 'purple'),
+    (360, 'pink')
+)
+
+
+def white(columns, display):
+    """Show what white paper becomes, and describe it."""
+
+    rgb = [max(0.0, sum(columns[i::3])) * 0.86 for i in range(3)]
+    # Ease bright colors into the display's range the same way as the room
+    top = max(rgb)
+    if top > 0.7:
+        rgb = [v * (1 - 0.3 * math.exp((0.7 - top) / 0.3)) / top for v in rgb]
+    color = Color(f'{display}-linear', rgb)
+    _, chroma, hue = color.convert('oklch').coords(nans=False)
+    look = ''
+    if chroma > 0.01:
+        amount = 'slightly ' if chroma < 0.045 else 'very ' if chroma > 0.13 else ''
+        look = amount + next(name for limit, name in HUES if hue <= limit)
+    return {'white': css(color.convert(display), color=True), 'look': look}
+
+
+def css(light, **kwargs):
+    """Get CSS for a color that is in the display's gamut."""
+
+    return light.clone().clip().to_string(**kwargs)
+
+
+def info(display, mireds, tint):
+    """Describe everything that doesn't change."""
+
+    locus = []
+    temps = [1e6 / m for m in range(0, 1001, 5) if m]
+    for t in temps:
+        locus.append(light(t, 0, 'robertson-1968').uv('1960'))
+    isotherms = []
+    for t in (1000, 1500, 2000, 2500, 3000, 4000, 5000, 6500, 10000, 20000):
+        isotherms.append([t, *(light(t, d, 'robertson-1968').uv('1960') for d in (-0.03, 0.03))])
+    spectrum = [
+        list(util.xy_to_uv_1960(util.xyz_to_xyY(cmfs.CIE_1931_2DEG[w])[:2])) for w in range(400, 701, 2)
+    ]
+    rgb = [Color(display, [float(i == j) for j in range(3)]).uv('1960') for i in range(3)]
+    ramp = [css(shown(1e6 / m, 0, 'robertson-1968', display)) for m in mireds]
+    return json.dumps({
+        'cats': sorted(Color.CAT_MAP), 'methods': sorted(Color.CCT_MAP, reverse=True), 'locus': locus,
+        'isotherms': isotherms, 'spectrum': spectrum, 'limits': limits(mireds, tint), 'gamut': rgb, 'ramp': ramp
+    })
+
+
+def backdrop(display, columns, rows, box):
+    """Color the diagram."""
+
+    space = f'{display}-linear'
+    left, right, bottom, top = json.loads(box)
+    out = []
+    for r in range(rows):
+        for c in range(columns):
+            uv = [alg.lerp(left, right, (c + 0.5) / columns), alg.lerp(top, bottom, (r + 0.5) / rows)]
+            color = Color.chromaticity(display, uv, 'uv-1960', scale=True, scale_space=space, max_saturation=True)
+            out.extend(round(255 * alg.clamp(v, 0, 1)) for v in color.coords(nans=False))
+    return json.dumps(out)
+
+
+def solve(data):
+    """Get all the colors for the current lights."""
+
+    job = json.loads(data)
+    method, cat, display = job['method'], job['cat'], job['display']
+    camera = job['camera']
+    balance = light(*camera, method)
+    result = {'broken': response(balance, cat) <= 0}
+    balance = tuple(balance.xy())
+    for name in ('lamp', 'window', 'camera'):
+        kelvin, duv = job[name]
+        c = light(kelvin, duv, method)
+        s = shown(kelvin, duv, method, display)
+        result[name] = {
+            'uv': c.uv('1960'),
+            'css': css(s),
+            'inside': gamut_has(c, display),
+            'tint': [css(shown(kelvin, d / 100, method, display)) for d in range(-4, 5)],
+            'measured': [reading(s, m) for m in ('robertson-1968', 'ohno-2013')]
+        }
+        if name != 'camera':
+            result[name]['matrix'] = matrix(tuple(c.xy()), balance, cat, display)
+            result[name].update(white(result[name]['matrix'], display))
+    return json.dumps(result)
+
+
+def gamut_has(color, display):
+    """Check if the display can show a light's color at all, no matter how dim."""
+
+    rgb = color.convert(f'{display}-linear').coords(nans=False)
+    return min(rgb) > -1e-6
+
+
+def reading(color, method):
+    """Get the temperature of a color, or nothing if it is too far from the curve for that to mean something."""
+
+    kelvin, duv = color.cct(method=method)
+    if not (LOW - 20 <= kelvin <= HIGH and abs(duv) <= DUV + 0.005):
+        return None
+    return [kelvin, duv]
+
+
+def locate(uv, method):
+    """Get the temperature of a position in the diagram."""
+
+    return json.dumps(reading(Color.chromaticity('xyz-d65', json.loads(uv), 'uv-1960'), method))
+
+
+def meter(data):
+    """
+    Find the white balance that makes a spot in the room neutral.
+
+    The spot is given as the light that it reflects from the lamp and the window, as if both were white.
+    """
+
+    job = json.loads(data)
+    xyz = [0.0, 0.0, 0.0]
+    for name in ('lamp', 'window'):
+        spot = Color('srgb-linear', job['spot'][name]).convert('xyz-d65')
+        lit = tuple(light(*job[name], job['method']).xy())
+        part = Color.chromatic_adaptation(D65, lit, spot[:-1], method=job['cat'])
+        xyz = [a + b for a, b in zip(xyz, part)]
+    if max(xyz) < 1e-4:
+        return 'null'
+    return json.dumps(reading(Color('xyz-d65', xyz), job['method']))
+  </script>
+
+  <script type="text/plain" id="worker-js">
+import {loadPyodide} from 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.mjs'
+
+let begin = null
+const started = new Promise(resolve => { begin = resolve })
+const jobs = new Map()
+let wake = null
+
+self.onmessage = ({data}) => {
+  if (data.init) {
+    begin(data.init)
+    return
+  }
+  // Only the latest of each type matters
+  jobs.set(data.type, data)
+  if (wake) {
+    wake()
+    wake = null
+  }
+}
+
+async function run() {
+  const init = await started
+  const pyodide = await loadPyodide({fullStdLib: false})
+  await pyodide.loadPackage(init.wheel)
+  pyodide.runPython(init.python)
+  const [info, backdrop, solve, locate, meter] =
+    ['info', 'backdrop', 'solve', 'locate', 'meter'].map(n => pyodide.globals.get(n))
+  self.postMessage({type: 'ready', ...JSON.parse(info(init.display, init.mireds, init.tint))})
+  let painted = false
+
+  while (true) {
+    if (!jobs.size) {
+      if (!painted) {
+        painted = true
+        const [columns, rows] = [64, 36]
+        const rgb = JSON.parse(backdrop(init.display, columns, rows, JSON.stringify(init.box)))
+        self.postMessage({type: 'backdrop', columns, rows, rgb})
+        // Messages may have arrived while that was going on
+        await new Promise(resolve => setTimeout(resolve))
+        continue
+      }
+      await new Promise(resolve => { wake = resolve })
+    }
+    // Finding a temperature comes first as it changes what needs to be solved
+    const type = ['locate', 'meter', 'solve'].find(t => jobs.has(t))
+    const job = jobs.get(type)
+    jobs.delete(type)
+    try {
+      if (type === 'solve') {
+        self.postMessage({type: 'solved', ...JSON.parse(solve(JSON.stringify(job)))})
+      } else if (type === 'locate') {
+        self.postMessage({type: 'located', name: job.name, found: JSON.parse(locate(JSON.stringify(job.uv), job.method))})
+      } else {
+        self.postMessage({type: 'metered', found: JSON.parse(meter(JSON.stringify(job)))})
+      }
+    } catch (err) {
+      self.postMessage({type: 'error', message: String(err)})
+    }
+    await new Promise(resolve => setTimeout(resolve))
+  }
+}
+
+run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
+  </script>
+
+  <!--
+    Color the light with the matrices from ColorAide. The room was rendered ahead of time under white light with
+    `tools/temperature_room.html`, and what comes from the lamp and the window are in separate images.
+  -->
+  <script type="text/plain" id="develop">#version 300 es
+precision highp float;
+uniform sampler2D lamp;
+uniform sampler2D window;
+uniform mat3 lampColor;
+uniform mat3 windowColor;
+uniform vec2 level;
+// How the images are stored
+uniform float range;
+uniform float gamma;
+out vec4 color;
+
+vec3 light(sampler2D image) {
+  // Images are stored from the top
+  ivec2 at = ivec2(gl_FragCoord.x, float(textureSize(image, 0).y) - gl_FragCoord.y);
+  return pow(texelFetch(image, at, 0).rgb, vec3(gamma)) * range;
+}
+
+void main() {
+  vec3 c = lampColor * light(lamp) * level.x + windowColor * light(window) * level.y;
+  c = max(c, 0.0);
+  // Ease bright colors into the display's range by scaling them, as this doesn't alter their chromaticity
+  float m = max(c.r, max(c.g, c.b));
+  if (m > 0.7) {
+    c *= (1.0 - 0.3 * exp((0.7 - m) / 0.3)) / m;
+  }
+  color = vec4(mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)), 1.0);
+}
+  </script>
+
+  <script>
+(() => {
+    let package = 'coloraide-8.17.4-py3-none-any.whl'
+    package = new URL(`../playground/${package}`, window.location.href).href
+
+    const $ = id => document.getElementById(id)
+    const NAMES = ['lamp', 'window', 'camera']
+    const TITLES = {lamp: 'Lamp', window: 'Window', camera: 'Camera'}
+    // Sliders use mireds (a million divided by the temperature) as steps are then much closer to being visually even
+    const WARM = 1e6 / 1500
+    const COOL = 50
+    const RAMP = Array.from({length: 25}, (_, i) => WARM + (COOL - WARM) * i / 24)
+    const TINT = 0.04
+    // The visible part of the CIE 1960 diagram: left, right, bottom, top
+    const BOX = [0.155, 0.475, 0.22, 0.4]
+    // The size of the images of the room, and how light is stored in them, see `tools/temperature_room.html`
+    const [WIDTH, HEIGHT] = [1600, 1000]
+    const RANGE = 3
+    const GAMMA = 2.4
+    const DAY = [6504, 0.0032]
+
+    const LIGHTS = {
+      'Candle': [1850, 0], 'Incandescent bulb': [2700, 0], 'Halogen bulb': [3200, 0], 'Neutral white LED': [4000, 0],
+      'Greenish fluorescent': [4200, 0.022], 'Pinkish LED': [3000, -0.015], 'Direct sun': [5300, 0.002],
+      'Daylight (D65)': DAY, 'Overcast sky': [7500, 0.003], 'Blue hour': [14000, 0.003]
+    }
+
+    const SCENES = {
+      'Afternoon': {
+        lamp: [2700, 0, 1], window: [...DAY, 1], camera: [4000, 0],
+        lesson: 'With the camera in between both lights, neither is white: the lamp looks orange, and the window looks blue. Click something in the room that should be white to balance for the light on it.'
+      },
+      'Blue hour': {
+        lamp: [2700, 0, 0.9], window: [14000, 0.003, 0.4], camera: [3600, 0],
+        lesson: 'Photographers love this time of day. Balance for the lamp to deepen the blue outside, or for the window to set the lamp on fire.'
+      },
+      'Candlelight': {
+        lamp: [1850, 0, 1], window: [...DAY, 0], camera: [2700, 0],
+        lesson: 'Match the camera to the lamp, and the light becomes a plain white. The mood is gone, so cameras often correct candlelight only halfway.'
+      },
+      'Office lights': {
+        lamp: [4200, 0.022, 1], window: [...DAY, 0], camera: [4200, 0],
+        lesson: 'The camera has the right temperature, but everything is still green. Temperature only covers orange to blue. The other direction is Duv, and the camera’s tint has to match as well.'
+      },
+      'Golden hour': {
+        lamp: [2700, 0, 0], window: [2900, 0, 1.1], camera: [...DAY],
+        lesson: 'A camera set for daylight keeps the low sun golden. An automatic white balance may try to remove it: match the window to see that.'
+      },
+      'Wrong setting': {
+        lamp: [2700, 0, 0], window: [...DAY, 1], camera: [2700, 0],
+        lesson: 'It is daylight, but the camera was left on its indoor setting. It removes orange that isn’t there, and everything turns blue.'
+      }
+    }
+
+    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
+    const kelvin = t => `${Math.round(t >= 10000 ? Math.round(t / 100) * 100 : Math.round(t / 10) * 10).toLocaleString('en-US')} K`
+    const signed = v => `${v < -0.00005 ? '−' : v > 0.00005 ? '+' : ''}${Math.abs(v).toFixed(4)}`
+
+    let display = 'srgb'
+    const canvas = $('room')
+    const gl = canvas.getContext('webgl2', {antialias: false, preserveDrawingBuffer: true})
+    if (
+      gl && 'drawingBufferColorSpace' in gl && CSS.supports('color: color(display-p3 1 0 0)') &&
+      window.matchMedia('(color-gamut: p3)').matches
+    ) {
+      gl.drawingBufferColorSpace = 'display-p3'
+      display = 'display-p3'
+    }
+
+    const state = {scene: 'Afternoon', cat: 'bradford', method: 'robertson-1968', lamp: null, window: null, camera: null}
+    let about = null
+    let solved = null
+    let backdrop = null
+
+    const source = new Blob([$('worker-js').textContent], {type: 'text/javascript'})
+    const worker = new Worker(URL.createObjectURL(source), {type: 'module'})
+    worker.postMessage({init: {wheel: package, python: $('worker-python').textContent, display, mireds: RAMP, tint: TINT, box: BOX}})
+
+    const job = () => ({
+      cat: state.cat, method: state.method, display, ...Object.fromEntries(NAMES.map(n => [n, state[n].slice(0, 2)]))
+    })
+    const send = () => worker.postMessage({type: 'solve', ...job()})
+
+    // ---- The room ----
+
+    let room = null
+
+    async function open() {
+      // Load what the lamp and the window light, and prepare to color it
+
+      const images = await Promise.all(['lamp', 'window'].map(async name => {
+        const response = await fetch(`../images/temperature-${name}.jpg`)
+        if (!response.ok) {
+          throw new Error(`${response.status} for ${name}`)
+        }
+        // These are measurements and not colors, so nothing should try to manage them
+        return createImageBitmap(await response.blob(), {colorSpaceConversion: 'none', premultiplyAlpha: 'none'})
+      }))
+
+      canvas.width = WIDTH
+      canvas.height = HEIGHT
+      const program = gl.createProgram()
+      const vertex = '#version 300 es\nvoid main() { gl_Position = vec4(gl_VertexID == 1 ? 3 : -1, gl_VertexID == 2 ? 3 : -1, 0, 1); }'
+      for (const [type, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, $('develop').textContent]]) {
+        const shader = gl.createShader(type)
+        gl.shaderSource(shader, text)
+        gl.compileShader(shader)
+        gl.attachShader(program, shader)
+      }
+      gl.linkProgram(program)
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        throw new Error(gl.getProgramInfoLog(program))
+      }
+      gl.useProgram(program)
+      gl.viewport(0, 0, WIDTH, HEIGHT)
+      const at = Object.fromEntries(
+        ['lamp', 'window', 'lampColor', 'windowColor', 'level', 'range', 'gamma'].map(n => [n, gl.getUniformLocation(program, n)])
+      )
+      gl.uniform1f(at.range, RANGE)
+      gl.uniform1f(at.gamma, GAMMA)
+      gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE)
+      const pixels = images.map((image, i) => {
+        gl.activeTexture(gl.TEXTURE0 + i)
+        gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, image)
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+        gl.uniform1i(at[i ? 'window' : 'lamp'], i)
+        const copy = document.createElement('canvas')
+        copy.width = WIDTH
+        copy.height = HEIGHT
+        const ctx = copy.getContext('2d', {willReadFrequently: true})
+        ctx.drawImage(image, 0, 0)
+        return ctx
+      })
+
+      return {
+        develop() {
+          gl.uniformMatrix3fv(at.lampColor, false, solved.lamp.matrix)
+          gl.uniformMatrix3fv(at.windowColor, false, solved.window.matrix)
+          gl.uniform2f(at.level, state.lamp[2], state.window[2])
+          gl.drawArrays(gl.TRIANGLES, 0, 3)
+        },
+        meter(x, y) {
+          // Get the average of a small area
+          const n = 9
+          const left = clamp(Math.round(x * WIDTH) - 4, 0, WIDTH - n)
+          const top = clamp(Math.round(y * HEIGHT) - 4, 0, HEIGHT - n)
+          return Object.fromEntries(['lamp', 'window'].map((name, i) => {
+            const {data} = pixels[i].getImageData(left, top, n, n)
+            return [name, [0, 1, 2].map(c => {
+              let sum = 0
+              for (let j = c; j < data.length; j += 4) {
+                sum += (data[j] / 255) ** GAMMA * RANGE
+              }
+              return sum / (n * n) * state[name][2]
+            })]
+          }))
+        }
+      }
+    }
+
+    let missing = ''
+    const loading = gl ? open() : Promise.reject(new Error('WebGL 2 isn’t available'))
+    loading.then(result => {
+      room = result
+      schedule()
+    }).catch(err => {
+      missing = `The room can’t be shown: ${err.message}. Everything else still works.`
+      canvas.style.cursor = 'default'
+      if (about) {
+        $('status').textContent = missing
+      }
+    })
+
+    let queued = false
+    function schedule() {
+      if (!queued) {
+        queued = true
+        requestAnimationFrame(() => {
+          queued = false
+          if (solved) {
+            room?.develop()
+            draw()
+          }
+        })
+      }
+    }
+
+    // ---- The diagram ----
+
+    const diagram = $('diagram')
+    const toX = u => (u - BOX[0]) / (BOX[1] - BOX[0])
+    const toY = v => 1 - (v - BOX[2]) / (BOX[3] - BOX[2])
+
+    function draw() {
+      const rect = diagram.getBoundingClientRect()
+      const ratio = window.devicePixelRatio || 1
+      const [w, h] = [rect.width, rect.height]
+      if (diagram.width !== Math.round(w * ratio) || diagram.height !== Math.round(h * ratio)) {
+        diagram.width = Math.round(w * ratio)
+        diagram.height = Math.round(h * ratio)
+      }
+      const ctx = diagram.getContext('2d', {colorSpace: display})
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+      ctx.clearRect(0, 0, w, h)
+      const path = points => {
+        ctx.beginPath()
+        points.forEach(([u, v], i) => ctx[i ? 'lineTo' : 'moveTo'](toX(u) * w, toY(v) * h))
+      }
+      if (backdrop) {
+        ctx.save()
+        path(about.spectrum)
+        ctx.closePath()
+        ctx.clip()
+        ctx.imageSmoothingEnabled = true
+        ctx.imageSmoothingQuality = 'high'
+        ctx.drawImage(backdrop, 0, 0, w, h)
+        ctx.restore()
+      }
+      ctx.lineJoin = ctx.lineCap = 'round'
+      ctx.font = '600 12px "Helvetica Neue", Helvetica, Arial, sans-serif'
+      const stroke = (color, width) => {
+        ctx.strokeStyle = color
+        ctx.lineWidth = width
+        ctx.stroke()
+      }
+
+      path(about.gamut)
+      ctx.closePath()
+      ctx.setLineDash([5, 5])
+      stroke('#000', 1.2)
+      ctx.setLineDash([])
+
+      for (const [, a, b] of about.isotherms) {
+        path([a, b])
+        stroke('rgb(0 0 0 / 0.55)', 1)
+      }
+      path(about.locus)
+      stroke('#fff', 5)
+      stroke('#000', 2.5)
+      ctx.textAlign = 'center'
+      for (const [t, a] of about.isotherms) {
+        const text = t >= 10000 ? `${t / 1000}k` : t
+        ctx.lineWidth = 3
+        ctx.strokeStyle = 'rgb(255 255 255 / 0.8)'
+        ctx.strokeText(text, toX(a[0]) * w, toY(a[1]) * h + 15)
+        ctx.fillStyle = '#000'
+        ctx.fillText(text, toX(a[0]) * w, toY(a[1]) * h + 15)
+      }
+
+      ctx.textBaseline = 'middle'
+      for (const name of NAMES) {
+        const [u, v] = solved[name].uv
+        ctx.beginPath()
+        ctx.arc(toX(u) * w, toY(v) * h, 12, 0, 7)
+        ctx.fillStyle = name === 'camera' ? '#000' : '#fff'
+        ctx.fill()
+        stroke(name === 'camera' ? '#fff' : '#000', 2)
+        ctx.fillStyle = name === 'camera' ? '#fff' : '#000'
+        ctx.fillText(name[0].toUpperCase(), toX(u) * w, toY(v) * h + 0.5)
+      }
+      ctx.textBaseline = 'alphabetic'
+    }
+
+    // ---- Everything else ----
+
+    function cast(name) {
+      // Describe what the camera makes of a light
+      if (!state[name][2]) {
+        return 'The light is off.'
+      }
+      return solved[name].look ? `Looks ${solved[name].look}.` : 'Looks white. The camera is balanced for it.'
+    }
+
+    function code() {
+      const arg = n => `${Number(state[n][0].toFixed(1))}, ${Number(state[n][1].toFixed(5))}`
+      const method = state.method === 'robertson-1968' ? '' : `, method='${state.method}'`
+      const cat = state.cat === 'bradford' ? '' : `, method='${state.cat}'`
+      return `from coloraide.everything import ColorAll as Color
+
+lamp = Color.blackbody('xyz-d65', ${arg('lamp')}, scale=False${method}).xy()
+window = Color.blackbody('xyz-d65', ${arg('window')}, scale=False${method}).xy()
+camera = Color.blackbody('xyz-d65', ${arg('camera')}, scale=False${method}).xy()
+paper = Color('white').convert('xyz-d65')
+
+for light in (lamp, window):
+    # What the paper becomes under the light, followed by the camera removing the color it believes the light to be
+    xyz = Color.chromatic_adaptation(paper.xy(), light, paper[:-1]${cat})
+    xyz = Color.chromatic_adaptation(camera, paper.xy(), xyz${cat})
+    print(Color('xyz-d65', xyz).convert('srgb-linear').to_string(fit=False))
+
+# And back to a temperature
+print(Color.chromaticity('xyz-d65', window, 'xy-1931').cct(${method.slice(2)}))`
+    }
+
+    function sync() {
+      // Update the controls with the state
+      for (const name of NAMES) {
+        const [t, duv, level] = state[name]
+        $(`${name}-t`).value = -1e6 / t
+        $(`${name}-t`).setAttribute('aria-valuetext', kelvin(t))
+        $(`${name}-t-text`).textContent = kelvin(t)
+        $(`${name}-d`).value = duv
+        $(`${name}-d-text`).textContent = signed(duv)
+        const known = Object.keys(LIGHTS).find(k => Math.abs(LIGHTS[k][0] - t) < 1 && Math.abs(LIGHTS[k][1] - duv) < 1e-5)
+        $(`${name}-kind`).value = known || ''
+        if (name !== 'camera') {
+          $(`${name}-l`).value = level
+          $(`${name}-l-text`).textContent = level ? `${Math.round(level * 100)}%` : 'off'
+        }
+      }
+      $('scene').value = state.scene
+      $('cat').value = state.cat
+      $('method').value = state.method
+      $('lesson').textContent = state.scene ? SCENES[state.scene].lesson :
+        'Click something in the room that should be white to balance for the light on it.'
+      $('code').textContent = code()
+    }
+
+    let timer = 0
+    function remember() {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        const params = new URLSearchParams()
+        for (const name of NAMES) {
+          params.set(name, state[name].map((v, i) => Number(v.toFixed(i === 1 ? 5 : 2))).join(' '))
+        }
+        for (const [name, value] of [['cat', 'bradford'], ['method', 'robertson-1968'], ['scene', '']]) {
+          if (state[name] !== value) {
+            params.set(name, state[name])
+          }
+        }
+        window.history.replaceState(null, '', `?${params}`)
+      }, 250)
+    }
+
+    function change(custom = true, spot = false) {
+      if (custom) {
+        state.scene = ''
+      }
+      if (!spot) {
+        $('spot').hidden = true
+      }
+      sync()
+      send()
+      remember()
+    }
+
+    function set(name, [t, duv]) {
+      state[name][0] = clamp(t, 1e6 / WARM, 1e6 / COOL)
+      // Warm lights can't be very green, see `response`
+      const at = (WARM - 1e6 / state[name][0]) / (WARM - COOL) * (RAMP.length - 1)
+      const i = Math.min(Math.floor(at), RAMP.length - 2)
+      const [low, high] = [0, 1].map(k => about.limits[i][k] + (about.limits[i + 1][k] - about.limits[i][k]) * (at - i))
+      state[name][1] = clamp(duv, low, high)
+    }
+
+    function load(scene) {
+      state.scene = scene
+      for (const name of NAMES) {
+        state[name] = [...SCENES[scene][name]]
+      }
+      change(false)
+    }
+
+    function update(data) {
+      solved = data
+      for (const name of NAMES) {
+        $(`${name}-d`).style.setProperty('--track', `linear-gradient(90deg, ${data[name].tint})`)
+      }
+      for (const name of ['lamp', 'window']) {
+        $(`white-${name}`).style.setProperty('--color', data[name].white)
+        $(`cast-${name}`).textContent = cast(name)
+      }
+      $('readings').replaceChildren(...NAMES.map(name => {
+        const row = document.createElement('tr')
+        const first = document.createElement('th')
+        const chip = document.createElement('span')
+        chip.style.cssText = `display:inline-block;width:34px;height:18px;margin-right:8px;border-radius:4px;vertical-align:middle;background:${data[name].css}`
+        first.append(chip, TITLES[name])
+        row.append(first, ...data[name].measured.map(found => {
+          const cell = document.createElement('td')
+          cell.append(found ? kelvin(found[0]) : 'none', document.createElement('br'), found ? signed(found[1]) : '')
+          return cell
+        }))
+        return row
+      }))
+      const outside = NAMES.filter(n => !data[n].inside)
+      const title = display === 'srgb' ? 'sRGB' : 'Display P3'
+      const list = outside.map(n => `the ${n}`).join(' and ')
+      $('reading-note').textContent = outside.length ?
+        `${list[0].toUpperCase()}${list.slice(1)} ${outside.length > 1 ? 'have colors' : 'has a color'} that ${title} can’t show. The closest color is shown instead, and it has a different temperature.` :
+        `All of these colors fit within ${title}, so measuring them returns the temperatures that they were made with.`
+      $('cat-note').hidden = !data.broken
+      $('cat-note').textContent = `${state.cat} can’t adapt to a camera setting this warm. Its response to blue is negative, so blue and yellow trade places.`
+      schedule()
+    }
+
+    function restore() {
+      const params = new URLSearchParams(window.location.search)
+      const values = Object.fromEntries(NAMES.map(n => [n, (params.get(n) || '').split(' ').map(Number)]))
+      if (params.has('lamp') && NAMES.every(n => values[n].length === (n === 'camera' ? 2 : 3) && values[n].every(Number.isFinite) && values[n][0] > 0)) {
+        for (const name of NAMES) {
+          state[name] = values[name]
+          set(name, values[name])
+          if (name !== 'camera') {
+            state[name][2] = clamp(state[name][2], 0, 1.5)
+          }
+        }
+        state.cat = about.cats.includes(params.get('cat')) ? params.get('cat') : state.cat
+        state.method = about.methods.includes(params.get('method')) ? params.get('method') : state.method
+        state.scene = params.get('scene') in SCENES ? params.get('scene') : ''
+        change(false)
+      } else {
+        load('Afternoon')
+      }
+    }
+
+    function build() {
+      const ramp = `linear-gradient(90deg, ${about.ramp})`
+      for (const name of NAMES) {
+        const el = document.createElement('div')
+        el.className = 'source'
+        const slide = (key, label, min, max, step) => `<div class="slide"><label for="${name}-${key}">${label}</label>` +
+          `<input type="range" id="${name}-${key}" min="${min}" max="${max}" step="${step}"><output id="${name}-${key}-text"></output></div>`
+        el.innerHTML = `<div class="title"><span><i class="letter" style="font-style:normal">${name[0].toUpperCase()}</i><strong>${TITLES[name]}</strong></span>` +
+          `<select id="${name}-kind" aria-label="${TITLES[name]} preset"></select></div>` +
+          slide('t', 'Temperature', -WARM, -COOL, 0.5) + slide('d', 'Pink–green', -TINT, TINT, 0.0002) +
+          (name === 'camera' ? '<div class="pair"><button type="button" id="to-lamp">Match lamp</button><button type="button" id="to-window">Match window</button></div>' :
+            slide('l', 'Brightness', 0, 1.5, 0.01))
+        $('sources').append(el)
+        $(`${name}-t`).style.setProperty('--track', ramp)
+        const custom = new Option('Custom', '')
+        custom.hidden = true
+        $(`${name}-kind`).append(custom, ...Object.keys(LIGHTS).map(k => new Option(k, k)))
+        $(`${name}-kind`).addEventListener('change', e => {
+          set(name, LIGHTS[e.target.value])
+          change()
+        })
+        $(`${name}-t`).addEventListener('input', e => {
+          set(name, [-1e6 / e.target.value, state[name][1]])
+          change()
+        })
+        $(`${name}-d`).addEventListener('input', e => {
+          set(name, [state[name][0], Number(e.target.value)])
+          change()
+        })
+        if (name !== 'camera') {
+          $(`${name}-l`).addEventListener('input', e => {
+            state[name][2] = Number(e.target.value)
+            change()
+          })
+        }
+      }
+      for (const name of ['lamp', 'window']) {
+        $(`to-${name}`).addEventListener('click', () => {
+          set('camera', state[name])
+          change()
+        })
+      }
+    }
+
+    function setup(data) {
+      about = data
+      build()
+      $('gamut-name').textContent = display === 'srgb' ? 'sRGB' : 'Display P3'
+      const custom = new Option('Custom', '')
+      custom.hidden = true
+      $('scene').append(custom, ...Object.keys(SCENES).map(k => new Option(k, k)))
+      $('cat').append(...about.cats.map(k => new Option(k, k)))
+      $('method').append(...about.methods.map(k => new Option(k, k)))
+      $('scene').addEventListener('change', e => load(e.target.value))
+      for (const id of ['cat', 'method']) {
+        $(id).addEventListener('change', e => {
+          state[id] = e.target.value
+          change(false)
+        })
+      }
+
+      const measure = e => {
+        if (!room) {
+          return
+        }
+        const b = canvas.getBoundingClientRect()
+        const [x, y] = [clamp((e.clientX - b.left) / b.width, 0, 1), clamp((e.clientY - b.top) / b.height, 0, 1)]
+        $('spot').style.left = `${x * 100}%`
+        $('spot').style.top = `${y * 100}%`
+        $('spot').hidden = false
+        worker.postMessage({type: 'meter', ...job(), spot: room.meter(x, y)})
+      }
+      canvas.addEventListener('click', measure)
+
+      let held = ''
+      const at = e => {
+        const b = diagram.getBoundingClientRect()
+        return [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height, b]
+      }
+      diagram.addEventListener('pointerdown', e => {
+        if (e.button || !solved) {
+          return
+        }
+        const [x, y, b] = at(e)
+        const far = NAMES.map(n => [Math.hypot((toX(solved[n].uv[0]) - x) * b.width, (toY(solved[n].uv[1]) - y) * b.height), n])
+        // The last drawn is on top
+        const [distance, name] = far.reverse().sort((p, q) => p[0] - q[0])[0]
+        if (distance < 26) {
+          held = name
+          diagram.setPointerCapture(e.pointerId)
+        }
+      })
+      diagram.addEventListener('pointermove', e => {
+        if (held) {
+          const [x, y] = at(e)
+          const uv = [BOX[0] + clamp(x, 0, 1) * (BOX[1] - BOX[0]), BOX[2] + (1 - clamp(y, 0, 1)) * (BOX[3] - BOX[2])]
+          worker.postMessage({type: 'locate', name: held, uv, method: state.method})
+        }
+      })
+      for (const type of ['pointerup', 'pointercancel']) {
+        diagram.addEventListener(type, () => { held = '' })
+      }
+
+      $('copy').addEventListener('click', async () => {
+        let label = 'Copied'
+        try {
+          await navigator.clipboard.writeText($('code').textContent)
+        } catch (err) {
+          label = 'Failed'
+        }
+        $('copy').textContent = label
+        setTimeout(() => { $('copy').textContent = 'Copy' }, 1200)
+      })
+
+      $('panel').disabled = false
+      $('status').textContent = missing
+      restore()
+      new ResizeObserver(schedule).observe(diagram)
+    }
+
+    worker.onmessage = ({data}) => {
+      if (data.type === 'ready') {
+        setup(data)
+      } else if (data.type === 'backdrop') {
+        const {columns, rows, rgb} = data
+        backdrop = document.createElement('canvas')
+        backdrop.width = columns
+        backdrop.height = rows
+        const ctx = backdrop.getContext('2d', {colorSpace: display})
+        const image = ctx.createImageData(columns, rows, {colorSpace: display})
+        for (let i = 0; i < columns * rows; i++) {
+          image.data.set([rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2], 255], i * 4)
+        }
+        ctx.putImageData(image, 0, 0)
+        schedule()
+      } else if (data.type === 'solved') {
+        update(data)
+      } else if (data.type === 'located') {
+        if (data.found) {
+          set(data.name, data.found)
+          change()
+        }
+      } else if (data.type === 'metered') {
+        if (data.found) {
+          set('camera', data.found)
+          change(true, true)
+        } else {
+          $('lesson').textContent = 'That spot is too dark, or its color is too strong to be mistaken for a light. Try something closer to white.'
+        }
+      } else if (data.type === 'failed') {
+        $('status').textContent = `ColorAide could not be loaded: ${data.message}`
+      } else {
+        $('status').textContent = `Something went wrong: ${data.message}`
+      }
+    }
+})()
+  </script>
+</body>
+</html>

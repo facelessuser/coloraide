@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ColorAide Wavelengths</title>
+  <style>
+    /* The interface is strictly achromatic so that it doesn't bias how the colors are perceived. */
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#d6d6d6, #242424);
+      --raised: light-dark(#e6e6e6, #303030);
+      --field: light-dark(#f6f6f6, #1a1a1a);
+      --line: light-dark(#a8a8a8, #505050);
+      --text: light-dark(#161616, #f0f0f0);
+      --muted: light-dark(#4c4c4c, #b4b4b4);
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Roboto Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.45 "Helvetica Neue", Helvetica, "Segoe UI", Arial, sans-serif;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    header, main, footer {
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 16px 24px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 24px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    p {
+      margin: 0;
+    }
+
+    .hint, .note, label {
+      color: var(--muted);
+    }
+
+    .note, label {
+      font-size: 13px;
+    }
+
+    main {
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+
+    #panel {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 400px;
+      gap: 24px 32px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      min-width: 0;
+    }
+
+    #panel:disabled {
+      opacity: 0.45;
+    }
+
+    #status {
+      margin-bottom: 16px;
+      padding: 8px 14px;
+      background: var(--field);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+
+    #status:empty {
+      display: none;
+    }
+
+    select, button {
+      min-width: 0;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+      color: var(--text);
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      background: var(--raised);
+    }
+
+    output, code {
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    :is(select, button, input, canvas):focus-visible {
+      outline: 2px solid var(--text);
+      outline-offset: 2px;
+    }
+
+    section {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+      align-content: start;
+      min-width: 0;
+    }
+
+    button[aria-pressed="true"] {
+      background: var(--text);
+      color: var(--bg);
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      border-radius: 6px;
+    }
+
+    #stage {
+      aspect-ratio: 840 / 580;
+      background: #0b0b0b;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    #diagram {
+      aspect-ratio: 86 / 92;
+      background: var(--field);
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .field {
+      display: grid;
+      gap: 4px;
+    }
+
+    .tools {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .tools .main {
+      grid-column: 1 / -1;
+      font-weight: 700;
+    }
+
+    #result {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      height: 96px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+    }
+
+    #paints {
+      display: grid;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .paint {
+      position: relative;
+      display: grid;
+      grid-template-rows: 1fr 1fr;
+      height: 112px;
+      border-radius: 6px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .paint:focus-within {
+      outline: 2px solid var(--text);
+      outline-offset: 2px;
+    }
+
+    .paint input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .rows {
+      display: grid;
+      grid-template-columns: 116px minmax(0, 1fr);
+      gap: 0 12px;
+    }
+
+    .rows .names {
+      display: grid;
+      grid-template-rows: 1fr 1fr;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    #cones {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    #cones canvas {
+      aspect-ratio: 16 / 9;
+      background: var(--field);
+    }
+
+    #cones p {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 4px;
+      font-size: 13px;
+    }
+
+    .snippet {
+      position: relative;
+    }
+
+    .snippet pre {
+      margin: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+      overflow-x: auto;
+    }
+
+    .snippet button {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+    }
+
+    .wide {
+      grid-column: 1 / -1;
+    }
+
+    footer {
+      padding-top: 24px;
+      padding-bottom: 24px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 1060px) {
+      #panel {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      #diagram {
+        max-width: 440px;
+      }
+
+      /* Keep the controls next to what they change */
+      #panel, #panel > section:not(.wide) {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+      }
+
+      #panel > section:not(.wide) {
+        display: contents;
+      }
+
+      #panel > .wide {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      #panel > section > * {
+        order: 1;
+      }
+
+      #panel > section > #stage, #panel > section > #lesson, #panel > section > .field, #panel > section > .tools,
+      #panel > section > #result, #panel > section > #facts {
+        order: 0;
+      }
+
+      #panel > .wide {
+        order: 2;
+      }
+    }
+
+    @media (max-width: 760px) {
+      header, main, footer {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      #paints {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+
+      #stage {
+        aspect-ratio: 1;
+      }
+
+      .rows {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 6px;
+      }
+
+      .rows .names {
+        grid-template-rows: auto auto;
+      }
+
+      .tools {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ColorAide Wavelengths</h1>
+    <p class="hint">Draw a light, and see the color it makes. Then find another light that nobody can tell from it.</p>
+  </header>
+  <main>
+    <p id="status" role="status">Loading ColorAide…</p>
+    <fieldset id="panel" disabled>
+      <section aria-label="The light and its spectrum">
+        <canvas id="stage" tabindex="0" role="slider" aria-label="Spectrum. Left and right choose a wavelength, up and down change its strength" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></canvas>
+        <p id="lesson" class="note" style="min-height: 2.8em"></p>
+
+        <h2>Paint under both lights</h2>
+        <div class="rows">
+          <div class="names"><span id="name-other"></span><span id="name-light">This light</span></div>
+          <div id="paints"></div>
+        </div>
+        <p class="note" id="paint-note"></p>
+
+        <h2>How the eye adds it up</h2>
+        <div id="cones">
+          <div><canvas id="cone-0" aria-hidden="true"></canvas><p><span>X</span><output id="sum-0"></output></p></div>
+          <div><canvas id="cone-1" aria-hidden="true"></canvas><p><span>Y, brightness</span><output id="sum-1"></output></p></div>
+          <div><canvas id="cone-2" aria-hidden="true"></canvas><p><span>Z</span><output id="sum-2"></output></p></div>
+        </div>
+        <p class="note">The gray line is how strongly each wavelength counts towards one of three totals. The filled area is
+          what this light adds, and the dashes are the other light, made equally bright. Only the size of an area matters,
+          not its shape. When all three match, so does the color.</p>
+      </section>
+
+      <section aria-label="Settings and result">
+        <div class="field"><label for="preset">Light</label><select id="preset"></select></div>
+        <div class="tools">
+          <button type="button" class="main" id="twin">Find a twin</button>
+          <button type="button" id="draw" aria-pressed="true">Draw</button>
+          <button type="button" id="block" aria-pressed="false">Block</button>
+          <button type="button" id="invert">Invert</button>
+          <button type="button" id="undo" disabled>Undo</button>
+        </div>
+        <div id="result" role="img" aria-label="The colors of both lights"><span id="css-other"></span><span id="css-light"></span></div>
+        <p id="facts" style="min-height: 7.2em"></p>
+
+        <h2>Where it is</h2>
+        <canvas id="diagram" role="img" aria-label="A chromaticity diagram with the color of the light"></canvas>
+        <p class="note">Single wavelengths are along the curve, and everything else is a mix of them. Drag the dot to make a
+          light from white and one wavelength. Only colors within the triangle can be shown in <span id="gamut-name"></span>.</p>
+      </section>
+
+      <section class="wide" aria-labelledby="code-title">
+        <h2 id="code-title">In Python</h2>
+        <div class="snippet"><pre><code id="code"></code></pre><button type="button" id="copy">Copy</button></div>
+      </section>
+    </fieldset>
+  </main>
+  <footer>
+    Created with <a href="../demos/" target="_blank" rel="noopener">ColorAide</a>.
+    Copyright &copy; 2020 - 2026 <a href="https://github.com/facelessuser">Isaac Muse</a>
+  </footer>
+
+  <script type="text/plain" id="worker-python">
+import json
+import math
+import random
+from coloraide.everything import ColorAll as Color
+from coloraide import algebra as alg
+from coloraide import util
+from coloraide.cmfs import CIE_1931_2DEG
+from coloraide.illuminants import D65
+from coloraide.interpolate import spectral
+from coloraide.temperature import planck
+
+# Light is sampled every 2 nm, and hardly anything can be seen beyond this range
+WAVES = list(range(380, 732, 2))
+CMFS = [CIE_1931_2DEG[w] for w in WAVES]
+WHITE = Color('white').xy()
+display = 'srgb'
+
+
+def peak(center, width):
+    """Create a bump in a spectrum."""
+
+    return [math.exp(-0.5 * ((w - center) / width) ** 2) for w in WAVES]
+
+
+def add(*parts):
+    """Add spectra together, each with a weight."""
+
+    return [sum(k * p[i] for k, p in parts) for i in range(len(WAVES))]
+
+
+def normalize(power):
+    """Make the strongest wavelength 1."""
+
+    top = max(power)
+    return [max(0.0, p / top) for p in power] if top > 0 else [0.0] * len(WAVES)
+
+
+def total(power, paint=None):
+    """Add up what the eye responds to, which is all that remains of a spectrum once it is seen."""
+
+    if paint is not None:
+        power = [p * r for p, r in zip(power, paint)]
+    return [sum(p * c[i] for p, c in zip(power, CMFS)) for i in range(3)]
+
+
+def balance(peaks, xyz):
+    """Find how strong each of three peaks must be to add up to a color. It isn't possible if any are negative."""
+
+    columns = [total(p) for p in peaks]
+    try:
+        weights = alg.solve([list(r) for r in zip(*columns)], xyz)
+    except (ValueError, ZeroDivisionError):
+        return None
+    return weights if min(weights) >= 0 else None
+
+
+def presets():
+    """Create a few common lights."""
+
+    day = normalize([D65[w] for w in WAVES])
+    white = total(day)
+    glow = [
+        planck.C1 * (w * 1e-9) ** -5 / math.expm1(planck.C2 / (w * 1e-9 * 1850)) for w in WAVES
+    ]
+    neutral = Color.blackbody('xyz-d65', 4500, scale=False).coords(nans=False)
+    # Blue, along with a coating that turns some of it into a wide range of longer wavelengths
+    phosphor = [peak(450, 9), peak(545, 36), peak(612, 40)]
+    leds = [peak(455, 9), peak(530, 14), peak(627, 8)]
+    lines = [
+        add((1, peak(436, 3)), (0.35, peak(488, 5)), (0.25, peak(405, 3))),
+        add((1, peak(544, 3)), (0.18, peak(580, 6))),
+        add((1, peak(611, 3)), (0.2, peak(630, 5)))
+    ]
+    return {
+        'Daylight': day,
+        'Candle': normalize(glow),
+        'White LED': normalize(add(*zip(balance(phosphor, neutral), phosphor))),
+        'Three LEDs': normalize(add(*zip(balance(leds, white), leds))),
+        'Fluorescent tube': normalize(add(*zip(balance(lines, white), lines))),
+        'Sodium street lamp': peak(589, 2.2),
+        'Green laser': peak(532, 1.6),
+        'Yellow from red and green': normalize(add((1, peak(541, 7)), (1.9, peak(636, 7)))),
+        'Magenta': normalize(add((0.8, peak(445, 10)), (1, peak(640, 10))))
+    }
+
+
+def paint(color):
+    """
+    Get how much of each wavelength a paint reflects.
+
+    These are the curves that ColorAide mixes paints with. They are every 10 nm and are for the sRGB gamut.
+    """
+
+    curve = spectral.single_constant_xyz_to_reflectance(Color(color).convert('xyz-d65').coords(nans=False))[0]
+    result = []
+    for w in WAVES:
+        i, t = divmod((w - 380) / 10, 1)
+        i = int(i)
+        result.append(alg.lerp(curve[i], curve[min(i + 1, len(curve) - 1)], t))
+    return result
+
+
+def rgb(xyz):
+    """Get linear light for the display."""
+
+    return Color('xyz-d65', xyz).convert(f'{display}-linear').coords(nans=False)
+
+
+def css(values):
+    """Get CSS from linear light."""
+
+    return Color(f'{display}-linear', [alg.clamp(v, 0.0, 1.0) for v in values]).convert(display).to_string(color=True)
+
+
+def lit(xyz, white):
+    """Show something next to a white that is as bright as the display allows."""
+
+    top = max(rgb(white))
+    return css([v / top for v in rgb(xyz)]) if top > 0 else css([0, 0, 0])
+
+
+def twin(power, seed):
+    """Look for a completely different spectrum that is the same color."""
+
+    xyz = total(power)
+    if xyz[1] < 1e-9:
+        return None
+    rand = random.Random(seed)
+    for _ in range(400):
+        centers = sorted(rand.uniform(425, 670) for _ in range(3))
+        if centers[1] - centers[0] < 28 or centers[2] - centers[1] < 28:
+            continue
+        peaks = [peak(c, rand.uniform(4, 16)) for c in centers]
+        weights = balance(peaks, xyz)
+        if weights is None:
+            continue
+        found = add(*zip(weights, peaks))
+        # It must actually differ
+        a, b = normalize(power), normalize(found)
+        if sum(abs(p - q) for p, q in zip(a, b)) / (sum(a) + sum(b)) > 0.45:
+            return found
+    return None
+
+
+def info(target):
+    """Describe everything that doesn't change."""
+
+    global display
+    display = target
+    colors = []
+    for w in WAVES:
+        c = Color.from_wavelength(
+            f'{display}-linear', w, scale_space=f'{display}-linear', clip_negative=True
+        ).coords(nans=False)
+        # Fade the ends, as they are barely visible, but not as quickly as they really do
+        k = min(1.0, (sum(CIE_1931_2DEG[w]) / 0.22) ** 0.4)
+        colors.append(css([v * k for v in c]))
+    locus = [list(CIE_1931_2DEG.xy(w)) for w in range(380, 701, 2)]
+    gamut = [Color(display, [float(i == j) for j in range(3)]).xy() for i in range(3)]
+    return json.dumps({
+        'waves': WAVES, 'colors': colors, 'cmfs': [list(c) for c in CMFS], 'presets': presets(), 'locus': locus,
+        'gamut': gamut, 'white': WHITE
+    })
+
+
+def backdrop(columns, rows, box):
+    """Color the chromaticity diagram."""
+
+    left, right, bottom, top = json.loads(box)
+    out = []
+    for r in range(rows):
+        for c in range(columns):
+            xy = [alg.lerp(left, right, (c + 0.5) / columns), alg.lerp(top, bottom, (r + 0.5) / rows)]
+            color = Color.chromaticity(
+                display, xy, 'xy-1931', scale=True, scale_space=f'{display}-linear',
+                max_saturation=True, clip_negative=True
+            )
+            out.extend(round(255 * alg.clamp(v, 0, 1)) for v in color.coords(nans=False))
+    return json.dumps(out)
+
+
+def describe(power):
+    """Get the color of a light."""
+
+    xyz = total(power)
+    if xyz[1] < 1e-9:
+        return None
+    color = Color('xyz-d65', [v / xyz[1] for v in xyz])
+    xy = color.xy()
+    wavelength, edge, other = color.wavelength(closest=False)
+    # How far it is from white to the most vivid color possible
+    purity = min(1.0, math.dist(xy, WHITE) / math.dist(edge, WHITE)) if not math.isnan(edge[0]) else 0.0
+    if purity < 0.004:
+        wavelength, edge, other = None, None, None
+    linear = rgb(xyz)
+    return {
+        'xy': xy, 'wavelength': wavelength, 'edge': edge, 'other': other, 'purity': purity,
+        'css': lit(xyz, xyz), 'inside': min(linear) >= -1e-4 * max(linear), 'xyz': [v / xyz[1] for v in xyz]
+    }
+
+
+def solve(data):
+    """Get everything about the current light, and the light it is compared with."""
+
+    job = json.loads(data)
+    curves = [paint(c) for c in job['paints']]
+    result = {}
+    for name in ('light', 'other'):
+        power = job[name]
+        white = total(power)
+        result[name] = describe(power)
+        result[f'{name}Paints'] = [lit(total(power, c), white) for c in curves]
+    result['same'] = all(result[n] for n in ('light', 'other')) and math.dist(result['light']['xy'], result['other']['xy']) < 5e-4
+    return json.dumps(result)
+
+
+def match(data):
+    """Create a light from white and a single wavelength that has the requested color."""
+
+    xy = json.loads(data)
+    day = normalize([D65[w] for w in WAVES])
+    if math.dist(xy, WHITE) < 0.003:
+        return json.dumps(day)
+    wavelength, edge, other = Color('xyz-d65', util.xy_to_xyz(xy)).wavelength(closest=False)
+    if math.isnan(edge[0]):
+        return json.dumps(day)
+    purity = min(1.0, math.dist(xy, WHITE) / math.dist(edge, WHITE))
+    if wavelength > 0:
+        pure = peak(min(max(wavelength, 384), 700), 2.5)
+    else:
+        # Purples need both ends of the spectrum
+        violet, red = peak(432, 6), peak(660, 6)
+        a, b = total(violet), total(red)
+        ax, bx = (util.xyz_to_xyY(v)[:2] for v in (a, b))
+        # Where does the line from white through the color cross the line between them?
+        d = [xy[0] - WHITE[0], xy[1] - WHITE[1]]
+        e = [bx[0] - ax[0], bx[1] - ax[1]]
+        f = alg.clamp(((ax[1] - WHITE[1]) * d[0] - (ax[0] - WHITE[0]) * d[1]) / (e[0] * d[1] - e[1] * d[0]), 0.0, 1.0)
+        pure = add(((1 - f) / sum(a), violet), (f / sum(b), red))
+        edge = [ax[0] + f * e[0], ax[1] + f * e[1]]
+        purity = min(1.0, math.dist(xy, WHITE) / math.dist(edge, WHITE))
+    # Distances in the diagram depend on the sum of XYZ
+    return json.dumps(normalize(add((purity / sum(total(pure)), pure), ((1 - purity) / sum(total(day)), day))))
+
+
+def pair(data, seed):
+    """Get another spectrum for the same color, along with the original at a matching scale."""
+
+    power = json.loads(data)
+    found = twin(power, seed)
+    if found is None:
+        return 'null'
+    # Both must be equally bright, so only one can use the full height
+    top = max(max(found), max(power))
+    return json.dumps([[p / top for p in found], [p / top for p in power]])
+  </script>
+
+  <script type="text/plain" id="worker-js">
+import {loadPyodide} from 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.mjs'
+
+let begin = null
+const started = new Promise(resolve => { begin = resolve })
+const jobs = new Map()
+let wake = null
+
+self.onmessage = ({data}) => {
+  if (data.init) {
+    begin(data.init)
+    return
+  }
+  // Only the latest of each type matters
+  jobs.set(data.type, data)
+  if (wake) {
+    wake()
+    wake = null
+  }
+}
+
+async function run() {
+  const init = await started
+  const pyodide = await loadPyodide({fullStdLib: false})
+  await pyodide.loadPackage(init.wheel)
+  pyodide.runPython(init.python)
+  const [info, backdrop, solve, match, pair] = ['info', 'backdrop', 'solve', 'match', 'pair'].map(n => pyodide.globals.get(n))
+  self.postMessage({type: 'ready', ...JSON.parse(info(init.display))})
+  let painted = false
+
+  while (true) {
+    if (!jobs.size) {
+      if (!painted) {
+        painted = true
+        const [columns, rows] = [48, 53]
+        self.postMessage({type: 'backdrop', columns, rows, rgb: JSON.parse(backdrop(columns, rows, JSON.stringify(init.box)))})
+        // Messages may have arrived while that was going on
+        await new Promise(resolve => setTimeout(resolve))
+        continue
+      }
+      await new Promise(resolve => { wake = resolve })
+    }
+    const type = ['match', 'pair', 'solve'].find(t => jobs.has(t))
+    const job = jobs.get(type)
+    jobs.delete(type)
+    try {
+      if (type === 'solve') {
+        self.postMessage({type: 'solved', ...JSON.parse(solve(JSON.stringify(job)))})
+      } else if (type === 'match') {
+        self.postMessage({type: 'matched', power: JSON.parse(match(JSON.stringify(job.xy)))})
+      } else {
+        self.postMessage({type: 'paired', pair: JSON.parse(pair(JSON.stringify(job.power), job.seed))})
+      }
+    } catch (err) {
+      self.postMessage({type: 'error', message: String(err)})
+    }
+    await new Promise(resolve => setTimeout(resolve))
+  }
+}
+
+run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
+  </script>
+
+  <script>
+(() => {
+    let package = 'coloraide-8.17.4-py3-none-any.whl'
+    package = new URL(`../playground/${package}`, window.location.href).href
+
+    const $ = id => document.getElementById(id)
+    // The visible part of the diagram: left, right, bottom, top
+    const BOX = [-0.07, 0.79, -0.03, 0.89]
+    const PAINTS = ['#d8322a', '#e88a1a', '#f2d21b', '#3f8f3a', '#1f9e9a', '#2b59b5', '#8a4aa8', '#e9a1b2', '#c49a78', '#f4f4f4']
+
+    const LESSONS = {
+      'Daylight': 'Daylight has every wavelength, and we call that white. Drag across the spectrum to change it, or use Block to take some away: remove the yellow, and what is left turns blue.',
+      'Candle': 'Something hot enough to glow makes a smooth spectrum. A candle isn’t very hot, so it is mostly red, with hardly any blue.',
+      'White LED': 'This is a blue LED with a yellow coating. The coating absorbs some of the blue and gives off everything from green to red.',
+      'Three LEDs': 'This is how screens make white. Most wavelengths are missing, but it is the same color as daylight. Compare the paints: they can tell the difference.',
+      'Fluorescent tube': 'The color matches daylight, but nearly all of the light is in a few narrow lines.',
+      'Sodium street lamp': 'There is only one color of light here, so there is only one color to reflect. Paint can be brighter or darker, and nothing else. It also has no twin.',
+      'Green laser': 'A single wavelength, and far more vivid than what a screen can show. What you see here is only the closest that it gets.',
+      'Yellow from red and green': 'There is no yellow in this light at all. Your eye can’t tell it from one that has it.',
+      'Magenta': 'Magenta isn’t in the rainbow. It takes both ends of the spectrum, with nothing in between.'
+    }
+    const START = 'Three LEDs'
+
+    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
+
+    let display = 'srgb'
+    if (CSS.supports('color: color(display-p3 1 0 0)') && window.matchMedia('(color-gamut: p3)').matches) {
+      display = 'display-p3'
+    }
+    const gamutName = display === 'srgb' ? 'sRGB' : 'Display P3'
+
+    const state = {preset: '', light: [], other: [], otherName: '', paints: [...PAINTS], block: false}
+    const history = []
+    let about = null
+    let solved = null
+    let backdrop = null
+    let seed = 1
+    // The wavelength that the keyboard or pointer is on
+    let cursor = -1
+
+    const source = new Blob([$('worker-js').textContent], {type: 'text/javascript'})
+    const worker = new Worker(URL.createObjectURL(source), {type: 'module'})
+    worker.postMessage({init: {wheel: package, python: $('worker-python').textContent, display, box: BOX}})
+
+    const send = () => worker.postMessage({type: 'solve', light: state.light, other: state.other, paints: state.paints})
+
+    // ---- Drawing ----
+
+    function prepare(canvas) {
+      const rect = canvas.getBoundingClientRect()
+      const ratio = window.devicePixelRatio || 1
+      const [w, h] = [Math.round(rect.width * ratio), Math.round(rect.height * ratio)]
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w
+        canvas.height = h
+      }
+      const ctx = canvas.getContext('2d', {colorSpace: display})
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+      ctx.clearRect(0, 0, rect.width, rect.height)
+      return [ctx, rect.width, rect.height]
+    }
+
+    const stage = $('stage')
+    // Where the graph is within the stage
+    const layout = (w, h) => ({left: 14, right: w - 14, top: h * 0.4, bottom: h - 30})
+
+    const ribbon = document.createElement('canvas')
+    // A single row with the color of each wavelength
+    function strip(alpha) {
+      ribbon.width = about.waves.length
+      ribbon.height = 1
+      const ctx = ribbon.getContext('2d', {colorSpace: display})
+      about.colors.forEach((color, i) => {
+        ctx.globalAlpha = alpha(i)
+        ctx.fillStyle = color
+        ctx.fillRect(i, 0, 1, 1)
+      })
+      return ribbon
+    }
+
+    function drawStage() {
+      const [ctx, w, h] = prepare(stage)
+      const {left, right, top, bottom} = layout(w, h)
+      const n = about.waves.length
+      const x = i => left + (right - left) * (i + 0.5) / n
+      const y = p => bottom - (bottom - top) * p
+      const color = solved && solved.light ? solved.light.css : '#000'
+
+      // The light goes into a prism, and its wavelengths come out
+      const middle = h * 0.17
+      const [px, size] = [w * 0.5, Math.min(h * 0.13, 74)]
+      const lamp = [Math.min(w * 0.14, 110), middle]
+      const radius = Math.min(h * 0.09, 52)
+      const inside = [px - size * 0.42, middle + size * 0.12]
+      ctx.save()
+      ctx.strokeStyle = color
+      ctx.lineWidth = 7
+      ctx.shadowColor = color
+      ctx.shadowBlur = 22
+      ctx.beginPath()
+      ctx.moveTo(lamp[0], lamp[1])
+      ctx.lineTo(inside[0], inside[1])
+      ctx.stroke()
+      ctx.fillStyle = color
+      ctx.shadowBlur = 60
+      ctx.beginPath()
+      ctx.arc(lamp[0], lamp[1], radius, 0, 7)
+      ctx.fill()
+      ctx.restore()
+
+      // Stretch one row of colors over each line, so that neighbors blend without seams
+      const faint = strip(i => 0.75 * Math.sqrt(state.light[i]))
+      for (let row = Math.ceil(inside[1]); row < top; row++) {
+        const t = (row - inside[1]) / (top - inside[1])
+        const a = inside[0] + (left - inside[0]) * t
+        const b = inside[0] + 4 + (right - inside[0] - 4) * t
+        ctx.drawImage(faint, a, row, b - a, 1)
+      }
+      ctx.globalAlpha = 0.3
+      ctx.drawImage(faint, left, Math.ceil(top), right - left, bottom - Math.ceil(top))
+      ctx.globalAlpha = 1
+      ctx.save()
+      ctx.beginPath()
+      ctx.moveTo(x(0), bottom)
+      state.light.forEach((p, i) => ctx.lineTo(x(i), y(p)))
+      ctx.lineTo(x(n - 1), bottom)
+      ctx.clip()
+      ctx.drawImage(strip(() => 1), left, top, right - left, bottom - top)
+      ctx.restore()
+
+      // The prism
+      ctx.beginPath()
+      ctx.moveTo(px, middle - size)
+      ctx.lineTo(px + size, middle + size * 0.72)
+      ctx.lineTo(px - size, middle + size * 0.72)
+      ctx.closePath()
+      ctx.fillStyle = 'rgb(255 255 255 / 0.07)'
+      ctx.fill()
+      ctx.strokeStyle = 'rgb(255 255 255 / 0.65)'
+      ctx.lineWidth = 1.5
+      ctx.lineJoin = 'round'
+      ctx.stroke()
+
+      const curve = power => {
+        ctx.beginPath()
+        power.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](x(i), y(p)))
+      }
+      if (state.other.some((p, i) => Math.abs(p - state.light[i]) > 0.004)) {
+        curve(state.other)
+        ctx.setLineDash([5, 4])
+        ctx.strokeStyle = 'rgb(255 255 255 / 0.75)'
+        ctx.lineWidth = 1.5
+        ctx.stroke()
+        ctx.setLineDash([])
+      }
+      curve(state.light)
+      ctx.strokeStyle = '#fff'
+      ctx.lineWidth = 2
+      ctx.stroke()
+
+      ctx.fillStyle = '#c8c8c8'
+      ctx.font = '12px "Helvetica Neue", Helvetica, Arial, sans-serif'
+      ctx.textAlign = 'center'
+      for (let nm = 400; nm <= 700; nm += 50) {
+        ctx.fillText(nm === 700 ? '700 nm' : nm, x((nm - about.waves[0]) / 2), h - 11)
+      }
+      if (cursor >= 0) {
+        ctx.fillStyle = '#fff'
+        ctx.fillRect(x(cursor) - 0.5, top, 1, bottom - top)
+        ctx.textAlign = cursor > n / 2 ? 'right' : 'left'
+        ctx.fillText(`${about.waves[cursor]} nm, ${Math.round(state.light[cursor] * 100)}%`, x(cursor) + (cursor > n / 2 ? -7 : 7), top + 13)
+      }
+    }
+
+    function drawCones() {
+      const text = getComputedStyle(document.body).color
+      const peak = Math.max(...about.cmfs.flat())
+      // Make both lights equally bright, so that their areas can be compared
+      const [light, other] = [state.light, state.other].map(power => {
+        const bright = power.reduce((sum, p, i) => sum + p * about.cmfs[i][1], 0)
+        return about.cmfs.map((c, i) => c.map(v => bright > 1e-9 ? v * power[i] / bright : 0))
+      })
+      const top = Math.max(1e-9, ...light.flat(), ...other.flat())
+      for (let k = 0; k < 3; k++) {
+        const [ctx, w, h] = prepare($(`cone-${k}`))
+        const n = about.waves.length
+        const x = i => w * (i + 0.5) / n
+        const y = v => h - 2 - (h - 8) * v
+        const curve = values => {
+          ctx.beginPath()
+          values.forEach((v, i) => ctx[i ? 'lineTo' : 'moveTo'](x(i), y(v)))
+        }
+        ctx.strokeStyle = text
+        ctx.save()
+        curve(light.map(v => v[k] / top))
+        ctx.lineTo(w, y(0))
+        ctx.lineTo(0, y(0))
+        ctx.clip()
+        ctx.drawImage(strip(() => 1), 0, 0, w, h)
+        ctx.restore()
+        curve(other.map(v => v[k] / top))
+        ctx.setLineDash([4, 3])
+        ctx.lineWidth = 1.25
+        ctx.stroke()
+        ctx.setLineDash([])
+        curve(about.cmfs.map(c => c[k] / peak))
+        ctx.globalAlpha = 0.45
+        ctx.lineWidth = 1.5
+        ctx.stroke()
+        ctx.globalAlpha = 1
+      }
+    }
+
+    const diagram = $('diagram')
+    const toX = u => (u - BOX[0]) / (BOX[1] - BOX[0])
+    const toY = v => 1 - (v - BOX[2]) / (BOX[3] - BOX[2])
+
+    function drawDiagram() {
+      const [ctx, w, h] = prepare(diagram)
+      const path = points => {
+        ctx.beginPath()
+        points.forEach(([u, v], i) => ctx[i ? 'lineTo' : 'moveTo'](toX(u) * w, toY(v) * h))
+      }
+      const text = getComputedStyle(document.body).color
+      const line = (color, width) => {
+        ctx.strokeStyle = color
+        ctx.lineWidth = width
+        ctx.stroke()
+      }
+      path(about.locus)
+      ctx.closePath()
+      if (backdrop) {
+        ctx.save()
+        ctx.clip()
+        ctx.imageSmoothingQuality = 'high'
+        ctx.drawImage(backdrop, 0, 0, w, h)
+        ctx.restore()
+      }
+      line(text, 1.5)
+      path(about.gamut)
+      ctx.closePath()
+      line('rgb(0 0 0 / 0.7)', 1)
+
+      ctx.font = '11px "Helvetica Neue", Helvetica, Arial, sans-serif'
+      ctx.fillStyle = text
+      ctx.textBaseline = 'middle'
+      for (const nm of [460, 480, 490, 500, 510, 520, 540, 560, 580, 600, 620]) {
+        const [u, v] = about.locus[(nm - 380) / 2]
+        // Place it straight out from the curve
+        const [before, after] = [about.locus[(nm - 380) / 2 - 2], about.locus[(nm - 380) / 2 + 2]]
+        const [dx, dy] = [before[1] - after[1], after[0] - before[0]]
+        const far = Math.hypot(dx, dy)
+        ctx.textAlign = Math.abs(dx) < far * 0.4 ? 'center' : dx < 0 ? 'right' : 'left'
+        ctx.fillText(nm, toX(u) * w + dx / far * 7, toY(v) * h - dy / far * 10)
+      }
+      ctx.textBaseline = 'alphabetic'
+
+      const light = solved && solved.light
+      const dot = ([u, v], size, fill, stroke) => {
+        ctx.beginPath()
+        ctx.arc(toX(u) * w, toY(v) * h, size, 0, 7)
+        ctx.fillStyle = fill
+        ctx.fill()
+        line(stroke, 2)
+      }
+      if (light && light.edge) {
+        path([about.white, light.edge])
+        line('#000', 1.5)
+        if (light.wavelength < 0) {
+          path([about.white, light.other])
+          ctx.setLineDash([4, 4])
+          line('#000', 1.5)
+          ctx.setLineDash([])
+          dot(light.other, 3, '#000', '#000')
+        }
+        dot(light.edge, 4, '#fff', '#000')
+      }
+      dot(about.white, 3, '#000', '#000')
+      if (light) {
+        dot(light.xy, 9, light.css, '#fff')
+        ctx.beginPath()
+        ctx.arc(toX(light.xy[0]) * w, toY(light.xy[1]) * h, 10.5, 0, 7)
+        line('#000', 1.5)
+      }
+    }
+
+    let queued = false
+    function schedule() {
+      if (!queued) {
+        queued = true
+        requestAnimationFrame(() => {
+          queued = false
+          drawStage()
+          drawCones()
+          drawDiagram()
+        })
+      }
+    }
+
+    // ---- State ----
+
+    // Two characters are enough for the strength of each wavelength
+    const pack = power => power.map(p => Math.round(clamp(p, 0, 1) * 1295).toString(36).padStart(2, '0')).join('')
+    const unpack = text => {
+      if (!text || !new RegExp(`^[0-9a-z]{${about.waves.length * 2}}$`).test(text)) {
+        return null
+      }
+      return about.waves.map((_, i) => parseInt(text.slice(i * 2, i * 2 + 2), 36) / 1295)
+    }
+
+    let timer = 0
+    function remember() {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        const params = new URLSearchParams()
+        params.set('light', state.preset || pack(state.light))
+        params.set('other', about.presets[state.otherName] ? state.otherName : pack(state.other))
+        if (state.paints.join() !== PAINTS.join()) {
+          params.set('paints', state.paints.map(p => p.slice(1)).join(' '))
+        }
+        window.history.replaceState(null, '', `?${params}`)
+      }, 300)
+    }
+
+    function code() {
+      const rows = []
+      const values = state.light.map(p => String(Number(p.toFixed(3))))
+      for (let i = 0; i < values.length; i += 16) {
+        rows.push(`    ${values.slice(i, i + 16).join(', ')}`)
+      }
+      return `from coloraide.everything import ColorAll as Color
+from coloraide.cmfs import CIE_1931_2DEG
+
+# The strength of every other wavelength from ${about.waves[0]} nm to ${about.waves.at(-1)} nm
+power = [
+${rows.join(',\n')}
+]
+
+xyz = [0, 0, 0]
+for i, p in enumerate(power):
+    xyz = [a + p * b for a, b in zip(xyz, CIE_1931_2DEG[${about.waves[0]} + i * 2])]
+
+light = Color('xyz-d65', [v / xyz[1] for v in xyz])
+print(light.xy())
+print(light.wavelength()[0])
+# Scale it to the brightest that a display can show
+print(light.fit('srgb-linear', method='scale', max_saturation=True, clip_negative=True).convert('srgb').to_string(hex=True))`
+    }
+
+    function sync() {
+      $('preset').value = state.preset
+      $('draw').setAttribute('aria-pressed', !state.block)
+      $('block').setAttribute('aria-pressed', state.block)
+      $('undo').disabled = !history.length
+      $('name-other').textContent = state.otherName || 'The light you had'
+      if (cursor >= 0) {
+        stage.setAttribute('aria-valuenow', Math.round(state.light[cursor] * 100))
+        stage.setAttribute('aria-valuetext', `${about.waves[cursor]} nanometers, ${Math.round(state.light[cursor] * 100)}%`)
+      }
+      $('code').textContent = code()
+    }
+
+    const save = () => {
+      history.push({preset: state.preset, light: [...state.light], other: [...state.other], otherName: state.otherName, lesson: $('lesson').textContent})
+      if (history.length > 50) {
+        history.shift()
+      }
+    }
+
+    function change() {
+      sync()
+      send()
+      schedule()
+      remember()
+    }
+
+    function load(name) {
+      state.preset = name
+      state.light = [...about.presets[name]]
+      state.other = [...about.presets.Daylight]
+      state.otherName = 'Daylight'
+      $('lesson').textContent = LESSONS[name]
+      change()
+    }
+
+    const DRAWING = 'Dashes show the light that it is compared with. Try “Find a twin” to see how else this color can be made.'
+
+    // ---- What Python has worked out ----
+
+    function hue(nm) {
+      const names = [[450, 'violet'], [495, 'blue'], [570, 'green'], [590, 'yellow'], [620, 'orange'], [831, 'red']]
+      return names.find(([limit]) => nm < limit)[1]
+    }
+
+    function update(data) {
+      solved = data
+      const {light, other} = data
+      $('css-light').style.background = light ? light.css : '#000'
+      $('css-other').style.background = other ? other.css : '#000'
+      let text = 'No light at all.'
+      if (light) {
+        const nm = light.wavelength && Math.round(Math.abs(light.wavelength))
+        const pure = Math.round(light.purity * 100)
+        if (!light.wavelength) {
+          text = 'White. It has no dominant wavelength.'
+        } else if (light.wavelength < 0) {
+          text = `A purple, so no single wavelength comes close. Its opposite is ${nm} nm, a ${hue(nm)}. It is ${pure}% of the way from white to the most vivid that it could be.`
+        } else {
+          text = pure > 97 ? `Dominant wavelength ${nm} nm (${hue(nm)}), and practically pure.` :
+            `Dominant wavelength ${nm} nm (${hue(nm)}), mixed with white. It is ${pure}% pure.`
+        }
+        if (!light.inside) {
+          text += ` ${gamutName} can’t show how vivid it is.`
+        }
+      }
+      $('facts').textContent = text
+      for (let i = 0; i < 3; i++) {
+        $(`sum-${i}`).textContent = light ? light.xyz[i].toFixed(3) : '0'
+      }
+      document.querySelectorAll('.paint').forEach((el, i) => {
+        el.children[0].style.background = data.otherPaints[i]
+        el.children[1].style.background = data.lightPaints[i]
+      })
+      const identical = state.light.every((p, i) => Math.abs(p - state.other[i]) < 0.004)
+      $('paint-note').textContent = identical ? 'Both lights are the same. Change this one to compare. Click a paint to change it.' :
+        data.same ? 'The lights are the same color, but the paints are not. Each reflects some wavelengths more than others, and these lights don’t have the same ones to reflect. Click a paint to change it.' :
+          'The top half is under one light, and the bottom half is under the other. Click a paint to change it.'
+      schedule()
+    }
+
+    function restore() {
+      const params = new URLSearchParams(window.location.search)
+      const paints = (params.get('paints') || '').split(' ')
+      if (paints.length === PAINTS.length && paints.every(p => /^[0-9a-f]{6}$/.test(p))) {
+        state.paints = paints.map(p => `#${p}`)
+      }
+      const read = name => {
+        const value = params.get(name)
+        return Object.hasOwn(about.presets, value) ? [value, [...about.presets[value]]] : ['', unpack(value)]
+      }
+      const [preset, light] = read('light')
+      const [otherName, other] = read('other')
+      load(preset || START)
+      if (light) {
+        Object.assign(state, {preset, light}, other ? {other, otherName} : {})
+        $('lesson').textContent = LESSONS[preset] || DRAWING
+        change()
+      }
+    }
+
+    // ---- Controls ----
+
+    function setup(data) {
+      about = data
+      $('gamut-name').textContent = gamutName
+      const custom = new Option('Custom', '')
+      custom.hidden = true
+      $('preset').append(custom, ...Object.keys(about.presets).map(n => new Option(n, n)))
+      $('preset').addEventListener('change', e => {
+        save()
+        load(e.target.value)
+      })
+      restore()
+
+      $('paints').replaceChildren(...state.paints.map((color, i) => {
+        const el = document.createElement('label')
+        el.className = 'paint'
+        const input = document.createElement('input')
+        input.type = 'color'
+        input.value = color
+        input.setAttribute('aria-label', `Paint ${i + 1}`)
+        input.addEventListener('input', () => {
+          state.paints[i] = input.value
+          send()
+          remember()
+        })
+        el.append(document.createElement('span'), document.createElement('span'), input)
+        return el
+      }))
+
+      const draft = () => {
+        state.preset = ''
+        $('lesson').textContent = DRAWING
+      }
+
+      // Drawing on the spectrum
+      let last = null
+      const at = e => {
+        const b = stage.getBoundingClientRect()
+        const {left, right, top, bottom} = layout(b.width, b.height)
+        const n = about.waves.length
+        return [
+          clamp(Math.floor((e.clientX - b.left - left) / (right - left) * n), 0, n - 1),
+          clamp((bottom - (e.clientY - b.top)) / (bottom - top), 0, 1),
+          e.clientY - b.top > top - 12
+        ]
+      }
+      const stroke = (i, p) => {
+        const [j, q] = last || [i, p]
+        const [a, b] = [Math.min(i, j), Math.max(i, j)]
+        if (state.block) {
+          for (let k = Math.max(0, a - 6); k <= Math.min(state.light.length - 1, b + 6); k++) {
+            state.light[k] = 0
+          }
+        } else {
+          for (let k = a; k <= b; k++) {
+            state.light[k] = a === b ? p : q + (p - q) * (k - j) / (i - j)
+          }
+          // Ease the edges of the stroke so that it is easier to draw something smooth
+          for (const [edge, way] of [[a, -1], [b, 1]]) {
+            for (let k = 1; k < 4; k++) {
+              const m = edge + way * k
+              if (m >= 0 && m < state.light.length) {
+                state.light[m] += (state.light[edge] - state.light[m]) * (1 - k / 4) * 0.5
+              }
+            }
+          }
+        }
+        last = [i, p]
+        cursor = i
+        draft()
+        change()
+      }
+      stage.addEventListener('pointerdown', e => {
+        const [i, p, within] = at(e)
+        if (e.button || !within) {
+          return
+        }
+        save()
+        stage.setPointerCapture(e.pointerId)
+        last = null
+        stroke(i, p)
+      })
+      stage.addEventListener('pointermove', e => {
+        const [i, p, within] = at(e)
+        if (stage.hasPointerCapture(e.pointerId)) {
+          stroke(i, p)
+        } else {
+          cursor = within ? i : -1
+          schedule()
+        }
+      })
+      stage.addEventListener('pointerleave', () => {
+        cursor = -1
+        schedule()
+      })
+      let held = false
+      stage.addEventListener('keydown', e => {
+        const n = about.waves.length
+        const move = {ArrowLeft: -1, ArrowRight: 1}[e.key]
+        const lift = {ArrowUp: 0.04, ArrowDown: -0.04}[e.key]
+        if (!move && !lift) {
+          return
+        }
+        e.preventDefault()
+        cursor = cursor < 0 ? Math.floor(n / 2) : cursor
+        if (move) {
+          cursor = clamp(cursor + move * (e.shiftKey ? 10 : 2), 0, n - 1)
+          sync()
+          schedule()
+          return
+        }
+        if (!held) {
+          save()
+          held = true
+        }
+        for (let k = -5; k <= 5; k++) {
+          if (cursor + k >= 0 && cursor + k < n) {
+            state.light[cursor + k] = clamp(state.light[cursor + k] + lift * Math.exp(-0.15 * k * k), 0, 1)
+          }
+        }
+        draft()
+        change()
+      })
+      stage.addEventListener('keyup', () => { held = false })
+
+      $('draw').addEventListener('click', () => {
+        state.block = false
+        sync()
+      })
+      $('block').addEventListener('click', () => {
+        state.block = true
+        sync()
+      })
+      $('invert').addEventListener('click', () => {
+        save()
+        const top = Math.max(...state.light) || 1
+        state.light = state.light.map(p => 1 - p / top)
+        draft()
+        $('lesson').textContent = 'What was strong is now missing, and the other way around. Together, both halves add up to a light with every wavelength.'
+        change()
+      })
+      $('undo').addEventListener('click', () => {
+        const {lesson, ...previous} = history.pop()
+        Object.assign(state, previous)
+        $('lesson').textContent = lesson
+        change()
+      })
+      $('twin').addEventListener('click', () => {
+        worker.postMessage({type: 'pair', power: state.light, seed: seed++})
+      })
+
+      // Dragging in the diagram
+      const pick = e => {
+        const b = diagram.getBoundingClientRect()
+        worker.postMessage({type: 'match', xy: [
+          BOX[0] + clamp((e.clientX - b.left) / b.width, 0, 1) * (BOX[1] - BOX[0]),
+          Math.max(0.002, BOX[2] + (1 - clamp((e.clientY - b.top) / b.height, 0, 1)) * (BOX[3] - BOX[2]))
+        ]})
+      }
+      diagram.addEventListener('pointerdown', e => {
+        if (!e.button) {
+          save()
+          diagram.setPointerCapture(e.pointerId)
+          pick(e)
+        }
+      })
+      diagram.addEventListener('pointermove', e => {
+        if (diagram.hasPointerCapture(e.pointerId)) {
+          pick(e)
+        }
+      })
+
+      $('copy').addEventListener('click', async () => {
+        let label = 'Copied'
+        try {
+          await navigator.clipboard.writeText($('code').textContent)
+        } catch (err) {
+          label = 'Failed'
+        }
+        $('copy').textContent = label
+        setTimeout(() => { $('copy').textContent = 'Copy' }, 1200)
+      })
+
+      $('panel').disabled = false
+      $('status').textContent = ''
+      for (const el of [stage, diagram, $('cone-0')]) {
+        new ResizeObserver(schedule).observe(el)
+      }
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', schedule)
+    }
+
+    worker.onmessage = ({data}) => {
+      if (data.type === 'ready') {
+        setup(data)
+      } else if (data.type === 'backdrop') {
+        const {columns, rows, rgb} = data
+        backdrop = document.createElement('canvas')
+        backdrop.width = columns
+        backdrop.height = rows
+        const ctx = backdrop.getContext('2d', {colorSpace: display})
+        const image = ctx.createImageData(columns, rows, {colorSpace: display})
+        for (let i = 0; i < columns * rows; i++) {
+          image.data.set([rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2], 255], i * 4)
+        }
+        ctx.putImageData(image, 0, 0)
+        schedule()
+      } else if (data.type === 'solved') {
+        update(data)
+      } else if (data.type === 'matched') {
+        Object.assign(state, {light: data.power, preset: ''})
+        $('lesson').textContent = DRAWING
+        change()
+      } else if (data.type === 'paired') {
+        if (data.pair) {
+          save()
+          const name = state.preset
+          Object.assign(state, {light: data.pair[0], other: data.pair[1], preset: '', otherName: ''})
+          $('lesson').textContent = `Both halves of the swatch are the same color, yet the spectra have little in common. Such lights are called metamers.${name ? ` The dashes are the original (${name}).` : ''} Click again for another one.`
+          change()
+        } else {
+          $('lesson').textContent = solved && solved.light ?
+            'This light has no twin that could be found. The purer a color is, the fewer ways there are to make it, and a single wavelength can only be made one way.' :
+            'There is no light to find a twin for.'
+        }
+      } else if (data.type === 'failed') {
+        $('status').textContent = `ColorAide could not be loaded: ${data.message}`
+      } else {
+        $('status').textContent = `Something went wrong: ${data.message}`
+      }
+    }
+})()
+  </script>
+</body>
+</html>

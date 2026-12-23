@@ -1,0 +1,2105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ColorAide Contrast</title>
+  <style>
+    /* The interface is strictly achromatic so that it doesn't bias how the colors are perceived. */
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#d6d6d6, #242424);
+      --raised: light-dark(#e6e6e6, #303030);
+      --field: light-dark(#f6f6f6, #1a1a1a);
+      --line: light-dark(#a8a8a8, #505050);
+      --text: light-dark(#161616, #f0f0f0);
+      --muted: light-dark(#4c4c4c, #b4b4b4);
+      --check: repeating-conic-gradient(#c8c8c8 0 25%, #fff 0 50%) 0 0 / 16px 16px;
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Roboto Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.45 "Helvetica Neue", Helvetica, "Segoe UI", Arial, sans-serif;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    header, main, footer {
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 16px 24px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 24px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    p {
+      margin: 0;
+    }
+
+    .hint, .note {
+      color: var(--muted);
+    }
+
+    .note {
+      font-size: 13px;
+    }
+
+    main {
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+
+    fieldset {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 500px;
+      gap: 24px 32px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      min-width: 0;
+    }
+
+    fieldset:disabled {
+      opacity: 0.45;
+    }
+
+    #status:empty {
+      display: none;
+    }
+
+    #status {
+      margin-bottom: 16px;
+      padding: 8px 14px;
+      background: var(--field);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+
+    label {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    input, select, button {
+      min-width: 0;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+      color: var(--text);
+      font: inherit;
+    }
+
+    input[type="text"], output, code {
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    input[type="range"], input[type="checkbox"] {
+      height: auto;
+      padding: 0;
+      accent-color: var(--text);
+    }
+
+    button {
+      cursor: pointer;
+      background: var(--raised);
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    :is(input, select, button, #map):focus-visible {
+      outline: 2px solid var(--text);
+      outline-offset: 2px;
+    }
+
+    input[aria-invalid="true"] {
+      border: 2px dashed var(--text);
+    }
+
+    section {
+      display: grid;
+      gap: 12px;
+      align-content: start;
+      min-width: 0;
+    }
+
+    .wide {
+      grid-column: 1 / -1;
+    }
+
+    #settings {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    #settings > label:not(.check) {
+      display: grid;
+      gap: 4px;
+    }
+
+    .check {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 34px;
+      color: var(--text);
+    }
+
+    .well {
+      position: relative;
+      display: block;
+      height: 34px;
+      border: 1px solid var(--line);
+      background: linear-gradient(var(--color, transparent) 0 100%), var(--check);
+      overflow: hidden;
+    }
+
+    .well:focus-within {
+      outline: 2px solid var(--text);
+      outline-offset: 1px;
+    }
+
+    .well input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .color {
+      display: grid;
+      grid-template-columns: 40px minmax(0, 1fr);
+    }
+
+    .color .well {
+      border-radius: 6px 0 0 6px;
+    }
+
+    .color input[type="text"] {
+      border-left: 0;
+      border-radius: 0 6px 6px 0;
+    }
+
+    /* The sample */
+    #sample {
+      display: grid;
+      gap: 14px;
+      align-content: center;
+      min-height: 370px;
+      padding: 32px 36px;
+      border-radius: 6px;
+      background: var(--back);
+      color: var(--front);
+      overflow-wrap: anywhere;
+    }
+
+    #sample [contenteditable] {
+      outline-color: var(--front);
+      border-radius: 2px;
+    }
+
+    #sample .large {
+      font-size: 40px;
+      font-weight: 700;
+      line-height: 1.12;
+    }
+
+    #sample .body {
+      font-size: 16px;
+      max-width: 62ch;
+    }
+
+    #sample .parts {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 18px;
+    }
+
+    #sample .button {
+      padding: 7px 18px;
+      border: 2px solid var(--front);
+      border-radius: 6px;
+    }
+
+    #sample .solid {
+      background: var(--front);
+      color: var(--back);
+    }
+
+    #sample svg {
+      width: 30px;
+      height: 30px;
+      fill: none;
+      stroke: var(--front);
+      stroke-width: 2.4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* The colors */
+    .entry {
+      display: grid;
+      grid-template-columns: 90px minmax(0, 1fr);
+      gap: 8px 10px;
+      align-items: center;
+    }
+
+    .slide {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 48px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .slide output {
+      text-align: right;
+    }
+
+    #score {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0 14px;
+    }
+
+    #ratio {
+      font: 700 60px/1.1 "Helvetica Neue", Helvetica, "Segoe UI", Arial, sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+    }
+
+    #levels th, #levels td {
+      padding: 6px 0;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+      font-weight: 400;
+      text-align: left;
+    }
+
+    #levels td {
+      padding-left: 12px;
+      text-align: right;
+      font-family: var(--mono);
+      white-space: nowrap;
+    }
+
+    #levels .fails, .fails {
+      color: var(--muted);
+    }
+
+    #levels .passes, .passes {
+      font-weight: 700;
+    }
+
+    .title {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 14px;
+    }
+
+    .title label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* The nearest fixes */
+    #fixes {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .fix {
+      display: grid;
+      grid-template-columns: 84px minmax(0, 1fr);
+      gap: 12px;
+      align-items: center;
+      height: auto;
+      min-height: 84px;
+      padding: 8px;
+      text-align: left;
+    }
+
+    .fix > span:last-child {
+      display: grid;
+      gap: 2px;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .fix code {
+      font-size: 13px;
+    }
+
+    .aa {
+      display: grid;
+      place-items: center;
+      border-radius: 4px;
+      background: var(--back, var(--field));
+      color: var(--front, var(--muted));
+      font-size: 26px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .fix .aa {
+      height: 66px;
+    }
+
+    /* The map */
+    #map-settings {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    #map-settings label {
+      display: grid;
+      gap: 4px;
+    }
+
+    #map {
+      position: relative;
+      aspect-ratio: 1.6;
+      border-radius: 6px;
+      background: var(--field);
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: crosshair;
+    }
+
+    #map canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #pin {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 24px;
+      height: 24px;
+      margin: -12px 0 0 -12px;
+      border: 3px solid #fff;
+      border-radius: 50%;
+      background: var(--color);
+      box-shadow: 0 0 0 1.5px #000, inset 0 0 0 1.5px #000;
+      pointer-events: none;
+    }
+
+    .tag {
+      position: absolute;
+      right: 6px;
+      top: 0;
+      padding: 1px 5px;
+      border-radius: 3px;
+      background: #000;
+      color: #fff;
+      font: 11px/1.3 var(--mono);
+      pointer-events: none;
+    }
+
+    /* The rulers */
+    #rulers {
+      position: relative;
+      display: grid;
+      gap: 6px;
+      padding: 22px 0;
+    }
+
+    #tones {
+      height: 24px;
+      border-radius: 4px;
+    }
+
+    .zones {
+      position: relative;
+      height: 42px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .zones div {
+      position: absolute;
+      bottom: 0;
+      background: var(--text);
+      opacity: 0.22;
+    }
+
+    .zones span {
+      position: absolute;
+      bottom: 1px;
+      padding: 0 3px;
+      font: 11px/1.3 var(--mono);
+    }
+
+    .mark {
+      position: absolute;
+      top: 17px;
+      bottom: 17px;
+      width: 4px;
+      margin-left: -2px;
+      background: #fff;
+      border: 1px solid #000;
+      pointer-events: none;
+    }
+
+    .mark span {
+      position: absolute;
+      left: 50%;
+      transform: translateX(var(--shift, -50%));
+      font-size: 12px;
+      line-height: 16px;
+      white-space: nowrap;
+    }
+
+    #mark-text span {
+      bottom: 100%;
+    }
+
+    #mark-background span {
+      top: 100%;
+    }
+
+    /* Vision */
+    #vision {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    #vision figure {
+      margin: 0;
+      min-width: 0;
+    }
+
+    #vision .aa {
+      height: 62px;
+    }
+
+    figcaption {
+      margin-top: 4px;
+      font-size: 12px;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    figcaption output {
+      display: block;
+      font-size: 12px;
+    }
+
+    /* The palette */
+    #matrix-scroll {
+      overflow-x: auto;
+    }
+
+    #matrix {
+      width: 100%;
+      min-width: 680px;
+      table-layout: fixed;
+      border-spacing: 0;
+    }
+
+    #matrix th {
+      padding: 4px 8px 4px 0;
+      font-weight: 400;
+      text-align: left;
+    }
+
+    #matrix th:first-child {
+      width: 212px;
+    }
+
+    #matrix td {
+      padding: 4px;
+    }
+
+    #matrix .top {
+      padding: 0 4px 4px;
+      font: 11px/1.3 var(--mono);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #matrix .edit {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 30px;
+      gap: 4px;
+    }
+
+    #matrix .edit button {
+      padding: 0;
+    }
+
+    #matrix td button {
+      display: grid;
+      gap: 3px;
+      width: 100%;
+      height: auto;
+      padding: 3px;
+      font: 12px/1.3 var(--mono);
+    }
+
+    #matrix td button[aria-pressed="true"] {
+      outline: 2px solid var(--text);
+    }
+
+    #matrix .aa {
+      height: 36px;
+      font: 700 18px/1 "Helvetica Neue", Helvetica, "Segoe UI", Arial, sans-serif;
+    }
+
+    .snippet {
+      position: relative;
+    }
+
+    .snippet pre {
+      margin: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+      overflow-x: auto;
+    }
+
+    .snippet button {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      height: 28px;
+      font-size: 13px;
+    }
+
+    footer {
+      font-size: 13px;
+      text-align: center;
+    }
+
+    @media (max-width: 1060px) {
+      fieldset {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 760px) {
+      header, main, footer {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      #fixes {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      #sample {
+        min-height: 0;
+        padding: 24px 20px;
+      }
+
+      #sample .large {
+        font-size: 30px;
+      }
+
+      #vision {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      #map-settings {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      #matrix th:first-child {
+        width: 170px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ColorAide Contrast</h1>
+    <p class="hint">Find out which colors stand out from each other, and what to change when they don't.</p>
+  </header>
+  <main>
+    <div id="status" role="status">Loading Python and ColorAide…</div>
+    <fieldset id="panel" disabled>
+      <section class="wide">
+        <div id="settings">
+          <label>Example <select id="example"></select></label>
+          <label>Contrast method <select id="method"></select></label>
+          <label>Target <select id="target"></select></label>
+          <button id="swap" type="button">Swap text and background</button>
+        </div>
+        <p class="note" id="lesson"></p>
+      </section>
+
+      <section>
+        <div id="sample">
+          <div class="large" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-label="Large sample text">Can you read this?</div>
+          <div class="body" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-label="Sample text">Small text needs more contrast than large text does, as its strokes are thinner. Click here to try your own words.</div>
+          <div class="parts" aria-hidden="true">
+            <span class="button">Outlined</span>
+            <span class="button solid">Filled</span>
+            <svg viewBox="0 0 30 30"><path d="M4 14.5 15 5l11 9.5M7 12v13h16V12M12.5 25v-7h5v7"/></svg>
+            <svg viewBox="0 0 30 30"><circle cx="13" cy="13" r="8"/><path d="m19 19 7 7"/></svg>
+            <svg viewBox="0 0 30 30"><rect x="4" y="4" width="22" height="22" rx="4"/><path d="m9 15 4.5 4.5L21 11"/></svg>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="entry">
+          <label for="text-value">Text</label>
+          <div class="color" id="text">
+            <div class="well"><input type="color" aria-label="Pick the text color"></div>
+            <input id="text-value" type="text" spellcheck="false" autocomplete="off">
+          </div>
+          <label for="alpha">Text alpha</label>
+          <div class="slide"><input id="alpha" type="range" min="0" max="1" step="0.01"><output id="alpha-text"></output></div>
+          <label for="background-value">Background</label>
+          <div class="color" id="background">
+            <div class="well"><input type="color" aria-label="Pick the background color"></div>
+            <input id="background-value" type="text" spellcheck="false" autocomplete="off">
+          </div>
+        </div>
+        <div id="score"><output id="ratio"></output><span class="note" id="score-note"></span></div>
+        <table id="levels"><tbody></tbody></table>
+        <p class="note" id="levels-note"></p>
+      </section>
+
+      <section class="wide">
+        <h2 id="fix-title"></h2>
+        <div id="fixes"></div>
+        <p class="note">The first two are the closest colors that reach the target when only the lightness in OkLCh is changed. Click one to use it.</p>
+      </section>
+
+      <section>
+        <h2 id="map-title"></h2>
+        <div id="map-settings">
+          <label>Change the <select id="pick"><option value="text">text</option><option value="background">background</option></select></label>
+          <label>Color space <select id="space"></select></label>
+          <label>Left to right <select id="across"><option value="hue">hue</option><option value="chroma"></option></select></label>
+          <label>Gamut <select id="gamut"></select></label>
+        </div>
+        <div id="map" tabindex="0" role="application" aria-label="Map of colors. Arrow keys move the pin.">
+          <canvas></canvas>
+          <div id="tags"></div>
+          <div id="pin"></div>
+        </div>
+        <div class="entry">
+          <label for="third" id="third-name"></label>
+          <div class="slide"><input id="third" type="range" step="any"><output id="third-text"></output></div>
+        </div>
+        <p class="note" id="map-note"></p>
+      </section>
+
+      <section>
+        <h2>From dark to light</h2>
+        <div id="rulers">
+          <div id="tones"></div>
+          <div class="note" id="wcag21-name">WCAG 2.1</div>
+          <div class="zones" id="wcag21-zones"></div>
+          <div class="note" id="lstar-name">L* difference</div>
+          <div class="zones" id="lstar-zones"></div>
+          <div class="mark" id="mark-text"><span>Text</span></div>
+          <div class="mark" id="mark-background"><span>Background</span></div>
+        </div>
+        <p class="note" id="ruler-note"></p>
+        <h2>With color vision deficiencies</h2>
+        <div id="vision"></div>
+        <p class="note">Simulated with ColorAide's filters, which can only approximate what someone sees. Colors
+          that mostly differ in hue can end up looking alike, so don't rely on hue alone.</p>
+      </section>
+
+      <section class="wide">
+        <div class="title"><h2>A whole palette</h2><p class="note" id="matrix-note"></p></div>
+        <div id="matrix-scroll"><table id="matrix"></table></div>
+        <div><button id="add" type="button">Add a color</button></div>
+      </section>
+
+      <div class="snippet wide"><pre><code id="code"></code></pre><button id="copy" type="button">Copy</button></div>
+    </fieldset>
+  </main>
+  <footer>
+    Created with <a href="../demos/" target="_blank" rel="noopener">ColorAide</a>.
+    Copyright &copy; 2020 - 2026 <a href="https://github.com/facelessuser">Isaac Muse</a>
+  </footer>
+
+  <!--
+    Python resolves everything in a worker. The map is a grid of colors, along with their luminance, that WebGL fills in
+    between. As the contours are found by WebGL, the grid only has to be resolved again when it shows different colors.
+  -->
+  <script type="text/plain" id="worker-python">
+import json
+import math
+from coloraide.everything import ColorAll as Color
+
+# Channel names for lightness, chroma, and hue, and the limits of the first two
+SPACES = {
+    'oklch': ('l', 'c', 'h', 1, 0.4),
+    'hct': ('t', 'c', 'h', 100, 120),
+    'lch-d65': ('l', 'c', 'h', 100, 130),
+    'hsl': ('l', 's', 'h', 1, 1)
+}
+METHODS = ['wcag21', 'lstar']
+FILTERS = ['protan', 'deutan', 'tritan', 'grayscale']
+
+job = {}
+
+
+class Invalid(Exception):
+    """An invalid color."""
+
+
+def css(color):
+    """Get CSS for the display."""
+
+    c = color.convert(job['display']).fit(method='clip')
+    r, g, b = (min(1.0, max(0.0, v)) if math.isfinite(v) else 0.0 for v in c.coords(nans=False))
+    return f"color({job['display']} {r:.5f} {g:.5f} {b:.5f})"
+
+
+def text(color):
+    """Color as text, which will be hex if possible."""
+
+    if color.space() == 'srgb':
+        return color.clone().fit().to_string(hex=True)
+    return color.to_string()
+
+
+def parse(value, name):
+    """Parse a color."""
+
+    try:
+        return Color(value)
+    except ValueError:
+        raise Invalid(name) from None
+
+
+def flatten(front, back):
+    """Resolve transparency as contrast is only meaningful for what is actually seen."""
+
+    if back.alpha(nans=False) < 1:
+        back = Color.layer([back, 'white'], space='srgb')
+    if front.alpha(nans=False) < 1:
+        front = Color.layer([front, back], space='srgb')
+    return front, back
+
+
+def contrast(front, back, method):
+    """Get the contrast."""
+
+    front, back = flatten(front, back)
+    return front.contrast(back, method=method)
+
+
+def tone(color):
+    """Get the lightness that both methods can be plotted with."""
+
+    return min(100.0, max(0.0, color.get('lch-d65.lightness', nans=False)))
+
+
+def place(space, position):
+    """Get the color at a position in the map."""
+
+    names = SPACES[space]
+    return Color(space, [0, 0, 0]).set(dict(zip(names[:3], position)))
+
+
+def locate(space, color):
+    """Get the position of a color in the map."""
+
+    *names, light, chroma = SPACES[space]
+    c = color.convert(space, norm=False)
+    if not c.in_gamut():
+        c.fit()
+    l, s, h = (c.get(n, nans=False) for n in names)
+    if s < 0:
+        s, h = -s, h + 180
+    return [min(light, max(0, l)), min(chroma, s), h % 360]
+
+
+def picked(color, original):
+    """Turn a color from the map into something that is inside of the gamut."""
+
+    c = color.convert('srgb')
+    if not c.in_gamut(tolerance=0.0001):
+        # Reduce the chroma in the same space that the color was picked in, as this keeps the lightness, and with it, the
+        # contrast that the map shows. HSL doesn't get here as it is never outside of sRGB.
+        c = color.clone().fit(job['gamut'], method='raytrace', pspace=color.space())
+        c.convert(job['gamut'], in_place=True).fit(method='clip')
+    return c.set('alpha', original.alpha(nans=False))
+
+
+def nearest(front, back, change):
+    """Find the closest lightness that reaches the target."""
+
+    original = front if change == 'text' else back
+    lch = original.convert('oklch')
+    start = lch.get('l', nans=False)
+    # Don't suggest something outside of the gamut unless that is where the color already is
+    inside = original.in_gamut(job['gamut'], tolerance=0.001)
+
+    def attempt(l):
+        """Test exactly what will be given to the user, so that rounding doesn't cause it to fall short."""
+
+        c = lch.clone().set('l', l).convert(original.space(), in_place=True)
+        if inside:
+            c.fit(job['gamut'])
+        result = text(c)
+        c = Color(result)
+        pair = (c, back) if change == 'text' else (front, c)
+        value = contrast(*pair, job['method'])
+        return value >= job['target'], result, value, pair
+
+    best = None
+    for end in (0.0, 1.0):
+        found = attempt(end)
+        if not found[0]:
+            continue
+        near, far = start, end
+        for _ in range(16):
+            middle = (near + far) / 2
+            tried = attempt(middle)
+            if tried[0]:
+                far, found = middle, tried
+            else:
+                near = middle
+        if best is None or abs(far - start) < best[0]:
+            best = (abs(far - start), found)
+    if best is None:
+        return None
+    _, result, value, pair = best[1]
+    return {'color': result, 'contrast': value, 'css': [css(c) for c in flatten(*pair)]}
+
+
+def plain(front, back):
+    """Get whichever of black or white has the most contrast."""
+
+    value, name = max((contrast(Color(n), back, job['method']), n) for n in ('black', 'white'))
+    return {'color': name, 'contrast': value, 'css': [css(c) for c in flatten(Color(name), back)]}
+
+
+def zones(fixed):
+    """Get the lightness at which each level is reached with either method, going darker and lighter."""
+
+    y = max(0, fixed.luminance())
+    l = tone(fixed)
+    result = {'wcag21': [], 'lstar': []}
+    for level in job['levels']['wcag21']:
+        limits = []
+        for v in ((y + 0.05) / level - 0.05, (y + 0.05) * level - 0.05):
+            limits.append(tone(Color('xyz-d65', [v * w for w in WHITE])) if 0 <= v <= 1 else None)
+        result['wcag21'].append(limits)
+    for level in job['levels']['lstar']:
+        result['lstar'].append([l - level if l >= level else None, l + level if l + level <= 100 else None])
+    return result
+
+
+WHITE = Color('white').convert('xyz-d65')[:-1]
+
+
+def solve(data):
+    """Resolve everything except for the map."""
+
+    global job
+    job = json.loads(data)
+    try:
+        front = parse(job['text'], 'text')
+        back = parse(job['background'], 'background')
+        palette = [parse(c, i) for i, c in enumerate(job['palette'])]
+    except Invalid as e:
+        return json.dumps({'invalid': e.args[0]})
+
+    if job['alpha'] is not None:
+        front.set('alpha', job['alpha'])
+    space, change = job['space'], job['pick']
+    position = job['position']
+    if position is None:
+        position = locate(space, front if change == 'text' else back)
+    else:
+        c = place(space, position)
+        if change == 'text':
+            front = picked(c, front)
+        else:
+            back = picked(c, back)
+    # Use what the page will show so that everything agrees
+    if job['alpha'] is not None or job['position'] is not None:
+        front, back = Color(text(front)), Color(text(back))
+
+    seen, behind = flatten(front, back)
+    value = {m: seen.contrast(behind, method=m) for m in METHODS}
+    fixed = behind if change == 'text' else seen
+    passes = value[job['method']] >= job['target']
+
+    vision = [{'name': 'none', 'css': [css(seen), css(behind)], 'contrast': value[job['method']]}]
+    for name in FILTERS:
+        a, b = seen.filter(name), behind.filter(name)
+        vision.append({'name': name, 'css': [css(a), css(b)], 'contrast': a.contrast(b, method=job['method'])})
+
+    matrix = []
+    for a in palette:
+        row = []
+        for b in palette:
+            x, y = flatten(a, b)
+            row.append({'css': [css(x), css(y)], 'contrast': x.contrast(y, method=job['method'])})
+        matrix.append(row)
+
+    job['front'], job['back'] = front, back
+    return json.dumps({
+        # Keep what the user wrote unless it was changed
+        'text': text(front) if job['alpha'] is not None or (job['position'] is not None and change == 'text') else job['text'],
+        'background': text(back) if job['position'] is not None and change == 'background' else job['background'],
+        'alpha': front.alpha(nans=False),
+        'opaque': back.alpha(nans=False) >= 1,
+        'hex': [c.convert('srgb').to_string(hex=True, alpha=False) for c in (front, back)],
+        'css': [css(seen), css(behind)],
+        'wells': [css(front), css(back)],
+        'contrast': value,
+        'luminance': [seen.luminance(), behind.luminance()],
+        'tones': [tone(seen), tone(behind)],
+        'zones': zones(fixed),
+        'fixes': [
+            None if passes else nearest(front, back, 'text'),
+            None if passes else nearest(front, back, 'background'),
+            plain(front, back)
+        ],
+        'passes': passes,
+        'position': position,
+        'other': max(0, fixed.luminance()) ** (1 / 3),
+        'vision': vision,
+        'palette': [{'css': css(c), 'hex': c.convert('srgb').to_string(hex=True, alpha=False)} for c in palette],
+        'matrix': matrix,
+        'gray': [css(Color('lab-d65', [n * 5, 0, 0])) for n in range(21)]
+    })
+
+
+def key():
+    """Identify the map. The other color only changes it if something is transparent."""
+
+    clear = job['front'].alpha(nans=False) < 1 or job['back'].alpha(nans=False) < 1
+    third = job_third()
+    other = [job['front'].to_string(), job['back'].to_string()][job['pick'] == 'text'] if clear else ''
+    alpha = [job['front'].alpha(nans=False), job['back'].alpha(nans=False)] if clear else ''
+    return json.dumps([job['space'], job['gamut'], job['across'], third, job['pick'] if clear else '', other, alpha])
+
+
+def job_third():
+    """Get the channel that isn't shown by the map."""
+
+    position = job['position'] or locate(job['space'], job['front'] if job['pick'] == 'text' else job['back'])
+    return position[1 if job['across'] == 'hue' else 2]
+
+
+def lost(linear, tone, chroma):
+    """
+    Check if HCT couldn't resolve a color.
+
+    Dark colors with a chroma far beyond any real color flip to something unrelated, and what is in between them and their
+    neighbors could then appear to be inside of the gamut.
+    """
+
+    c = Color(f"{job['gamut']}-linear", linear).convert('hct')
+    return abs(c['t'] - tone) > 0.01 or abs(c['c'] - chroma) > 0.01
+
+
+def grid(columns, rows, first, last):
+    """
+    Resolve the colors of some rows of the map.
+
+    Every point has RGB for the canvas, the cube root of the color's luminance, linear RGB, which tells what is
+    outside of the gamut, and the cube root of the luminance to compare with. The cube root and linear light are smooth
+    enough to interpolate.
+    """
+
+    space, across, change = job['space'], job['across'], job['pick']
+    light, chroma = SPACES[space][3:]
+    third = job_third()
+    front, back = job['front'], job['back']
+    clear = front.alpha(nans=False) < 1 or back.alpha(nans=False) < 1
+    alpha = (front if change == 'text' else back).alpha(nans=False)
+    values = []
+    for row in range(first, last):
+        # The gamut changes the fastest near black, so that is where most of the rows are. HSL bends halfway up instead,
+        # which only evenly spaced rows can follow.
+        l = light * (1 - row / (rows - 1)) ** job['spread']
+        for column in range(columns):
+            x = column / (columns - 1)
+            c = place(space, [l, third, x * 360] if across == 'hue' else [l, x * chroma, third])
+            linear = c.convert(f"{job['gamut']}-linear")[:-1]
+            if space == 'hct' and min(linear) < 0 and lost(linear, l, c['c']):
+                linear = [-max(abs(v) for v in linear)] * 3
+            other = -1
+            if clear:
+                c.set('alpha', alpha)
+                pair = flatten(c, back) if change == 'text' else flatten(front, c)
+                c, o = pair if change == 'text' else pair[::-1]
+                other = max(0, o.luminance()) ** (1 / 3)
+            values.extend(c.convert(job['canvas'], norm=False)[:-1])
+            values.extend((max(0, c.luminance()) ** (1 / 3), *linear, other))
+    return json.dumps([v if math.isfinite(v) else 0 for v in values])
+  </script>
+
+  <script type="text/plain" id="worker-js">
+import {loadPyodide} from 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.mjs'
+
+let pending = null
+let wake = null
+let begin = null
+const started = new Promise(resolve => { begin = resolve })
+const channel = new MessageChannel()
+
+self.onmessage = e => {
+  if (e.data.init) {
+    begin(e.data.init)
+    return
+  }
+  pending = e.data
+  if (wake) {
+    wake()
+    wake = null
+  }
+}
+
+// Give messages a chance to arrive without the throttling of `setTimeout`
+const breathe = () => new Promise(resolve => {
+  channel.port1.onmessage = resolve
+  channel.port2.postMessage(0)
+})
+
+async function run() {
+  const init = await started
+  const pyodide = await loadPyodide({fullStdLib: false})
+  await pyodide.loadPackage(init.wheel)
+  pyodide.runPython(init.python)
+  const [solve, key, grid] = ['solve', 'key', 'grid'].map(n => pyodide.globals.get(n))
+  self.postMessage({type: 'ready'})
+
+  let shown = ''
+  let level = 0
+  let row = 0
+  let values = null
+
+  async function render({epoch, ...job}) {
+    const reply = JSON.parse(solve(JSON.stringify(job)))
+    if ('invalid' in reply) {
+      self.postMessage({type: 'invalid', epoch, name: reply.invalid})
+      return
+    }
+    self.postMessage({type: 'solved', epoch, pick: job.pick, space: job.space, across: job.across, method: job.method, ...reply})
+
+    // Show a rough map right away, and refine it when there is nothing better to do
+    const now = key()
+    if (now !== shown) {
+      shown = now
+      level = 0
+      row = 0
+    }
+    for (const [columns, rows] of [[25, 21], [73, 65]].slice(level)) {
+      if (!row) {
+        values = new Float32Array(columns * rows * 8)
+      }
+      while (row < rows) {
+        // The rough map isn't interrupted so that there is always something to show
+        const next = level ? Math.min(rows, row + 3) : rows
+        values.set(JSON.parse(grid(columns, rows, row, next)), row * columns * 8)
+        row = next
+        if (row < rows) {
+          await breathe()
+          if (pending) {
+            return
+          }
+        }
+      }
+      self.postMessage({type: 'map', columns, rows, spread: job.spread, values}, [values.buffer])
+      level++
+      row = 0
+      await breathe()
+      if (pending) {
+        return
+      }
+    }
+  }
+
+  while (true) {
+    if (!pending) {
+      await new Promise(resolve => { wake = resolve })
+    }
+    const msg = pending
+    pending = null
+    try {
+      await render(msg)
+    } catch (err) {
+      shown = ''
+      self.postMessage({type: 'error', message: String(err)})
+    }
+  }
+}
+
+run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
+  </script>
+
+  <script type="text/plain" id="fragment">#version 300 es
+precision highp float;
+uniform vec2 size;
+uniform float ratio;
+uniform highp sampler2D colors;
+uniform highp sampler2D limits;
+// The cube root of the luminance of the color to compare with. It is in the grid if transparency is involved.
+uniform float other;
+uniform bool lstar;
+uniform vec3 levels;
+uniform float target;
+// How the rows are spread out, see `grid`
+uniform float spread;
+uniform vec3 surface;
+out vec4 result;
+
+vec4 fetch(sampler2D grid, vec2 p) {
+  vec2 last = vec2(textureSize(grid, 0) - 1);
+  p.y = 1.0 - pow(1.0 - clamp(p.y, 0.0, 1.0), 1.0 / spread);
+  vec2 at = clamp(p, 0.0, 1.0) * last;
+  ivec2 a = ivec2(min(floor(at), last - 1.0));
+  vec2 f = at - vec2(a);
+  return mix(
+    mix(texelFetch(grid, a, 0), texelFetch(grid, a + ivec2(1, 0), 0), f.x),
+    mix(texelFetch(grid, a + ivec2(0, 1), 0), texelFetch(grid, a + ivec2(1, 1), 0), f.x),
+    f.y
+  );
+}
+
+float tone(float t) {
+  return t > 6.0 / 29.0 ? 116.0 * t - 16.0 : t * t * t * 24389.0 / 27.0;
+}
+
+float contrast(float a, float b) {
+  float x = max(a, b), y = min(a, b);
+  return lstar ? tone(x) - tone(y) : (x * x * x + 0.05) / (y * y * y + 0.05);
+}
+
+float at(vec2 p) {
+  float b = fetch(limits, p).a;
+  return contrast(fetch(colors, p).a, b < 0.0 ? other : b);
+}
+
+bool outside(vec3 c) {
+  // Near black, even colors well outside the gamut are only negative by a tiny amount, so judge negative values relative
+  // to the size of the color. Otherwise, the gamut appears to flare out as it approaches black.
+  vec3 a = abs(c);
+  float most = max(a.r, max(a.g, a.b));
+  return max(c.r, max(c.g, c.b)) > 1.0005 || (most > 1e-9 && min(c.r, min(c.g, c.b)) < -0.0005 * most);
+}
+
+void main() {
+  vec2 p = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y) / size;
+  vec4 c = fetch(colors, p);
+  float value = at(p);
+  vec2 d = 1.0 / size;
+  float slope = length(vec2(
+    at(p + vec2(d.x, 0.0)) - at(p - vec2(d.x, 0.0)), at(p + vec2(0.0, d.y)) - at(p - vec2(0.0, d.y))
+  )) / 2.0;
+
+  vec3 color = clamp(c.rgb, 0.0, 1.0);
+  if (value < target) {
+    color = mix(color, surface, 0.8);
+  }
+  for (int i = 0; i < 3; i++) {
+    if (levels[i] > 0.0) {
+      float away = abs(value - levels[i]) / max(slope, 1e-6) / ratio;
+      color = mix(color, vec3(0.0), clamp(2.2 - away, 0.0, 1.0));
+      color = mix(color, vec3(1.0), clamp(1.2 - away, 0.0, 1.0));
+    }
+  }
+  if (outside(fetch(limits, p).rgb)) {
+    float stripe = mod((gl_FragCoord.x + gl_FragCoord.y) / ratio, 9.0);
+    color = mix(surface, vec3(0.5), stripe < 1.0 ? 0.3 : 0.0);
+  }
+  result = vec4(color, 1.0);
+}
+  </script>
+
+  <script>
+(() => {
+    let package = 'coloraide-8.17.4-py3-none-any.whl'
+    package = new URL(`../playground/${package}`, window.location.href).href
+
+    const $ = id => document.getElementById(id)
+    const MAX = 8
+
+    const METHODS = {
+      wcag21: {
+        title: 'WCAG 2.1', places: 2, unit: ':1',
+        levels: [
+          [3, 'Large text and parts of the interface', 'AA'],
+          [4.5, 'Text', 'AA'],
+          [7, 'Text', 'AAA']
+        ],
+        note: 'Large text is at least 24 pixels, or 18.66 pixels if bold. For AAA, it needs 4.5:1.'
+      },
+      lstar: {
+        title: 'L* difference', places: 1, unit: '',
+        levels: [
+          [40, 'Large text and parts of the interface', 'about 3:1'],
+          [50, 'Text', 'about 4.5:1']
+        ],
+        note: 'Material Design uses this method with its HCT colors, and picks lightness differences that roughly match WCAG 2.1.'
+      }
+    }
+
+    const SPACES = {
+      'oklch': {
+        title: 'OkLCh', chroma: 'chroma', range: [1, 0.4],
+        note: 'The lines are nearly level, so lightness alone is a good hint of how much contrast a color has.'
+      },
+      'hct': {
+        title: 'HCT', chroma: 'chroma', range: [100, 120],
+        note: 'The lines are level, as the lightness (tone) comes from the same luminance that contrast does. Hue and chroma make no difference.'
+      },
+      'lch-d65': {
+        title: 'LCh D65', chroma: 'chroma', range: [100, 130],
+        note: 'The lines are level, as the lightness comes from the same luminance that contrast does. Hue and chroma make no difference.'
+      },
+      'hsl': {
+        title: 'HSL', chroma: 'saturation', range: [1, 1],
+        note: 'The lines are anything but level. Yellow and blue with the same lightness have very different contrasts, so HSL lightness can\'t be relied on.'
+      }
+    }
+
+    const EXAMPLES = {
+      // The first example is the default
+      'Coral at sea': {
+        text: '#e07a5f', background: '#1b4965',
+        lesson: 'Enough contrast for a heading, but not for the text beneath it. Use one of the fixes, or drag the pin on the map to find your own.'
+      },
+      'Sunny': {
+        text: '#ffd166', background: '#1b4965',
+        lesson: 'Fine for text, but short of the strictest level. Raise the target to see what it would take.'
+      },
+      'So close': {
+        text: '#777777', background: '#ffffff',
+        lesson: 'A popular gray that is just short of 4.5. Results aren\'t rounded up, so it fails by a hair.'
+      },
+      'Black or white?': {
+        text: '#ffffff', background: '#e8590c',
+        lesson: 'White on orange is a common choice, but both methods prefer black.'
+      },
+      'Second opinion': {
+        text: '#ff8a5b', background: '#2b2d5b',
+        lesson: 'WCAG 2.1 is satisfied for text, but the L* difference is just short of 50. Compare the two methods in the rulers.'
+      },
+      'Clash': {
+        text: '#e5484d', background: '#2f8f4e',
+        lesson: 'Very different hues, but nearly the same luminance, so there is almost no contrast. Look at it in grayscale.'
+      },
+      'See-through': {
+        text: '#ffffff99', background: '#2563eb',
+        lesson: 'Transparent text mixes with what is behind it, so it has to be composited before it can be compared.'
+      },
+      'Wide gamut': {
+        text: 'color(display-p3 1 0.35 0.6)', background: 'color(display-p3 0.08 0.1 0.24)',
+        lesson: 'Contrast comes from luminance, so it isn\'t limited to sRGB colors.'
+      }
+    }
+
+    const VISION = {
+      none: 'Typical', protan: 'Protanopia', deutan: 'Deuteranopia', tritan: 'Tritanopia', grayscale: 'Grayscale'
+    }
+
+    const GAMUTS = {'srgb': 'sRGB', 'display-p3': 'Display P3', 'rec2020': 'Rec. 2020'}
+
+    // Determine the display's gamut
+    let display = 'srgb'
+    if (CSS.supports('color: color(display-p3 1 0 0)')) {
+      if (window.matchMedia('(color-gamut: rec2020)').matches) {
+        display = 'rec2020'
+      } else if (window.matchMedia('(color-gamut: p3)').matches) {
+        display = 'display-p3'
+      }
+    }
+
+    // Offer the display's gamut and anything smaller, as nothing larger can be shown
+    const gamuts = ['rec2020', 'display-p3', 'srgb']
+    const available = gamuts.slice(gamuts.indexOf(display))
+
+    // Canvas is limited to sRGB and Display P3
+    let canvasSpace = display === 'srgb' ? 'srgb' : 'display-p3'
+    const canvas = document.querySelector('#map canvas')
+    const gl = canvas.getContext('webgl2', {antialias: false})
+    if (gl) {
+      if ('drawingBufferColorSpace' in gl) {
+        gl.drawingBufferColorSpace = canvasSpace
+      } else {
+        canvasSpace = 'srgb'
+      }
+    }
+
+    const state = {
+      text: '', background: '', method: 'wcag21', target: 4.5, pick: 'text', space: 'oklch', across: 'hue', gamut: display,
+      palette: ['#1b4965', '#5fa8d3', '#ffd166', '#e07a5f', '#fdf6ec', '#2b2d42'], example: ''
+    }
+    // Where the pin is, and what the slider is set to, while they are what decides the color
+    let position = null
+    let alpha = null
+    let solved = null
+    let map = null
+    let good = null
+    let notice = ''
+    // Changes with the colors, so that late replies don't overwrite newer ones
+    let epoch = 0
+    let frame = 0
+    let urlTimer = 0
+    let uniforms = null
+
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
+    const setColor = (el, css) => el.style.setProperty('--color', css)
+    const setPair = (el, [front, back]) => {
+      el.style.setProperty('--front', front)
+      el.style.setProperty('--back', back)
+    }
+    // Never round up, as something could then look like it passes when it doesn't
+    const format = (v, method = state.method) => {
+      const {places, unit} = METHODS[method]
+      return (Math.floor(v * 10 ** places + 1e-7) / 10 ** places).toFixed(places) + unit
+    }
+    const level = (v, method = state.method) => `${v}${METHODS[method].unit}`
+    const title = s => s[0].toUpperCase() + s.slice(1)
+
+    // ---- Worker ----
+
+    const source = new Blob([$('worker-js').textContent], {type: 'text/javascript'})
+    const worker = new Worker(URL.createObjectURL(source), {type: 'module'})
+    worker.postMessage({init: {wheel: package, python: $('worker-python').textContent}})
+
+    function send() {
+      const {text, background, palette, method, target, pick, space, across} = state
+      const levels = Object.fromEntries(Object.entries(METHODS).map(([k, m]) => [k, m.levels.map(l => l[0])]))
+      worker.postMessage({
+        epoch: ++epoch, text, background, palette, method, target, pick, space, across, position, alpha, levels, display,
+        gamut: state.gamut, spread: space === 'hsl' ? 1 : 2,
+        canvas: canvasSpace
+      })
+      clearTimeout(urlTimer)
+      urlTimer = setTimeout(remember, 300)
+    }
+
+    worker.onerror = e => {
+      $('status').textContent = `The color engine could not start. ${e.message || 'Check your connection and reload.'}`
+    }
+
+    worker.onmessage = ({data}) => {
+      if (data.type === 'ready') {
+        setup()
+      } else if (data.type === 'failed') {
+        $('status').textContent = `ColorAide could not be loaded. Reload to try again. (${data.message.slice(0, 200)})`
+      } else if (data.type === 'error') {
+        $('status').textContent = `This could not be resolved. (${data.message.trim().split('\n').pop()})`
+      } else if (data.type === 'invalid') {
+        if (data.epoch === epoch) {
+          invalid(data.name)
+        }
+      } else if (data.type === 'solved') {
+        if (data.epoch === epoch) {
+          state.text = data.text
+          state.background = data.background
+          good = structuredClone({text: state.text, background: state.background, palette: state.palette})
+          $('status').textContent = notice
+          notice = ''
+        } else if (data.palette.length !== state.palette.length || data.method !== state.method) {
+          return
+        }
+        solved = data
+        refresh()
+        schedule()
+      } else if (data.type === 'map') {
+        map = data
+        upload()
+        schedule()
+      }
+    }
+
+    function invalid(name) {
+      // Leave what was typed so that it can be corrected, but go back to the last colors that worked
+
+      const list = typeof name === 'number'
+      const value = list ? state.palette[name] : state[name]
+      const field = list ? $('matrix').querySelectorAll('input[type="text"]')[name] : $(`${name}-value`)
+      if (good) {
+        if (field) {
+          field.value = value
+          field.setAttribute('aria-invalid', 'true')
+        }
+        Object.assign(state, structuredClone(good))
+        $('status').textContent = `${value} isn't a color that ColorAide understands.`
+      } else {
+        // The URL had something invalid, so there is nothing to go back to
+        notice = `${value} isn't a color that ColorAide understands.`
+        if (list) {
+          state.palette.splice(name, 1)
+          buildMatrix()
+          send()
+        } else {
+          load(Object.keys(EXAMPLES)[0])
+        }
+      }
+    }
+
+    // ---- Drawing ----
+
+    function compile() {
+      const program = gl.createProgram()
+      const vertex = `#version 300 es
+        void main() {
+          gl_Position = vec4(vec2(gl_VertexID == 1 ? 3 : -1, gl_VertexID == 2 ? 3 : -1), 0, 1);
+        }`
+      for (const [type, code] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, $('fragment').textContent]]) {
+        const shader = gl.createShader(type)
+        gl.shaderSource(shader, code.trim())
+        gl.compileShader(shader)
+        gl.attachShader(program, shader)
+      }
+      gl.linkProgram(program)
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        throw new Error(gl.getProgramInfoLog(program) || 'The shader could not be compiled')
+      }
+      gl.useProgram(program)
+      uniforms = Object.fromEntries(
+        ['size', 'ratio', 'colors', 'limits', 'other', 'lstar', 'levels', 'target', 'spread', 'surface'].map(n => [n, gl.getUniformLocation(program, n)])
+      )
+      for (const unit of [0, 1]) {
+        gl.activeTexture(gl.TEXTURE0 + unit)
+        gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+      }
+    }
+
+    function upload() {
+      const {columns, rows, values} = map
+      const count = columns * rows
+      const grids = [new Float32Array(count * 4), new Float32Array(count * 4)]
+      for (let i = 0; i < count; i++) {
+        grids[0].set(values.subarray(i * 8, i * 8 + 4), i * 4)
+        grids[1].set(values.subarray(i * 8 + 4, i * 8 + 8), i * 4)
+      }
+      grids.forEach((data, unit) => {
+        gl.activeTexture(gl.TEXTURE0 + unit)
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, columns, rows, 0, gl.RGBA, gl.FLOAT, data)
+      })
+    }
+
+    function schedule() {
+      if (!frame) {
+        frame = requestAnimationFrame(() => {
+          frame = 0
+          draw()
+        })
+      }
+    }
+
+    function draw() {
+      const box = $('map').getBoundingClientRect()
+      if (!map || !solved || !box.width) {
+        return
+      }
+      const ratio = window.devicePixelRatio || 1
+      const [w, h] = [Math.round(box.width * ratio), Math.round(box.height * ratio)]
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w
+        canvas.height = h
+      }
+      const levels = METHODS[state.method].levels.map(l => l[0])
+      const dark = window.matchMedia('(prefers-color-scheme: dark)').matches
+      gl.viewport(0, 0, w, h)
+      gl.uniform2f(uniforms.size, w, h)
+      gl.uniform1f(uniforms.ratio, ratio)
+      gl.uniform1i(uniforms.colors, 0)
+      gl.uniform1i(uniforms.limits, 1)
+      gl.uniform1f(uniforms.other, solved.other)
+      gl.uniform1i(uniforms.lstar, state.method === 'lstar' ? 1 : 0)
+      gl.uniform3f(uniforms.levels, levels[0], levels[1], levels[2] || 0)
+      gl.uniform1f(uniforms.target, state.target)
+      gl.uniform1f(uniforms.spread, map.spread)
+      gl.uniform3f(uniforms.surface, ...Array(3).fill(dark ? 0.102 : 0.965))
+      gl.drawArrays(gl.TRIANGLES, 0, 3)
+
+      drawPin(box)
+      drawTags(levels, box)
+    }
+
+    function drawPin(box) {
+      const [l, c, h] = position || solved.position
+      const [light, chroma] = SPACES[state.space].range
+      const x = state.across === 'hue' ? h / 360 : c / chroma
+      $('pin').style.transform = `translate(${x * box.width}px, ${(1 - l / light) * box.height}px)`
+    }
+
+    function measure(a, b) {
+      // The same as in the shader
+
+      const [x, y] = [Math.max(a, b), Math.min(a, b)]
+      const tone = t => t > 6 / 29 ? 116 * t - 16 : t ** 3 * 24389 / 27
+      return state.method === 'lstar' ? tone(x) - tone(y) : (x ** 3 + 0.05) / (y ** 3 + 0.05)
+    }
+
+    function drawTags(levels, box) {
+      // Label the lines where they meet the right side
+
+      const {columns, rows, values: grid} = map
+      const values = Array.from({length: rows}, (_, row) => {
+        const i = (row * columns + columns - 1) * 8
+        return measure(grid[i + 3], grid[i + 7] < 0 ? solved.other : grid[i + 7])
+      })
+      const spots = []
+      for (const l of levels) {
+        for (let i = 1; i < rows; i++) {
+          const [a, b] = [values[i - 1], values[i]]
+          if ((a < l) !== (b < l)) {
+            const row = (i - 1 + (l - a) / (b - a)) / (rows - 1)
+            spots.push([l, (1 - (1 - row) ** map.spread) * box.height])
+          }
+        }
+      }
+      $('tags').replaceChildren(...spots.map(([l, y]) => {
+        const el = document.createElement('div')
+        el.className = 'tag'
+        el.textContent = level(l)
+        el.style.transform = `translateY(${clamp(y - 8, 1, box.height - 18)}px)`
+        return el
+      }))
+    }
+
+    // ---- Results ----
+
+    function put(field, value) {
+      // Don't interfere with something that is being corrected
+
+      if (field.getAttribute('aria-invalid') !== 'true') {
+        field.value = value
+      }
+    }
+
+    function sync() {
+      // Reflect the settings
+
+      const {title: name, levels} = METHODS[state.method]
+      $('example').value = state.example
+      $('method').value = state.method
+      $('target').replaceChildren(...levels.map(([v, what, grade]) => new Option(`${level(v)} (${what.split(' and')[0].toLowerCase()}, ${grade})`, v)))
+      $('target').value = state.target
+      $('pick').value = state.pick
+      $('space').value = state.space
+      $('across').value = state.across
+      $('gamut').value = state.gamut
+      $('across').lastElementChild.textContent = SPACES[state.space].chroma
+      $('lesson').textContent = state.example ? EXAMPLES[state.example].lesson : ''
+      $('levels-note').textContent = METHODS[state.method].note
+      $('score-note').textContent = `${name}${state.method === 'wcag21' ? ' contrast ratio, from 1 to 21' : ', from 0 to 100'}`
+    }
+
+    function refresh() {
+      const {css, wells, hex, contrast, passes} = solved
+      const {levels} = METHODS[state.method]
+      const value = contrast[state.method]
+      setPair($('sample'), css)
+      ;['text', 'background'].forEach((name, i) => {
+        const [pick, field] = $(name).querySelectorAll('input')
+        setColor(pick.parentNode, i ? wells[1] : wells[0].replace(')', ` / ${solved.alpha})`))
+        if (document.activeElement !== pick) {
+          pick.value = hex[i]
+        }
+        put(field, solved[name])
+      })
+      if (alpha === null) {
+        $('alpha').value = solved.alpha
+      }
+      $('alpha-text').textContent = `${Math.round(solved.alpha * 100)}%`
+
+      $('ratio').textContent = format(value)
+      $('levels').firstElementChild.replaceChildren(...levels.map(([v, what, grade]) => {
+        const row = document.createElement('tr')
+        row.innerHTML = '<th scope="row"></th><td></td><td></td>'
+        row.children[0].textContent = `${what} (${grade})`
+        row.children[1].textContent = level(v)
+        row.children[2].textContent = value >= v ? '✓ passes' : '✕ fails'
+        row.children[2].className = value >= v ? 'passes' : 'fails'
+        return row
+      }))
+
+      $('fix-title').textContent = passes ? `The target of ${level(state.target)} is reached` : `How to reach ${level(state.target)}`
+      const kinds = [['Change the text', 'text'], ['Change the background', 'background'], ['The best of black or white text', 'text']]
+      $('fixes').replaceChildren(...solved.fixes.map((fix, i) => {
+        const [label, name] = kinds[i]
+        const button = document.createElement('button')
+        button.type = 'button'
+        button.className = 'fix'
+        button.innerHTML = '<span class="aa">–</span><span><span></span><code></code><span class="note"></span></span>'
+        const [heading, code, note] = button.lastChild.children
+        heading.textContent = label
+        button.disabled = !fix
+        if (fix) {
+          button.firstChild.textContent = 'Aa'
+          setPair(button.firstChild, fix.css)
+          code.textContent = fix.color
+          note.textContent = format(fix.contrast)
+          button.addEventListener('click', () => change(name, fix.color))
+        } else {
+          note.textContent = passes ? 'Not needed' : 'No lightness is enough'
+        }
+        return button
+      }))
+
+      const [light, chroma] = SPACES[state.space].range
+      const across = state.across === 'hue'
+      const at = position || solved.position
+      const slider = $('third')
+      slider.min = 0
+      slider.max = across ? chroma : 360
+      if (document.activeElement !== slider || !position) {
+        slider.value = at[across ? 1 : 2]
+      }
+      const names = {hue: 'hue', chroma: SPACES[state.space].chroma}
+      $('third-name').textContent = title(names[across ? 'chroma' : 'hue'])
+      $('third-text').textContent = Number(at[across ? 1 : 2].toPrecision(3))
+      $('map-title').textContent = `Every ${state.pick === 'text' ? 'text color on this background' : 'background for this text'}`
+      const {title: space, note} = SPACES[state.space]
+      // HSL never leaves sRGB, which is the smallest gamut
+      const limits = state.space === 'hsl' ? '' : ` Striped colors are outside of ${GAMUTS[state.gamut]}. If you pick one, it ` +
+        `is gamut mapped within ${space} by reducing its chroma, which keeps its lightness.`
+      $('map-note').textContent = `Lightness goes up, and ${names[state.across]} goes across. Faded colors miss the ` +
+        `target.${limits} ${note}`
+      setColor($('pin'), state.pick === 'text' ? css[0] : css[1])
+      $('map').setAttribute('aria-valuetext', `${solved[state.pick]}, ${format(value)}`)
+
+      drawRulers()
+
+      $('vision').replaceChildren(...solved.vision.map(v => {
+        const figure = document.createElement('figure')
+        figure.innerHTML = '<div class="aa" aria-hidden="true">Aa</div><figcaption><span></span><output></output></figcaption>'
+        setPair(figure.firstChild, v.css)
+        figure.lastChild.firstChild.textContent = VISION[v.name]
+        figure.lastChild.lastChild.textContent = format(v.contrast)
+        return figure
+      }))
+      drawMatrix()
+      code()
+    }
+
+    function drawRulers() {
+      $('tones').style.background = `linear-gradient(to right, ${solved.gray.join(', ')})`
+      ;['text', 'background'].forEach((name, i) => {
+        const mark = $(`mark-${name}`)
+        const at = solved.tones[i]
+        mark.style.left = `${at}%`
+        mark.style.setProperty('--shift', at < 8 ? '0%' : at > 92 ? '-100%' : '-50%')
+      })
+      for (const [method, zones] of Object.entries(solved.zones)) {
+        const box = $(`${method}-zones`)
+        const parts = []
+        const {levels} = METHODS[method]
+        zones.forEach(([low, high], i) => {
+          const height = `${(i + 1) / 3 * 100}%`
+          for (const [limit, side, length] of [[low, 'left', low], [high, 'right', 100 - high]]) {
+            if (limit === null) {
+              continue
+            }
+            const zone = document.createElement('div')
+            zone.style.cssText = `${side}: 0; width: ${length}%; height: ${height}`
+            const label = document.createElement('span')
+            label.textContent = levels[i][0]
+            label.style[side] = `calc(${length}% - 26px)`
+            label.style.bottom = `calc(${i / 3 * 100}% + 0px)`
+            label.style.width = '26px'
+            label.style.textAlign = side === 'left' ? 'right' : 'left'
+            // Labels would only be cut off
+            label.hidden = length < 5
+            parts.push(zone, label)
+          }
+        })
+        box.replaceChildren(...parts)
+      }
+      const [changed, fixed] = state.pick === 'text' ? ['Text', 'background'] : ['Backgrounds', 'text']
+      $('ruler-note').textContent = `${changed} must be in a shaded area to reach a level with this ${fixed}. The bar goes from ` +
+        'black to white in even steps of L*, which is how both methods can be compared.'
+    }
+
+    // ---- Palette ----
+
+    function buildMatrix() {
+      const table = $('matrix')
+      const {palette} = state
+      const head = document.createElement('tr')
+      head.innerHTML = '<th class="note">Text ↓ on background →</th>'
+      palette.forEach(() => {
+        const cell = document.createElement('th')
+        cell.className = 'top'
+        head.append(cell)
+      })
+      table.replaceChildren(head, ...palette.map((color, i) => {
+        const row = document.createElement('tr')
+        row.innerHTML = `<th><div class="edit">
+          <div class="color"><div class="well"><input type="color" aria-label="Pick palette color ${i + 1}"></div>
+          <input type="text" spellcheck="false" autocomplete="off" aria-label="Palette color ${i + 1}"></div>
+          <button type="button" aria-label="Remove palette color ${i + 1}" title="Remove">×</button></div></th>`
+        const [pick, field] = row.querySelectorAll('input')
+        const remove = row.querySelector('button')
+        field.value = color
+        pick.addEventListener('input', () => {
+          field.removeAttribute('aria-invalid')
+          state.palette[i] = pick.value
+          send()
+        })
+        field.addEventListener('change', () => {
+          field.removeAttribute('aria-invalid')
+          state.palette[i] = field.value
+          send()
+        })
+        remove.disabled = palette.length < 3
+        remove.addEventListener('click', () => {
+          state.palette.splice(i, 1)
+          buildMatrix()
+          send()
+        })
+        palette.forEach((_, j) => {
+          const cell = document.createElement('td')
+          if (i !== j) {
+            cell.innerHTML = '<button type="button"><span class="aa">Aa</span><span></span></button>'
+            cell.firstChild.addEventListener('click', () => {
+              state.example = ''
+              position = null
+              alpha = null
+              state.text = state.palette[i]
+              state.background = state.palette[j]
+              clean()
+              sync()
+              send()
+            })
+          }
+          row.append(cell)
+        })
+        return row
+      }))
+      $('add').disabled = palette.length >= MAX
+    }
+
+    function drawMatrix() {
+      const rows = [...$('matrix').querySelectorAll('tr')].slice(1)
+      const {palette, matrix} = solved
+      if (rows.length !== palette.length) {
+        return
+      }
+      let count = 0
+      rows.forEach((row, i) => {
+        const [pick, field] = row.querySelectorAll('input')
+        setColor(pick.parentNode, palette[i].css)
+        if (document.activeElement !== pick) {
+          pick.value = palette[i].hex
+        }
+        if (document.activeElement !== field) {
+          put(field, state.palette[i])
+        }
+        $('matrix').querySelectorAll('.top')[i].textContent = state.palette[i]
+        ;[...row.querySelectorAll('td')].forEach((cell, j) => {
+          const button = cell.firstChild
+          if (!button) {
+            return
+          }
+          const {css, contrast} = matrix[i][j]
+          const fine = contrast >= state.target
+          count += fine
+          setPair(button.firstChild, css)
+          button.lastChild.textContent = `${fine ? '✓' : '✕'} ${format(contrast)}`
+          button.lastChild.className = fine ? 'passes' : 'fails'
+          button.setAttribute('aria-pressed', state.text === state.palette[i] && state.background === state.palette[j])
+          button.setAttribute('aria-label', `${state.palette[i]} on ${state.palette[j]}, ${format(contrast)}, ${fine ? 'passes' : 'fails'}`)
+        })
+      })
+      const total = palette.length * (palette.length - 1)
+      $('matrix-note').textContent = `${count} of ${total} combinations reach ${level(state.target)}. Click one to try it above.`
+    }
+
+    // ---- Code ----
+
+    function code() {
+      const py = v => `'${v.replace(/['\\]/g, '\\$&')}'`
+      const lines = [
+        'from coloraide.everything import ColorAll as Color', '',
+        `text = Color(${py(solved.text)})`, `background = Color(${py(solved.background)})`
+      ]
+      if (!solved.opaque || solved.alpha < 1) {
+        lines.push('', '# What is seen depends on what is behind it')
+      }
+      if (!solved.opaque) {
+        lines.push('background = Color.layer([background, \'white\'], space=\'srgb\')')
+      }
+      if (solved.alpha < 1) {
+        lines.push('text = Color.layer([text, background], space=\'srgb\')')
+      }
+      lines.push('', `contrast = text.contrast(background, method=${py(state.method)})`)
+      lines.push(`passes = contrast >= ${state.target}`)
+      $('code').textContent = lines.join('\n')
+    }
+
+    // ---- State ----
+
+    function remember() {
+      const params = new URLSearchParams()
+      for (const name of ['text', 'background', 'method', 'target', 'pick', 'space', 'across', 'gamut']) {
+        params.set(name, state[name])
+      }
+      for (const color of state.palette) {
+        params.append('p', color)
+      }
+      window.history.replaceState(null, '', `?${params}`)
+    }
+
+    function restore() {
+      // Pick up where the URL left off, ignoring anything that doesn't make sense
+
+      const params = new URLSearchParams(window.location.search)
+      const from = (name, options) => {
+        if (options.includes(params.get(name))) {
+          state[name] = params.get(name)
+        }
+      }
+      from('method', Object.keys(METHODS))
+      from('pick', ['text', 'background'])
+      from('space', Object.keys(SPACES))
+      from('across', ['hue', 'chroma'])
+      from('gamut', available)
+      const targets = METHODS[state.method].levels.map(l => l[0])
+      const target = Number(params.get('target'))
+      state.target = targets.includes(target) ? target : targets[1]
+      const palette = params.getAll('p').slice(0, MAX)
+      if (palette.length > 1) {
+        state.palette = palette
+      }
+      buildMatrix()
+      if (params.get('text') && params.get('background')) {
+        state.text = params.get('text')
+        state.background = params.get('background')
+        sync()
+        send()
+      } else {
+        load(Object.keys(EXAMPLES)[0])
+      }
+    }
+
+    function clean() {
+      for (const name of ['text', 'background']) {
+        $(`${name}-value`).removeAttribute('aria-invalid')
+      }
+    }
+
+    function load(name) {
+      const {text, background} = EXAMPLES[name]
+      Object.assign(state, {text, background, example: name})
+      position = null
+      alpha = null
+      clean()
+      buildMatrix()
+      sync()
+      send()
+    }
+
+    function change(name, value) {
+      // Change one of the colors
+
+      $(`${name}-value`).removeAttribute('aria-invalid')
+      state[name] = value
+      state.example = ''
+      if (name === state.pick) {
+        position = null
+      }
+      if (name === 'text') {
+        alpha = null
+      }
+      sync()
+      send()
+    }
+
+    function move(l, x) {
+      // Move the pin
+
+      const [light, chroma] = SPACES[state.space].range
+      const [, c, h] = position || solved.position
+      l = clamp(l, 0, 1) * light
+      x = clamp(x, 0, 1)
+      position = state.across === 'hue' ? [l, c, x * 360] : [l, x * chroma, h]
+      state.example = ''
+      clean()
+      sync()
+      schedule()
+      send()
+    }
+
+    // ---- Controls ----
+
+    function setup() {
+      if (!gl) {
+        $('status').textContent = 'This demo needs WebGL 2, which is not available in this browser.'
+        return
+      }
+      compile()
+      const none = new Option('custom', '')
+      none.hidden = true
+      $('example').replaceChildren(none, ...Object.keys(EXAMPLES).map(s => new Option(s, s)))
+      $('method').replaceChildren(...Object.entries(METHODS).map(([k, m]) => new Option(m.title, k)))
+      $('space').replaceChildren(...Object.entries(SPACES).map(([k, s]) => new Option(s.title, k)))
+      $('gamut').replaceChildren(...available.map(g => new Option(g === display ? `${GAMUTS[g]} (your display)` : GAMUTS[g], g)))
+
+      $('example').addEventListener('change', () => load($('example').value))
+      $('method').addEventListener('change', () => {
+        // Keep the same kind of target
+        const index = METHODS[state.method].levels.findIndex(l => l[0] === state.target)
+        state.method = $('method').value
+        const {levels} = METHODS[state.method]
+        state.target = levels[Math.min(index, levels.length - 1)][0]
+        sync()
+        send()
+      })
+      $('target').addEventListener('change', () => {
+        state.target = Number($('target').value)
+        send()
+      })
+      $('swap').addEventListener('click', () => {
+        Object.assign(state, {text: state.background, background: state.text, example: ''})
+        position = null
+        alpha = null
+        clean()
+        sync()
+        send()
+      })
+      for (const name of ['text', 'background']) {
+        const [pick, field] = $(name).querySelectorAll('input')
+        pick.addEventListener('input', () => change(name, pick.value))
+        field.addEventListener('change', () => change(name, field.value))
+      }
+      $('alpha').addEventListener('input', () => {
+        alpha = Number($('alpha').value)
+        state.example = ''
+        sync()
+        send()
+      })
+      for (const name of ['pick', 'space', 'across', 'gamut']) {
+        $(name).addEventListener('change', () => {
+          state[name] = $(name).value
+          if (name !== 'across') {
+            position = null
+          }
+          sync()
+          send()
+        })
+      }
+      $('third').addEventListener('input', () => {
+        const [l, c, h] = position || solved.position
+        const v = Number($('third').value)
+        position = state.across === 'hue' ? [l, v, h] : [l, c, v]
+        state.example = ''
+        clean()
+        sync()
+        send()
+      })
+
+      const box = $('map')
+      const drag = e => {
+        const b = box.getBoundingClientRect()
+        move(1 - (e.clientY - b.top) / b.height, (e.clientX - b.left) / b.width)
+      }
+      box.addEventListener('pointerdown', e => {
+        if (e.button) {
+          return
+        }
+        box.setPointerCapture(e.pointerId)
+        drag(e)
+      })
+      box.addEventListener('pointermove', e => {
+        if (box.hasPointerCapture(e.pointerId)) {
+          drag(e)
+        }
+      })
+      box.addEventListener('keydown', e => {
+        const step = {ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [1, 0], ArrowDown: [-1, 0]}[e.key]
+        if (step) {
+          e.preventDefault()
+          const size = e.shiftKey ? 0.05 : 0.01
+          const [light, chroma] = SPACES[state.space].range
+          const [l, c, h] = position || solved.position
+          move(l / light + step[0] * size, (state.across === 'hue' ? h / 360 : c / chroma) + step[1] * size)
+        }
+      })
+
+      $('add').addEventListener('click', () => {
+        // Offer the color that is being worked on, if it isn't there already
+        const color = [state.text, state.background].find(c => !state.palette.includes(c)) || '#808080'
+        state.palette.push(color)
+        buildMatrix()
+        send()
+      })
+      $('copy').addEventListener('click', async () => {
+        let label = 'Copied'
+        try {
+          await navigator.clipboard.writeText($('code').textContent)
+        } catch (err) {
+          label = 'Failed'
+        }
+        $('copy').textContent = label
+        setTimeout(() => { $('copy').textContent = 'Copy' }, 1200)
+      })
+
+      $('panel').disabled = false
+      $('status').textContent = ''
+      restore()
+      new ResizeObserver(schedule).observe(box)
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', schedule)
+    }
+})()
+  </script>
+</body>
+</html>
