@@ -73,7 +73,32 @@ class TestsRGB(util.ColorAssertsPyTest):
         ('color(srgb 100% 100% 100%)', 'color(srgb 1 1 1)'),
         ('color(srgb -100% -100% -100%)', 'color(srgb -1 -1 -1)'),
         # Test corner cases
-        ('color(srgb 0.5-0.3.8)', 'color(srgb 0.5 -0.3 0.8)')
+        ('color(srgb 0.5-0.3.8)', 'color(srgb 0.5 -0.3 0.8)'),
+        ('rgb(50%none+20%)', 'color(srgb 0.5 none 0.2)'),
+        ('rgb(1none 3)', None),
+        ('rgb(none2 3)', None),
+        ('rgb(none-2 3)', None),
+        ('rgb(1 nonenone)', None),
+        # Numbers should not be split to make them valid
+        ('rgb(1e21e2 3)', None),
+        ('color(srgb 1e-21e-2 0)', None),
+        # Space after the identifier is optional if the value cannot be part of the identifier
+        ('color(srgb.5 0 0)', 'color(srgb 0.5 0 0)'),
+        ('color(srgb+1 0 0)', 'color(srgb 1 0 0)'),
+        ('color(srgb-1 0 0)', None),
+        ('color(srgb1 0 0)', None),
+        ('color(srgbnone 0 0)', None),
+        ('color(srgb/1 0 0)', None),
+        ('color(srgb)', None),
+        # Only CSS whitespace is allowed
+        ('color(\tsrgb\n1\r\n0\f0 / 1 )', 'color(srgb 1 0 0)'),
+        ('rgb(255\v0 0)', None),
+        ('rgb(255\xa00 0)', None),
+        ('rgb(\u2003255 0 0)', None),
+        ('rgb(255\xa0, 0, 0)', None),
+        ('rgb(255 0 0\xa0/ 1)', None),
+        ('rgb(255 0 0\xa0)', None),
+        ('color(srgb\xa01 0 0)', None)
     ]
 
     @pytest.mark.parametrize('color1,color2', COLORS)

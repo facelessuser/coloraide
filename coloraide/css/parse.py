@@ -23,13 +23,20 @@ CONVERT_RAD = 180 / math.pi
 RE_HEX = re.compile(r'(?i)(\#)((?:[a-f0-9]{6}(?:[a-f0-9]{2})?|[a-f0-9]{3}(?:[a-f0-9])?))\b')
 RE_NAME = re.compile(r'(?i)\b([a-z]{3,})\b')
 RE_IDENT = re.compile(r'(?i)(-{0,2}[a-z][-a-z0-9_]*)')
-RE_SPACE = re.compile(r'(\s+)')
-RE_LOOSE_SPACE = re.compile(r'(\s*)')
-RE_CHANNEL = re.compile(r'(?i)((?:[+\-]?(?:[0-9]*\.)?[0-9]+(?:e[-+]?[0-9]+)?))(?:(%)|(deg|rad|turn|grad))?|(none)')
-RE_FUNC_START = re.compile(r'(\()\s*')
-RE_FUNC_END = re.compile(r'\s*(\))')
-RE_COMMA = re.compile(r'\s*(,)\s*')
-RE_SLASH = re.compile(r'\s*(/)\s*')
+# CSS only treats these characters as whitespace, `\s` would also allow things like vertical tabs and no-break spaces
+WS = r'[ \t\r\n\f]*'
+RE_LOOSE_SPACE = re.compile(fr'({WS})')
+# Space between values is optional, but only if they do not run together as one CSS token (`1none`, `90deg50`, `none1`).
+# Digits are matched possessively so that a number is never split to make it valid (`1e21e2` is not `1e2 1e2`).
+RE_CHANNEL = re.compile(
+    r'(?i)([+\-]?(?:[0-9]++(?:\.[0-9]++)?|\.[0-9]++)(?:e[-+]?[0-9]++)?)'
+    r'(?:(%)|(deg|rad|turn|grad)(?![-\w])|(?![a-z]))'
+    r'|(none)(?![-\w])'
+)
+RE_FUNC_START = re.compile(fr'(\(){WS}')
+RE_FUNC_END = re.compile(fr'{WS}(\))')
+RE_COMMA = re.compile(fr'{WS}(,){WS}')
+RE_SLASH = re.compile(fr'{WS}(/){WS}')
 RE_CSS_FUNC = re.compile(r'\b(color|rgba?|hsla?|hwb|(?:ok)?lab|(?:ok)?lch|jzazbz|jzczhz|ictcp)\b')
 
 
@@ -363,9 +370,8 @@ def tokenize_css(css: str, start: int = 0) -> dict[str, Any]:
             delimiter = 'space'
             tokens['func']['delimiter'] = delimiter
             tokens['id'] = m2.group(1)
-            m = RE_SPACE.match(css, m2.end())
-            if not m:
-                return {}
+            # Space is optional if the first value cannot be part of the identifier: `color(srgb.5 0 0)`
+            m = RE_LOOSE_SPACE.match(css, m2.end())
 
         # Gather function channel values, up to 16.
         slash = False
