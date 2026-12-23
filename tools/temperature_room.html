@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<!--
+Render the room for the color temperature demo (`docs/src/markdown/examples/temperature.html`).
+
+The room is path traced under white light, and what comes from the lamp and from the window are kept in separate images.
+The demo colors each with ColorAide and adds them together.
+
+Open this page in a browser, wait for it to finish (it can take several minutes), and save both images. Then convert them
+with Pillow and place them in `docs/src/markdown/images`. Color must not be subsampled, otherwise dark areas get blotchy
+once they are colored:
+
+    Image.open('temperature-lamp.png').convert('RGB').save('temperature-lamp.jpg', quality=97, subsampling=0, optimize=True)
+
+Values are stored as `(light / RANGE) ** (1 / GAMMA)`, which must match the constants in the demo.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Color temperature room</title>
+</head>
+<body>
+  <p><span id="progress">Starting…</span> <button id="lamp" disabled>Save lamp</button> <button id="window" disabled>Save window</button></p>
+  <canvas id="canvas" style="width: 100%"></canvas>
+
+  <script type="text/plain" id="trace">#version 300 es
+precision highp float;
+precision highp int;
+uniform vec2 size;
+uniform int pass;
+uniform highp sampler2D oldLamp;
+uniform highp sampler2D oldWindow;
+layout(location = 0) out vec4 lampOut;
+layout(location = 1) out vec4 windowOut;
+
+const float PI = 3.14159265;
+const vec3 BULB = vec3(1.32, 1.3, -0.35);
+const float WALL = -2.35;
+// The window's center (y, z) and half size
+const vec4 WINDOW = vec4(1.42, -0.75, 0.82, 0.85);
+uint state;
+// Shadows from the bulb handle the shade on their own as some light passes through it
+bool shade = true;
+
+float rand() {
+  state = state * 747796405u + 2891336453u;
+  uint w = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+  return float((w >> 22u) ^ w) / 4294967296.0;
+}
+
+float box(vec3 p, vec3 b, float r) {
+  vec3 q = abs(p) - b + r;
+  return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - r;
+}
+
+float cylinder(vec3 p, float r, float h) {
+  vec2 d = abs(vec2(length(p.xz), p.y)) - vec2(r, h);
+  return min(max(d.x, d.y), 0.0) + length(max(d, 0.0));
+}
+
+float segment(vec2 p, vec2 a, vec2 b) {
+  vec2 pa = p - a, ba = b - a;
+  return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));
+}
+
+float blend(float a, float b, float k) {
+  float h = max(k - abs(a - b), 0.0) / k;
+  return min(a, b) - h * h * k * 0.25;
+}
+
+vec3 turn(vec3 p, float a) {
+  float c = cos(a), s = sin(a);
+  return vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+}
+
+// The color card leans back a little
+vec3 card(vec3 p) {
+  p = turn(p - vec3(0.42, 0.345, -0.42), 0.14);
+  float c = cos(0.24), s = sin(0.24);
+  return vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z);
+}
+
+vec2 near(vec2 a, float d, float id) {
+  return d < a.x ? vec2(d, id) : a;
+}
+
+vec2 map(vec3 p) {
+  vec2 r = vec2(p.y, 1.0);
+  r = near(r, p.z + 1.75, 0.0);
+  r = near(r, p.x - WALL, 0.0);
+  r = near(r, 3.2 - p.x, 0.0);
+
+  // Window frame
+  vec3 w = p - vec3(WALL, WINDOW.xy);
+  if (w.x < 0.3) {
+    vec2 a = abs(w.yz);
+    float bars = min(min(a.x, a.y) - 0.022, max(abs(a.x - WINDOW.z), 0.0) - 0.045);
+    bars = min(bars, abs(a.y - WINDOW.w) - 0.045);
+    bars = max(bars, max(a.x - WINDOW.z - 0.045, a.y - WINDOW.w - 0.045));
+    r = near(r, max(bars, w.x - 0.05), 2.0);
+    r = near(r, box(w - vec3(0.06, -WINDOW.z - 0.07, 0.0), vec3(0.12, 0.025, WINDOW.w + 0.12), 0.008), 2.0);
+  } else {
+    // Don't step past what was skipped
+    r.x = min(r.x, w.x - 0.2);
+  }
+
+  // Lamp
+  vec3 q = p - vec3(BULB.x, 0.0, BULB.z);
+  float base = min(cylinder(q - vec3(0.0, 0.025, 0.0), 0.21, 0.022) - 0.006, cylinder(q - vec3(0.0, 0.6, 0.0), 0.018, 0.6));
+  r = near(r, base, 10.0);
+  if (shade) {
+    r = near(r, segment(vec2(length(q.xz), q.y), vec2(0.45, 1.02), vec2(0.27, 1.56)) - 0.009, 11.0);
+  }
+
+  // Nothing else is this high
+  if (p.y > 1.1) {
+    r.x = min(r.x, p.y - 1.0);
+    return r;
+  }
+
+  // Mug
+  q = p - vec3(-0.32, 0.23, 0.5);
+  float mug = max(cylinder(q, 0.19, 0.22) - 0.012, -cylinder(q - vec3(0.0, 0.05, 0.0), 0.17, 0.24));
+  vec3 h = turn(q, 0.5) - vec3(-0.21, 0.0, 0.0);
+  mug = blend(mug, length(vec2(length(h.xy * vec2(1.0, 0.85)) - 0.115, h.z)) - 0.026, 0.02);
+  r = near(r, max(mug, -cylinder(q - vec3(0.0, 0.05, 0.0), 0.17, 0.24)), 3.0);
+
+  // Fruit
+  r = near(r, length(p - vec3(-0.92, 0.185, 0.42)) - 0.185, 4.0);
+  r = near(r, length(p - vec3(0.98, 0.18, 0.52)) - 0.18, 4.0);
+  q = p - vec3(0.66, 0.0, 0.68);
+  float pear = blend(length(q - vec3(0.0, 0.17, 0.0)) - 0.17, length(q - vec3(0.01, 0.37, 0.0)) - 0.07, 0.12);
+  r = near(r, pear, 5.0);
+  r = near(r, cylinder(q - vec3(0.02, 0.47, 0.0), 0.009, 0.05), 10.0);
+
+  // Vase
+  q = p - vec3(-1.25, 0.0, -0.45);
+  float vase = blend(length((q - vec3(0.0, 0.32, 0.0)) * vec3(1.0, 0.95, 1.0)) - 0.32, cylinder(q - vec3(0.0, 0.72, 0.0), 0.085, 0.16), 0.24);
+  vase = blend(vase, length(vec2(length(q.xz) - 0.115, q.y - 0.88)) - 0.02, 0.06);
+  r = near(r, max(vase, -q.y), 6.0);
+
+  // Books behind the card
+  q = turn(p - vec3(0.35, 0.09, -0.95), -0.12);
+  r = near(r, box(q, vec3(0.52, 0.085, 0.34), 0.012), 7.0);
+  q = turn(p - vec3(0.3, 0.255, -0.97), 0.1);
+  r = near(r, box(q, vec3(0.45, 0.075, 0.31), 0.012), 8.0);
+
+  // Color card and a sheet of paper
+  r = near(r, box(card(p), vec3(0.47, 0.335, 0.014), 0.008), 9.0);
+  q = turn(p - vec3(0.12, 0.004, 1.02), -0.22);
+  r = near(r, box(q, vec3(0.42, 0.004, 0.27), 0.001), 13.0);
+  return r;
+}
+
+vec3 normal(vec3 p) {
+  vec2 e = vec2(1.0, -1.0) * 0.0006;
+  return normalize(e.xyy * map(p + e.xyy).x + e.yyx * map(p + e.yyx).x + e.yxy * map(p + e.yxy).x + e.xxx * map(p + e.xxx).x);
+}
+
+bool visible(vec3 p, vec3 dir, float far) {
+  float t = 0.004;
+  for (int i = 0; i < 56; i++) {
+    float d = map(p + dir * t).x;
+    if (d < 0.0006) {
+      return false;
+    }
+    t += max(d, 0.004);
+    if (t > far) {
+      return true;
+    }
+  }
+  return true;
+}
+
+vec3 lin(int hex) {
+  vec3 c = vec3(hex >> 16, (hex >> 8) & 255, hex & 255) / 255.0;
+  return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
+}
+
+const int PATCHES[24] = int[24](
+  0x735244, 0xc29682, 0x627a9d, 0x576c43, 0x8580b1, 0x67bdaa,
+  0xd67e2c, 0x505ba6, 0xc15a63, 0x5e3c6c, 0x9dbc40, 0xe0a32e,
+  0x383d96, 0x469449, 0xaf363c, 0xe7c71f, 0xbb5695, 0x0885a1,
+  0xf3f3f2, 0xc8c8c8, 0xa0a0a0, 0x7a7a79, 0x555555, 0x343434
+);
+
+// Get the color of a surface and how glossy it is
+vec4 surface(int id, vec3 p) {
+  if (id == 1) {
+    // Wood planks
+    float plank = floor(p.z / 0.42);
+    float grain = sin(p.x * 3.0 + plank * 7.0 + sin(p.z * 60.0 + sin(p.x * 2.0 + plank) * 3.0) * 0.6);
+    vec3 wood = mix(lin(0x9a6d47), lin(0xb58860), 0.5 + 0.35 * grain) * (0.88 + 0.16 * fract(sin(plank * 12.9) * 43758.5));
+    float gap = abs(fract(p.z / 0.42) - 0.5);
+    return vec4(wood * (gap > 0.49 ? 0.45 : 1.0), 0.035);
+  }
+  if (id == 0) return vec4(vec3(0.68), 0.0);
+  if (id == 2) return vec4(vec3(0.8), 0.0);
+  if (id == 3) return vec4(vec3(0.82), 0.04);
+  if (id == 4) return vec4(lin(0xf08018), 0.03);
+  if (id == 5) return vec4(lin(0xa3b63a), 0.03);
+  if (id == 6) return vec4(lin(0x2f5fa8), 0.05);
+  if (id == 7) return vec4(lin(0xa33a36), 0.02);
+  if (id == 8) return vec4(lin(0x2f7f78), 0.02);
+  if (id == 9) {
+    vec3 q = card(p);
+    vec2 g = (q.xy / vec2(0.44, 0.305) * 0.5 + 0.5) * vec2(6.0, 4.0);
+    vec2 f = abs(fract(g) - 0.5);
+    if (q.z > 0.0 && g.x > 0.0 && g.y > 0.0 && g.x < 6.0 && g.y < 4.0 && max(f.x, f.y) < 0.43) {
+      return vec4(lin(PATCHES[int(g.x) + 6 * (3 - int(g.y))]), 0.0);
+    }
+    return vec4(vec3(0.025), 0.0);
+  }
+  if (id == 10) return vec4(vec3(0.07), 0.05);
+  if (id == 11) return vec4(vec3(0.75), 0.0);
+  return vec4(vec3(0.86), 0.0);
+}
+
+vec3 diffuse(vec3 n) {
+  float a = rand() * 2.0 * PI, z = rand() * 2.0 - 1.0;
+  return normalize(n + vec3(sqrt(1.0 - z * z) * vec2(cos(a), sin(a)), z) * 0.999);
+}
+
+void main() {
+  // Scramble every part of the seed on its own, otherwise neighboring pixels and passes are related
+  state = uint(gl_FragCoord.x);
+  rand();
+  state += uint(gl_FragCoord.y) * 65537u;
+  rand();
+  state ^= uint(pass) * 2654435769u;
+  rand();
+  vec2 uv = (gl_FragCoord.xy + vec2(rand(), rand()) - 0.5 - 0.5 * size) / size.y;
+  vec3 eye = vec3(0.1, 1.42, 4.0);
+  vec3 front = normalize(vec3(-0.12, 0.72, -0.3) - eye);
+  vec3 right = normalize(cross(front, vec3(0.0, 1.0, 0.0)));
+  vec3 dir = normalize(uv.x * right + uv.y * cross(right, front) + 1.28 * front);
+
+  vec3 lampLight = vec3(0.0), windowLight = vec3(0.0), through = vec3(1.0);
+  // Lights are only visible directly or in a reflection, as they are otherwise already accounted for
+  float seen = 1.0;
+  vec3 p = eye;
+  for (int bounce = 0; bounce < 4; bounce++) {
+    float t = 0.0;
+    vec2 hit = vec2(1.0, -1.0);
+    for (int i = 0; i < 120; i++) {
+      hit = map(p + dir * t);
+      if (hit.x < 0.0004 * (1.0 + t)) {
+        break;
+      }
+      t += hit.x;
+      if (t > 14.0) {
+        break;
+      }
+    }
+    if (t > 14.0) {
+      break;
+    }
+    p += dir * t;
+    int id = int(hit.y);
+    vec2 pane = abs(p.yz - WINDOW.xy);
+    if (id == 0 && p.x < WALL + 0.01 && pane.x < WINDOW.z && pane.y < WINDOW.w) {
+      // Overcast sky and some distant hills
+      float hill = 0.98 + 0.06 * sin(p.z * 2.6) + 0.02 * sin(p.z * 6.1 + 1.0);
+      vec3 view = p.y < hill ? lin(0x55704c) * 1.3 : vec3(1.0 + 0.28 * (p.y - 1.4));
+      windowLight += through * view * seen;
+      break;
+    }
+    vec3 n = normal(p);
+    vec4 s = surface(id, p);
+    if (id == 11) {
+      lampLight += through * seen * (0.75 + 0.55 * exp(-14.0 * (p.y - 1.27) * (p.y - 1.27)));
+    }
+    float f = s.a > 0.0 ? s.a + (1.0 - s.a) * pow(1.0 - max(dot(n, -dir), 0.0), 5.0) * (id == 1 ? 0.2 : 0.8) : 0.0;
+    if (rand() < f) {
+      dir = reflect(dir, n);
+      if (id == 1) {
+        dir = normalize(dir + 0.05 * vec3(rand() - 0.5, rand() - 0.5, rand() - 0.5));
+      }
+      p += n * 0.002;
+      seen = id == 1 ? 1.0 : 2.5;
+      continue;
+    }
+    seen = 0.0;
+    through *= s.rgb;
+    p += n * 0.002;
+
+    // Window
+    vec3 q = vec3(WALL + 0.055, WINDOW.xy + (vec2(rand(), rand()) * 2.0 - 1.0) * WINDOW.zw * 0.95);
+    vec3 to = q - p;
+    float d2 = dot(to, to);
+    vec3 l = to / sqrt(d2);
+    float power = max(dot(n, l), 0.0) * max(-l.x, 0.0);
+    if (power > 0.0 && visible(p, l, sqrt(d2) - 0.01)) {
+      windowLight += through * power * 9.5 * 4.0 * WINDOW.z * WINDOW.w / (PI * max(d2, 0.05));
+    }
+
+    // Lamp, where only some light passes through the shade
+    q = BULB + (vec3(rand(), rand(), rand()) - 0.5) * 0.12;
+    to = q - p;
+    d2 = dot(to, to);
+    l = to / sqrt(d2);
+    power = max(dot(n, l), 0.0);
+    if (power > 0.0) {
+      shade = false;
+      bool clear = visible(p, l, sqrt(d2) - 0.05);
+      shade = true;
+      if (clear) {
+        float spread = length(l.xz) / max(abs(l.y), 1e-3);
+        float open = l.y > 0.0 ? 1.6 : 1.04;
+        float pass = mix(0.24, 1.0, 1.0 - smoothstep(open * 0.86, open * 1.14, spread));
+        lampLight += through * power * pass * 6.0 / (PI * max(d2, 0.05));
+      }
+    }
+    dir = diffuse(n);
+  }
+  // Bright specks take forever to average out
+  lampLight = min(lampLight, vec3(6.0));
+  windowLight = min(windowLight, vec3(6.0));
+  ivec2 at = ivec2(gl_FragCoord.xy);
+  float weight = 1.0 / float(pass + 1);
+  lampOut = pass == 0 ? vec4(lampLight, 1.0) : mix(texelFetch(oldLamp, at, 0), vec4(lampLight, 1.0), weight);
+  windowOut = pass == 0 ? vec4(windowLight, 1.0) : mix(texelFetch(oldWindow, at, 0), vec4(windowLight, 1.0), weight);
+}
+  </script>
+
+  <script type="text/plain" id="encode">#version 300 es
+precision highp float;
+uniform highp sampler2D image;
+uniform float range;
+uniform float gamma;
+out vec4 color;
+
+void main() {
+  vec3 c = texelFetch(image, ivec2(gl_FragCoord.xy), 0).rgb;
+  color = vec4(pow(clamp(c / range, 0.0, 1.0), vec3(1.0 / gamma)), 1.0);
+}
+  </script>
+
+  <script>
+const [WIDTH, HEIGHT] = [1600, 1000]
+const PASSES = Number(new URLSearchParams(window.location.search).get('passes')) || 1500
+const RANGE = 3
+const GAMMA = 2.4
+
+const $ = id => document.getElementById(id)
+const canvas = $('canvas')
+canvas.width = WIDTH
+canvas.height = HEIGHT
+const gl = canvas.getContext('webgl2', {antialias: false, preserveDrawingBuffer: true})
+gl.getExtension('EXT_color_buffer_float')
+gl.viewport(0, 0, WIDTH, HEIGHT)
+
+function program(id) {
+  const p = gl.createProgram()
+  const vertex = '#version 300 es\nvoid main() { gl_Position = vec4(gl_VertexID == 1 ? 3 : -1, gl_VertexID == 2 ? 3 : -1, 0, 1); }'
+  for (const [type, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, $(id).textContent]]) {
+    const s = gl.createShader(type)
+    gl.shaderSource(s, text)
+    gl.compileShader(s)
+    gl.attachShader(p, s)
+  }
+  gl.linkProgram(p)
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+    throw new Error(gl.getAttachedShaders(p).map(s => gl.getShaderInfoLog(s)).join())
+  }
+  return p
+}
+
+// The average so far is read from one buffer to write the other
+const buffers = [0, 1].map(() => {
+  const frame = gl.createFramebuffer()
+  gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
+  const textures = [0, 1].map(i => {
+    const t = gl.createTexture()
+    gl.bindTexture(gl.TEXTURE_2D, t)
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, WIDTH, HEIGHT)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0)
+    return t
+  })
+  gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1])
+  return {frame, textures}
+})
+const [trace, encode] = [program('trace'), program('encode')]
+
+function encoded(i) {
+  // Draw what comes from one of the lights, ready to be saved
+  gl.useProgram(encode)
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+  gl.activeTexture(gl.TEXTURE0)
+  gl.bindTexture(gl.TEXTURE_2D, buffers[0].textures[i])
+  gl.uniform1i(gl.getUniformLocation(encode, 'image'), 0)
+  gl.uniform1f(gl.getUniformLocation(encode, 'range'), RANGE)
+  gl.uniform1f(gl.getUniformLocation(encode, 'gamma'), GAMMA)
+  gl.drawArrays(gl.TRIANGLES, 0, 3)
+}
+
+const pause = () => new Promise(resolve => setTimeout(resolve))
+
+async function run() {
+  // Draw strips, waiting for each, so that the computer remains usable
+  const rows = 125
+  for (let pass = 0; pass < PASSES; pass++) {
+    for (let row = 0; row < HEIGHT; row += rows) {
+      gl.useProgram(trace)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, buffers[1].frame)
+      for (const [i, name] of ['oldLamp', 'oldWindow'].entries()) {
+        gl.activeTexture(gl.TEXTURE0 + i)
+        gl.bindTexture(gl.TEXTURE_2D, buffers[0].textures[i])
+        gl.uniform1i(gl.getUniformLocation(trace, name), i)
+      }
+      gl.uniform2f(gl.getUniformLocation(trace, 'size'), WIDTH, HEIGHT)
+      gl.uniform1i(gl.getUniformLocation(trace, 'pass'), pass)
+      gl.enable(gl.SCISSOR_TEST)
+      gl.scissor(0, row, WIDTH, rows)
+      gl.drawArrays(gl.TRIANGLES, 0, 3)
+      gl.disable(gl.SCISSOR_TEST)
+      const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
+      gl.flush()
+      do {
+        await pause()
+      } while (gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED)
+      gl.deleteSync(fence)
+    }
+    buffers.reverse()
+    $('progress').textContent = `${pass + 1} of ${PASSES} passes`
+    if (pass % 20 === 0) {
+      encoded(0)
+    }
+  }
+  for (const [i, name] of ['lamp', 'window'].entries()) {
+    $(name).disabled = false
+    $(name).addEventListener('click', () => {
+      encoded(i)
+      canvas.toBlob(blob => {
+        const link = document.createElement('a')
+        link.href = URL.createObjectURL(blob)
+        link.download = `temperature-${name}.png`
+        link.click()
+      }, 'image/png')
+    })
+  }
+  $('progress').textContent = 'Done'
+}
+
+run()
+  </script>
+</body>
+</html>
