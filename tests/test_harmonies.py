@@ -220,6 +220,33 @@ class TestHarmonies(util.ColorAssertsPyTest):
         for c1, c2 in zipl(results, [Color(c) for c in colors]):
             self.assertColorEqual(c1, c2)
 
+    @pytest.mark.parametrize('space', ['ryb', 'ryb-biased', 'xyz-d65', 'xyz-d50', 'srgb', 'cmy', 'oklab', 'oklch'])
+    @pytest.mark.parametrize('color', ['black', '#777777', 'white'])
+    @pytest.mark.parametrize(
+        'name,index',
+        [
+            ('complement', 0),
+            ('split', 1),
+            ('triad', 0),
+            ('square', 0),
+            ('rectangle', 0),
+            ('analogous', 1),
+            ('wheel', 0)
+        ]
+    )
+    def test_achromatic_seed(self, name, index, color, space):
+        """Test that an achromatic seed color is returned unchanged."""
+
+        results = Color(color).harmony(name, space=space, out_space='srgb')
+        self.assertColorEqual(results[index], Color(color))
+
+    @pytest.mark.parametrize('space', ['srgb', 'cmy', 'oklab', 'oklch'])
+    def test_achromatic_harmony(self, space):
+        """Test that all colors are achromatic when the seed is on the achromatic axis of the cylinder."""
+
+        for c in Color('#777777').harmony('triad', space=space, out_space='srgb'):
+            self.assertColorEqual(c, Color('#777777'))
+
 
 class TestHarmonyError(util.ColorAsserts, unittest.TestCase):
     """Test harmony errors."""

@@ -30,6 +30,8 @@ icon: lucide/scroll-text
     out of range, which could occur even with in gamut colors when using the `lighter` operator.
 -   **FIX**: The `cmccat97` CAT used an incorrect, transposed matrix.
 -   **FIX**: `Color.to_string()` no longer alters the original color when gamut mapping an out of gamut color.
+-   **FIX**: Color harmonies of achromatic colors no longer alter the seed color in rectangular spaces whose achromatic
+    colors do not have equal channels, such as `ryb`, `ryb-biased`, and the XYZ spaces.
 
 ## 8.17.4
 

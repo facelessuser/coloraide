@@ -33,13 +33,12 @@ def get_cylinder(color: Color) -> tuple[Vector, int, float]:
         return color[:-1], h_idx, color._space.channels[h_idx].high / 360.0
 
     cs: Space = color.CS_MAP[color.space()]
-    achromatic = color.is_achromatic()
 
     if isinstance(cs, Labish):
         idx = cs.indexes()
         values = color[:-1]
         c, h = alg.rect_to_polar(values[idx[1]], values[idx[2]])
-        return [values[idx[0]], c, h if not achromatic else alg.NaN], 2, 1.0
+        return [values[idx[0]], c, h if not color.is_achromatic() else alg.NaN], 2, 1.0
 
     if isinstance(cs, Prism) and not isinstance(cs, Luminant):
         coords = color[:-1]
@@ -57,7 +56,9 @@ def get_cylinder(color: Color) -> tuple[Vector, int, float]:
         coords[1] = (coords[1] - offset_2) / (scale_2 - offset_2)
         coords[2] = (coords[2] - offset_3) / (scale_3 - offset_3)
         hsl = srgb_to_hsl(coords)
-        if achromatic:
+        # Actual achromatic colors are not always on the achromatic axis of the cylinder (RYB, XYZ, etc.),
+        # so only discard the hue if there is no saturation in the cylinder.
+        if hsl[1] < util.ACHROMATIC_THRESHOLD_SM:
             hsl[0] = alg.NaN
         return hsl, 0, 1.0
 
