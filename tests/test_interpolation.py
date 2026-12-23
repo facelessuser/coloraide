@@ -1754,6 +1754,32 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
                     expected['hue'] %= 360
                     self.assertColorEqual(d((n + 0.5) / 5), expected)
 
+    def test_discrete_extrapolate(self):
+        """Test that the first and last discrete steps are constant when extrapolating."""
+
+        colors = ['red', 'orange', 'yellow', 'green', 'blue']
+        for padding in (None, 0.25, [-0.25, 0], [1, 1]):
+            args = {'space': 'srgb', 'steps': 5, 'padding': padding, 'extrapolate': True}
+            i = Color.discrete(colors, **args)
+            steps = Color.steps(colors, **args)
+            for n, expected in enumerate(steps):
+                for offset in (0.1, 0.5, 0.9):
+                    self.assertColorEqual(i((n + offset) / 5), expected)
+
+            # There is no change to continue past the ends
+            for point, expected in ((-1, steps[0]), (0, steps[0]), (1, steps[-1]), (2, steps[-1])):
+                self.assertColorEqual(i(point), expected)
+
+    def test_discretize_extrapolate_padding(self):
+        """Test that extrapolation still controls whether padding clamps after discretizing."""
+
+        colors = ['red', 'orange', 'yellow', 'green', 'blue']
+        for extrapolate, first, last in ((False, 'orange', 'green'), (True, 'red', 'blue')):
+            i = Color.discrete(colors, space='srgb', extrapolate=extrapolate)
+            i.padding(0.3)
+            self.assertColorEqual(i(-1), Color(first))
+            self.assertColorEqual(i(2), Color(last))
+
     def test_discrete_easing_not_counted(self):
         """Easing functions between colors are not colors and should not create additional steps."""
 

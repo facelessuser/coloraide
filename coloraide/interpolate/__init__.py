@@ -408,26 +408,20 @@ class Interpolator(Generic[AnyColor], metaclass=ABCMeta):
         if not colors:
             raise ValueError('Discrete interpolation requires at least 1 discrete step.')
 
-        # Calculate new coordinate list and discrete stops
+        # Calculate new coordinate list and discrete stops.
+        # Include the ends, 0 and 1, so the first and last step are constant, even when extrapolating.
         total = len(colors)
-        coords = []
-        stops = {}
-        count = 0
+        coords = [colors[0][:]]
+        stops = {0: 0.0}
+        count = 1
         for r in range(1, total):
-            pre = r - 1
-            nxt = r
-            step1 = colors[pre][:]
-            step2 = colors[nxt][:]
             stp = r / total
             stops[count] = stp
             stops[count + 1] = stp
-            coords.extend([step1, step2])
+            coords.extend([colors[r - 1][:], colors[r][:]])
             count += 2
-
-        if total == 1:
-            coords.extend([colors[-1][:], colors[-1][:]])
-            stops[0] = 0.0
-            stops[1] = 1.0
+        coords.append(colors[-1][:])
+        stops[count] = 1.0
 
         return Linear().interpolator(
             coordinates=coords,
