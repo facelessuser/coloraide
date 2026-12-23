@@ -1323,6 +1323,21 @@ class TestAlgebra(unittest.TestCase):
              [0.0, 3.0, 0.0]]
         )
 
+        # The row that is skipped before wrapping does not use up a value
+        m1 = alg.zeros((8, 3))
+        alg.fill_diagonal(m1, [1, 2, 3, 4], wrap=True)
+        self.assertEqual(
+            m1,
+            [[1, 0.0, 0.0],
+             [0.0, 2, 0.0],
+             [0.0, 0.0, 3],
+             [0.0, 0.0, 0.0],
+             [4, 0.0, 0.0],
+             [0.0, 1, 0.0],
+             [0.0, 0.0, 2],
+             [0.0, 0.0, 0.0]]
+        )
+
         m1 = alg.zeros((3, 3, 3))
         alg.fill_diagonal(m1, 1)
         self.assertEqual(

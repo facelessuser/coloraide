@@ -22,6 +22,7 @@ icon: lucide/scroll-text
     part of the name, such as `color(srgb.5 0 0)`.
 -   **FIX**: CSS color functions now only accept whitespace that is valid in CSS. Vertical tabs, no-break spaces, and
     other Unicode spaces are no longer accepted.
+-   **FIX**: `algebra.fill_diagonal()` with `wrap` enabled no longer skips a value every time the diagonal wraps.
 
 ## 8.17.4
 
