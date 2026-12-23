@@ -28,6 +28,7 @@ icon: lucide/scroll-text
 -   **FIX**: The first and last colors of a discrete interpolation are now constant when `extrapolate` is enabled.
 -   **FIX**: Non-separable blend modes no longer raise a `ZeroDivisionError` when blending colors whose luminosity is
     out of range, which could occur even with in gamut colors when using the `lighter` operator.
+-   **FIX**: The `cmccat97` CAT used an incorrect, transposed matrix.
 
 ## 8.17.4
 

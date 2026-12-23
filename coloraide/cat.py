@@ -170,15 +170,18 @@ class CMCCAT97(VonKries):
     """
     CMCCAT97 CAT.
 
-    https://hrcak.srce.hr/file/95370
+    CMCCAT97 uses the same matrix as Bradford. What sets it apart from the linear Bradford is a non-linear blue
+    response and a degree of adaptation. Neither are applied in a simple von Kries transform, so results will match.
+
+    https://sdc.org.uk/wp-content/uploads/2022/06/2000RP077.pdf
     """
 
     NAME = "cmccat97"
 
     MATRIX = (
-        ( 0.8951000, -0.7502000, 0.0389000),
-        ( 0.2664000,  1.7135000, 0.0685000),
-        (-0.1614000,  0.0367000, 1.0296000)
+        ( 0.8951000,  0.2664000, -0.1614000),
+        (-0.7502000,  1.7135000,  0.0367000),
+        ( 0.0389000, -0.0685000,  1.0296000)
     )
 
 

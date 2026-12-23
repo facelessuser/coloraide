@@ -148,6 +148,11 @@ CAT           |
 `cmccat97`    |
 `cmccat2000`  |
 
+> [!note]
+> `cmccat97` uses the same matrix as `bradford`. The original CMCCAT97 also includes a non-linear blue response and a
+> degree of adaptation, but as ColorAide only applies the matrix as a simple, linear von Kries transform, `cmccat97` and
+> `bradford` will give the same results.
+
 ## Changing the Default CAT
 
 Changing the default CAT is easy and follows the same pattern as the rest of the

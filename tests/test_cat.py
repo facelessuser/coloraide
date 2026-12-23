@@ -31,3 +31,21 @@ class TestCAT(util.ColorAssertsPyTest):
         c3 = Color('xyz-d65', c2.chromatic_adaptation(cat2, cat1, c2[:-1], method=method))
         self.assertColorEqual(c1, c3)
         self.assertColorEqual(c2, Color('xyz-d50', cutil.xy_to_xyz(cat2)))
+
+    @pytest.mark.parametrize('method', ['bradford', 'cat02', 'cmccat97', 'sharp', 'cmccat2000', 'cat16'])
+    def test_equal_energy_response(self, method):
+        """Test that sharpened matrices have a response of about `[1, 1, 1]` for equal energy white."""
+
+        for row in Color.CAT_MAP[method].MATRIX:
+            assert sum(row) == pytest.approx(1, abs=1e-3)
+
+    def test_cmccat97_low_temperature(self):
+        """Test that CMCCAT97 matches Bradford, even with a very warm white point."""
+
+        w1 = (0.5267, 0.4133)
+        w2 = cat.WHITES['2deg']['D65']
+        xyz = [0.2, 0.3, 0.4]
+        self.assertEqual(
+            Color.chromatic_adaptation(w1, w2, xyz, method='cmccat97'),
+            Color.chromatic_adaptation(w1, w2, xyz, method='bradford')
+        )
