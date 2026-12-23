@@ -23,6 +23,8 @@ icon: lucide/scroll-text
 -   **FIX**: CSS color functions now only accept whitespace that is valid in CSS. Vertical tabs, no-break spaces, and
     other Unicode spaces are no longer accepted.
 -   **FIX**: `algebra.fill_diagonal()` with `wrap` enabled no longer skips a value every time the diagonal wraps.
+-   **FIX**: `Color.discrete()` returned the wrong colors when specifying `space` with a spectral interpolation method,
+    as did discretizing any interpolation whose output space differed from its interpolation space.
 
 ## 8.17.4
 

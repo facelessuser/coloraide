@@ -316,6 +316,7 @@ dichromacy
 differencing
 diffuser
 discretized
+discretizing
 docstring
 dyad
 easings

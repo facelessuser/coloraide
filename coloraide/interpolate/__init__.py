@@ -396,8 +396,14 @@ class Interpolator(Generic[AnyColor], metaclass=ABCMeta):
 
         from .linear import Linear
 
-        # Get the discrete steps for the new discrete interpolation
-        colors: list[AnyColor] = self.steps(steps, max_steps, max_delta_e, delta_e, delta_e_args)
+        # Get the discrete steps for the new discrete interpolation.
+        # Steps are returned in the output space, but the new interpolation needs them in the interpolation space.
+        out_space = self._out_space
+        self._out_space = self.space
+        try:
+            colors: list[AnyColor] = self.steps(steps, max_steps, max_delta_e, delta_e, delta_e_args)
+        finally:
+            self._out_space = out_space
 
         if not colors:
             raise ValueError('Discrete interpolation requires at least 1 discrete step.')
