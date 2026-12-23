@@ -79,3 +79,19 @@ Colors can also be viewed as they may appear with color vision deficiencies, and
 The Python code that reproduces the contrast is provided.
 
 [Try it out](../examples/contrast.html)
+
+## Interactive Color Temperature
+
+![Color Temperature](../images/temperature.jpg)
+
+Light a room with a lamp and a window, and set a camera's white balance to see why only one of them can look white. Each
+light has a temperature, a tint (∆~uv~), and a brightness, and can be set to common light sources, from a candle to an
+overcast sky. Click anything in the room that should be white, and the camera will balance for the light on it.
+
+The lights and the camera are also shown on a chromaticity diagram, along with the black body curve and its isotherms,
+and can be dragged around. Any of the chromatic adaptation and correlated color temperature methods that ColorAide
+provides can be used, and the Python code that reproduces the results is provided.
+
+The room was rendered ahead of time, but all of its colors are calculated with ColorAide.
+
+[Try it out](../examples/temperature.html)
