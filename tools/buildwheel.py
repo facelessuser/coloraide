@@ -150,7 +150,7 @@ if __name__ == "__main__":
         with open(f'docs/theme/playground-config-{hsh}.js', 'wb') as f:
             f.write(config)
 
-        for demo in ['colorpicker', '3d_models', 'interpolation']:
+        for demo in ['colorpicker', '3d_models', 'interpolation', 'compositing']:
             colorpicker = ''
             with open(f'docs/src/markdown/examples/{demo}.html') as f:
                 colorpicker = re.sub(r"(?m)(^[ ]*let package = ').*?(')", fr'\1{package}\2', f.read())

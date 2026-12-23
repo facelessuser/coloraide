@@ -47,3 +47,19 @@ Options such as hue fix-ups, easing, discrete steps, and the handling of alpha a
 adjusted, and the Python code that reproduces the results is provided.
 
 [Try it out](../examples/interpolation.html)
+
+## Interactive Compositing and Blending
+
+![Compositing and Blending](../images/compositing.png)
+
+Stack colored shapes on top of each other to see how ColorAide composites them. Layers can be dragged, resized,
+reordered, and made transparent, and every blend mode and Porter-Duff operator is previewed live on the current scene.
+
+Move the pin to any spot to see how its color is calculated: how the blend mode alters each channel, and how much of the
+layer and of what is beneath it the operator keeps. Blend modes and operators can be applied to every layer at once or
+to one layer at a time.
+
+Layers can be composited in any of the RGB color spaces that ColorAide allows for compositing, and the Python code that
+reproduces the color at the pin is provided.
+
+[Try it out](../examples/compositing.html)
