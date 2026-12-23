@@ -126,3 +126,22 @@ provides, and adaptive lightness can be adjusted for the methods that support it
 The Python code that reproduces the mapped color is provided.
 
 [Try it out](../examples/gamut_mapping.html)
+
+## Interactive Filters
+
+![Filters](../images/filters-demo.png)
+
+Stack filters on a picture, and compare it with the original. Each filter can be adjusted, moved, or removed, and they can
+be applied in linear sRGB, or in sRGB as CSS does. When there is a CSS equivalent, it is shown as well. You can also use
+your own photos, which never leave the browser.
+
+A cube of all sRGB colors shows how filters squash, stretch, or turn every color at once. Move the pin to follow a single
+color through each filter, and find all the colors in the picture that look the same as it once they are filtered.
+
+Plates with hidden numbers show what color vision deficiencies do. Each number disappears when the type of cone that it
+depends on is missing. The severity and the simulation method can be changed. These are simulations, and not a test of your
+vision.
+
+The Python code that reproduces the filtered color is provided.
+
+[Try it out](../examples/filters.html)

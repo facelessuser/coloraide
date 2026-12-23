@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ColorAide Filters</title>
+  <style>
+    /* The interface is strictly achromatic so that it doesn't bias how the colors are perceived. */
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#d6d6d6, #242424);
+      --raised: light-dark(#e6e6e6, #303030);
+      --field: light-dark(#f6f6f6, #1a1a1a);
+      --line: light-dark(#a8a8a8, #505050);
+      --text: light-dark(#161616, #f0f0f0);
+      --muted: light-dark(#4c4c4c, #b4b4b4);
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Roboto Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.45 "Helvetica Neue", Helvetica, "Segoe UI", Arial, sans-serif;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    header, main, footer {
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 16px 24px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 24px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    p {
+      margin: 0;
+    }
+
+    .hint, .note, label {
+      color: var(--muted);
+    }
+
+    .note, label {
+      font-size: 13px;
+    }
+
+    main {
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+
+    #panel {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 400px;
+      gap: 24px 32px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      min-width: 0;
+    }
+
+    #panel:disabled {
+      opacity: 0.45;
+    }
+
+    #status {
+      margin-bottom: 16px;
+      padding: 8px 14px;
+      background: var(--field);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+
+    #status:empty {
+      display: none;
+    }
+
+    select, button {
+      min-width: 0;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+      color: var(--text);
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      background: var(--raised);
+    }
+
+    output, code {
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    :is(select, button, input, canvas):focus-visible {
+      outline: 2px solid var(--text);
+      outline-offset: 2px;
+    }
+
+    section {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+      align-content: start;
+      min-width: 0;
+    }
+
+    button.on, button[aria-pressed="true"] {
+      background: var(--text);
+      color: var(--bg);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      margin: 0;
+      accent-color: var(--text);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      border-radius: 6px;
+    }
+
+    #stage {
+      position: relative;
+      overflow: hidden;
+      border-radius: 6px;
+      background: #000;
+      cursor: crosshair;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #stage canvas {
+      border-radius: 0;
+    }
+
+    #divider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 44px;
+      margin-left: -22px;
+      cursor: ew-resize;
+      outline: none;
+    }
+
+    #divider::before {
+      content: "";
+      position: absolute;
+      left: 21px;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #fff;
+      box-shadow: 0 0 0 1px rgb(0 0 0 / 0.5);
+    }
+
+    #divider::after {
+      content: "\2039\00a0\203a";
+      position: absolute;
+      left: 5px;
+      top: calc(50% - 17px);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #fff;
+      color: #000;
+      font: 700 18px/31px "Helvetica Neue", Helvetica, Arial, sans-serif;
+      text-align: center;
+      box-shadow: 0 0 0 1px rgb(0 0 0 / 0.5);
+    }
+
+    #divider:focus-visible::after {
+      box-shadow: 0 0 0 3px #000, 0 0 0 5px #fff;
+    }
+
+    .pin {
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      margin: -11px 0 0 -11px;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      box-shadow: 0 0 0 1.5px #000, inset 0 0 0 1.5px #000;
+      pointer-events: none;
+    }
+
+    .tag {
+      position: absolute;
+      bottom: 10px;
+      padding: 3px 9px;
+      border-radius: 4px;
+      background: rgb(0 0 0 / 0.72);
+      color: #fff;
+      font-size: 13px;
+      pointer-events: none;
+    }
+
+    #tag-left {
+      left: 10px;
+    }
+
+    #tag-above, #tag-below {
+      bottom: auto;
+      left: 10px;
+      top: 10px;
+    }
+
+    #tag-below {
+      top: calc(50% + 10px);
+    }
+
+    #tag-right {
+      right: 10px;
+    }
+
+    .field {
+      display: grid;
+      gap: 4px;
+    }
+
+    .field > div {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    #stage {
+      background: repeating-conic-gradient(#8c8c8c 0 25%, #6c6c6c 0 50%) 0 0 / 20px 20px;
+    }
+
+    #cube {
+      aspect-ratio: 1 / 0.86;
+      background: #101010;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #steps {
+      display: grid;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    #steps li {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto auto;
+      gap: 6px 8px;
+      align-items: center;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--raised);
+    }
+
+    #steps li button {
+      width: 34px;
+      padding: 0;
+    }
+
+    #steps .amount {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 48px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    #steps output {
+      text-align: right;
+    }
+
+    button:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    #path {
+      display: flex;
+      gap: 6px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    #path li {
+      flex: 1 1 0;
+      min-width: 0;
+      font-size: 13px;
+    }
+
+    #path span {
+      display: block;
+      height: 56px;
+      margin-bottom: 4px;
+      border-radius: 6px;
+    }
+
+    #path b, #path code {
+      display: block;
+      overflow: hidden;
+      font-weight: normal;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #path code {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    #css-text[hidden] {
+      display: none;
+    }
+
+    #css-text {
+      display: block;
+      padding: 10px 12px;
+      border-radius: 6px;
+      background: var(--field);
+      overflow-wrap: anywhere;
+    }
+
+    .snippet {
+      position: relative;
+    }
+
+    .snippet pre {
+      margin: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+      overflow-x: auto;
+    }
+
+    .snippet button {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+    }
+
+    .wide {
+      grid-column: 1 / -1;
+    }
+
+    footer {
+      padding-top: 24px;
+      padding-bottom: 24px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 1060px) {
+      /* Keep the controls next to what they change */
+      #panel {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+      }
+
+      #panel > section:not(.wide) {
+        display: contents;
+      }
+
+      #panel > section > * {
+        order: 1;
+      }
+
+      #panel > section > .first {
+        order: 0;
+      }
+
+      #panel > .wide {
+        order: 2;
+      }
+    }
+
+    @media (max-width: 760px) {
+      header, main, footer {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      .tag#tag-above, .tag#tag-below {
+        left: 4px;
+        padding: 1px 5px;
+        font-size: 11px;
+      }
+
+      .tag#tag-above {
+        top: 4px;
+      }
+
+      .tag#tag-below {
+        top: calc(50% + 4px);
+      }
+
+      #path {
+        flex-wrap: wrap;
+      }
+
+      #path li {
+        flex-basis: 72px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ColorAide Filters</h1>
+    <p class="hint">Stack filters, and see how each one squashes, stretches, or turns every color there is.</p>
+  </header>
+  <main>
+    <p id="status" role="status">Loading ColorAide…</p>
+    <fieldset id="panel" disabled>
+      <section aria-label="The picture">
+        <div id="stage" class="first">
+          <canvas id="picture" tabindex="0" role="img" aria-label="A picture before and after it is filtered. Use the arrow keys to move the pin"></canvas>
+          <span class="tag" id="tag-left">Original</span>
+          <span class="tag" id="tag-right">Filtered</span>
+          <span class="tag" id="tag-above">Original</span>
+          <span class="tag" id="tag-below">Filtered</span>
+          <div class="pin" id="pin"></div>
+          <div class="pin" id="pin-below"></div>
+          <div id="divider" tabindex="0" role="slider" aria-label="Divider between the original and the filtered picture" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div>
+        </div>
+        <p class="note first" id="lesson" style="min-height: 2.9em"></p>
+        <div class="buttons first">
+          <select id="scene" aria-label="Picture"></select>
+          <button type="button" id="photo">Use your own photo</button>
+          <button type="button" id="same" aria-pressed="false">Find what looks the same as the pin</button>
+          <input type="file" id="file" accept="image/*" hidden>
+        </div>
+        <p class="note first" id="same-note" hidden></p>
+
+        <h2>The color at the pin</h2>
+        <ol id="path"></ol>
+        <p id="facts" style="min-height: 1.5em"></p>
+
+        <h2>In CSS</h2>
+        <code id="css-text"></code>
+        <p class="note" id="css-note"></p>
+      </section>
+
+      <section aria-label="Filters">
+        <div class="field first"><label for="preset">Start with</label><select id="preset"></select></div>
+        <ol id="steps" class="first"></ol>
+        <div class="pair first">
+          <div class="field"><label for="add">Add a filter</label><select id="add"></select></div>
+          <div class="field"><label for="space">Filter in</label><select id="space"><option value="srgb-linear">Linear sRGB</option><option value="srgb">sRGB, like CSS</option></select></div>
+        </div>
+
+        <h2>What it does to every color</h2>
+        <canvas id="cube" tabindex="0" role="img" aria-label="The cube of all sRGB colors, before and after it is filtered. Use the arrow keys to turn it"></canvas>
+        <p class="note">Every sRGB color is in this cube, with black at the bottom and white at the top. The faint cube is where
+          it was, the bright one is where the filters take it, and the dots are colors of the picture. Whatever sticks out
+          can’t be shown and is cut off. Drag to turn it.</p>
+      </section>
+
+      <section class="wide" aria-labelledby="code-title">
+        <h2 id="code-title">In Python</h2>
+        <div class="snippet"><pre><code id="code"></code></pre><button type="button" id="copy">Copy</button></div>
+      </section>
+    </fieldset>
+  </main>
+  <footer>
+    Created with <a href="https://github.com/facelessuser/coloraide">ColorAide</a>.
+    Copyright © 2020 - 2026 <a href="https://github.com/facelessuser">Isaac Muse</a>
+  </footer>
+
+  <script type="text/plain" id="worker-python">
+import json
+from coloraide.everything import ColorAll as Color
+from coloraide import algebra as alg
+from coloraide.filters import cvd
+
+CVD = ['protan', 'deutan', 'tritan']
+BRETTEL = {'protan': cvd.BRETTEL_PROTAN, 'deutan': cvd.BRETTEL_DEUTAN, 'tritan': cvd.BRETTEL_TRITAN}
+
+
+def apply(color, step, space):
+    """Apply a filter, and cut off what can't be shown, just as browsers do after every filter."""
+
+    name, amount, method = step
+    if name in CVD:
+        result = color.filter(name, amount, method=method or None)
+    else:
+        result = color.filter(name, amount, space=space)
+    return result.clip()
+
+
+def probe(step, space):
+    """
+    Find the matrix of a filter.
+
+    All filters only scale, mix, and offset channels, so four colors are enough to know what they do to all others.
+    """
+
+    name, amount, method = step
+    kwargs = {'method': method or None} if name in CVD else {'space': space}
+    working = 'srgb-linear' if name in CVD else space
+
+    def run(coords):
+        """Filter a color without cutting anything off."""
+
+        return Color(working, coords).filter(name, amount, **kwargs)
+
+    black = run([0, 0, 0])
+    offset = black.coords()
+    columns = [[a - b for a, b in zip(run([float(i == j) for j in range(3)]).coords(), offset)] for i in range(3)]
+    result = {
+        'linear': working == 'srgb-linear', 'matrix': [list(r) for r in zip(*columns)], 'offset': offset,
+        'alpha': black[-1]
+    }
+    # Brettel uses one of two matrices, depending on which side of a plane a color is
+    if name in CVD and (method == 'brettel' or (not method and name == 'tritan')):
+        first, second, plane = BRETTEL[name]
+
+        def blend(m):
+            """Get the matrix for linear sRGB, and account for the severity."""
+
+            full = alg.matmul_x3(m, cvd.LRGB_TO_LMS, dims=alg.D2)
+            return [[alg.lerp(float(i == j), full[i][j], amount) for j in range(3)] for i in range(3)]
+
+        result['matrix'] = blend(first)
+        result['second'] = blend(second)
+        result['plane'] = alg.matmul_x3(plane, cvd.LRGB_TO_LMS, dims=alg.D1_D2)
+    return result
+
+
+def plates():
+    """
+    Get colors for plates with a hidden number.
+
+    Colors that only differ in what one type of cone sees are on a line, and are all the same without that cone.
+    """
+
+    middles = {
+        'protan': ['#a08a50', '#8a9060', '#b09070'],
+        'deutan': ['#a08a50', '#b08a60', '#908a70'],
+        'tritan': ['#8aa090', '#a0a0a0', '#c09a90']
+    }
+    out = {}
+    for cone, name in enumerate(CVD):
+        direction = [row[cone] for row in cvd.INV_LMS_TO_LRGB]
+        most = max(abs(d) for d in direction)
+        out[name] = []
+        for middle in middles[name]:
+            start = Color(middle).convert('srgb-linear').coords()
+            ends = []
+            for sign in (1, -1):
+                t = 0.0
+                while all(0.02 <= s + sign * (t + 0.005) * d / most <= 0.8 for s, d in zip(start, direction)):
+                    t += 0.005
+                ends.append([s + sign * t * d / most for s, d in zip(start, direction)])
+            out[name].append(ends)
+    return out
+
+
+def info():
+    """Get what doesn't change."""
+
+    return json.dumps({'plates': plates()})
+
+
+def solve(data):
+    """Get the matrices, and follow a color through all of the filters."""
+
+    job = json.loads(data)
+    color = Color('srgb', job['color'])
+    path = [color]
+    for step in job['steps']:
+        path.append(apply(path[-1], step, job['space']))
+    path = [p.convert('srgb') for p in path]
+    return json.dumps({
+        'probes': [probe(s, job['space']) for s in job['steps']],
+        'path': [{'css': p.to_string(precision=5, color=True), 'hex': p.to_string(hex=True)} for p in path],
+        'final': path[-1].coords(),
+        'before': color.convert('oklch').coords(nans=False),
+        'after': path[-1].convert('oklch').coords(nans=False),
+        'delta': color.delta_e(path[-1], method='2000'),
+        'alpha': path[-1][-1]
+    })
+  </script>
+
+  <script type="text/plain" id="worker-js">
+import {loadPyodide} from 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.mjs'
+
+let begin = null
+const started = new Promise(resolve => { begin = resolve })
+let job = null
+let wake = null
+
+self.onmessage = ({data}) => {
+  if (data.init) {
+    begin(data.init)
+    return
+  }
+  // Only the latest matters
+  job = data
+  if (wake) {
+    wake()
+    wake = null
+  }
+}
+
+async function run() {
+  const init = await started
+  const pyodide = await loadPyodide({fullStdLib: false})
+  await pyodide.loadPackage(init.wheel)
+  pyodide.runPython(init.python)
+  const [info, solve] = ['info', 'solve'].map(n => pyodide.globals.get(n))
+  self.postMessage({type: 'ready', ...JSON.parse(info())})
+
+  while (true) {
+    if (!job) {
+      await new Promise(resolve => { wake = resolve })
+    }
+    const now = job
+    job = null
+    try {
+      self.postMessage({type: 'solved', result: JSON.parse(solve(JSON.stringify(now)))})
+    } catch (err) {
+      self.postMessage({type: 'error', message: String(err)})
+    }
+    await new Promise(resolve => setTimeout(resolve))
+  }
+}
+
+run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
+  </script>
+
+  <script type="text/plain" id="shader">#version 300 es
+precision highp float;
+precision highp int;
+in vec2 at;
+out vec4 result;
+
+const int MOST = 8;
+uniform sampler2D picture;
+uniform int count;
+uniform bool linear[MOST];
+uniform bool split[MOST];
+uniform mat3 first[MOST];
+uniform mat3 second[MOST];
+uniform vec3 offset[MOST];
+uniform vec3 plane[MOST];
+uniform float alpha;
+uniform float divider;
+uniform bool stacked;
+uniform bool same;
+uniform vec3 target;
+
+vec3 decode(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
+vec3 encode(vec3 c) { return mix(c * 12.92, 1.055 * pow(max(c, 1e-9), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+
+vec3 filtered(vec3 c) {
+  // Only change between linear and not linear if it is needed
+  bool now = false;
+  for (int i = 0; i < count; i++) {
+    if (linear[i] != now) {
+      c = linear[i] ? decode(c) : encode(c);
+      now = linear[i];
+    }
+    c = (split[i] && dot(plane[i], c) > 0.0 ? second[i] : first[i]) * c + offset[i];
+    c = clamp(c, 0.0, 1.0);
+  }
+  return now ? encode(c) : c;
+}
+
+vec3 oklab(vec3 c) {
+  c = decode(c);
+  vec3 lms = pow(max(vec3(0.0), vec3(
+    dot(c, vec3(0.4122214708, 0.5363325363, 0.0514459929)),
+    dot(c, vec3(0.2119034982, 0.6806995451, 0.1073969566)),
+    dot(c, vec3(0.0883024619, 0.2817188376, 0.6299787005))
+  )), vec3(1.0 / 3.0));
+  return vec3(
+    dot(lms, vec3(0.2104542553, 0.7936177850, -0.0040720468)),
+    dot(lms, vec3(1.9779984951, -2.4285922050, 0.4505937099)),
+    dot(lms, vec3(0.0259040371, 0.7827717662, -0.8086757660))
+  );
+}
+
+void main() {
+  // Either both sides share the picture, or it is shown twice, one above the other
+  vec3 before = texture(picture, stacked ? vec2(at.x, fract(at.y * 2.0)) : at).rgb;
+  vec3 after = filtered(before);
+  bool left = stacked ? at.y < 0.5 : at.x < divider;
+  vec3 c = left ? before : after;
+  float a = left ? 1.0 : alpha;
+  if (same) {
+    float miss = smoothstep(0.045, 0.06, distance(oklab(after), oklab(target)));
+    c = mix(c, vec3(0.13 + 0.1 * dot(before, vec3(0.3, 0.6, 0.1))), miss);
+    a = mix(a, 1.0, miss);
+  }
+  result = vec4(c * a, a);
+}
+  </script>
+
+  <script>
+(() => {
+    let package = 'coloraide-8.17.4-py3-none-any.whl'
+    package = new URL(`../playground/${package}`, window.location.href).href
+
+    const $ = id => document.getElementById(id)
+    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
+    const MOST = 8
+    const LONGEST = 1200
+
+    // The largest amount, what to begin with, and whether it is an angle
+    const FILTERS = {
+      brightness: [3, 1.3], contrast: [3, 1.5], saturate: [3, 2], 'hue-rotate': [360, 90], sepia: [1, 1],
+      grayscale: [1, 1], invert: [1, 1], opacity: [1, 0.5], protan: [1, 1], deutan: [1, 1], tritan: [1, 1]
+    }
+    const CVD = ['protan', 'deutan', 'tritan']
+    const METHODS = {'': 'Best method', brettel: 'Brettel 1997', vienot: 'Viénot 1999', machado: 'Machado 2009'}
+
+    const LESSONS = {
+      brightness: 'Brightness scales every channel, so the cube grows or shrinks from black. What gets larger than the original cube is cut off.',
+      contrast: 'Contrast scales the cube from its center, which is middle gray. Above 1, dark and bright colors are pushed out and cut off.',
+      saturate: 'Saturate stretches the cube away from its gray line, or squashes it towards the line. In linear light, colors keep their luminance unless they are cut off.',
+      'hue-rotate': 'Hue rotate turns the cube around its gray line, and leans it to keep luminance about the same. Much of it no longer fits, so this is only a rough way to change hues.',
+      sepia: 'At full strength, sepia collapses the cube to a single line. Every color becomes a shade of the same brown.',
+      grayscale: 'At full strength, grayscale collapses the cube to the line from black to white. Only how bright a color is remains.',
+      invert: 'Invert turns the cube inside out through its center. At one half, all of it collapses into a single gray.',
+      opacity: 'Opacity leaves colors alone and only makes them transparent, so the cube doesn’t change.',
+      protan: 'Without the cones for long wavelengths, colors need two dimensions rather than three. The cube is squashed flat, and every color along the way becomes the same one.',
+      deutan: 'Without the cones for medium wavelengths, colors need two dimensions rather than three. The cube is squashed flat, and every color along the way becomes the same one.',
+      tritan: 'Without the cones for short wavelengths, the cube is squashed onto two flat halves that meet at the gray line. That is why this one is simulated with two matrices.'
+    }
+    const PRESETS = {
+      'Protanopia': {steps: [['protan', 1, '']], scene: 'plates', lesson: 'Each plate hides a number that only differs in what one type of cone sees. Without the cones for long wavelengths, the number on the left is gone. These are simulations, and not a test of your vision.'},
+      'Deuteranopia': {steps: [['deutan', 1, '']], scene: 'plates', lesson: 'Without the cones for medium wavelengths, the number in the middle is gone. The one on the left is hard to see as well, as both types make red and green difficult to tell apart.'},
+      'Tritanopia': {steps: [['tritan', 1, '']], scene: 'plates', lesson: 'Without the cones for short wavelengths, the number on the right is gone, and the others are as clear as before. This is far less common.'},
+      'Mild deuteranomaly': {steps: [['deutan', 0.5, '']], scene: 'plates', lesson: 'Most people with a color vision deficiency have all of their cones, but one type is less sensitive. The cube is squashed, but not flat, so the numbers are only harder to see.'},
+      'Old photo': {steps: [['sepia', 0.65, ''], ['contrast', 0.85, ''], ['brightness', 1.1, '']], scene: 'flowers', space: 'srgb', lesson: 'Sepia squashes the cube towards a brown line, lower contrast shrinks it towards gray, and brightness lifts it a little.'},
+      'Dark mode trick': {steps: [['invert', 1, ''], ['hue-rotate', 180, '']], scene: 'chart', space: 'srgb', lesson: 'A popular way to turn a page dark: invert everything, and then turn hues halfway around to get them back. Dark and light are swapped, but vivid colors only come back roughly.'},
+      'Half a rotation': {steps: [['hue-rotate', 180, '']], scene: 'chart', space: 'srgb', lesson: 'All hues are now their opposite, but look at yellow and blue. Neither can be as bright or as dark as the other was, so they are cut off, and a second half turn doesn’t bring them back. Add one to see it.'},
+      'Invert by half': {steps: [['invert', 0.5, '']], scene: 'flowers', space: 'srgb', lesson: LESSONS.invert}
+    }
+    const SCENES = {plates: 'Hidden numbers', flowers: 'Flowers', chart: 'Every hue'}
+
+    const state = {steps: [], space: 'srgb-linear', scene: 'plates', x: 0.375, y: 0.3, split: 0.5, same: false, turn: 0.65, tilt: 0.32, sway: 0, preset: ''}
+    let about = null
+    let solved = null
+    let image = null
+    let photo = null
+
+    const source = new Blob([$('worker-js').textContent], {type: 'text/javascript'})
+    const worker = new Worker(URL.createObjectURL(source), {type: 'module'})
+    worker.postMessage({init: {wheel: package, python: $('worker-python').textContent}})
+
+    // ---- The picture ----
+
+    const canvas = $('picture')
+    const gl = canvas.getContext('webgl2', {premultipliedAlpha: true, antialias: false})
+    const places = {}
+    let texture = null
+
+    function setupGL() {
+      const program = gl.createProgram()
+      const vertex = `#version 300 es
+out vec2 at;
+void main() {
+  vec2 p = vec2(gl_VertexID % 2, gl_VertexID / 2) * 2.0;
+  at = vec2(p.x, 1.0 - p.y);
+  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}`
+      for (const [type, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, $('shader').textContent]]) {
+        const shader = gl.createShader(type)
+        gl.shaderSource(shader, text)
+        gl.compileShader(shader)
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+          throw new Error(gl.getShaderInfoLog(shader))
+        }
+        gl.attachShader(program, shader)
+      }
+      gl.linkProgram(program)
+      gl.useProgram(program)
+      for (const name of ['count', 'linear', 'split', 'first', 'second', 'offset', 'plane', 'alpha', 'divider', 'stacked', 'same', 'target']) {
+        places[name] = gl.getUniformLocation(program, name)
+      }
+      texture = gl.createTexture()
+      gl.bindTexture(gl.TEXTURE_2D, texture)
+      for (const [key, value] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) {
+        gl.texParameteri(gl.TEXTURE_2D, key, value)
+      }
+    }
+
+    function drawPicture() {
+      if (!solved) {
+        return
+      }
+      const probes = solved.probes
+      const fill = (size, get) => {
+        const out = new Float32Array(MOST * size)
+        probes.forEach((p, i) => out.set(get(p), i * size))
+        return out
+      }
+      const columns = m => [0, 1, 2].flatMap(k => m.map(row => row[k]))
+      gl.viewport(0, 0, canvas.width, canvas.height)
+      gl.uniform1i(places.count, probes.length)
+      gl.uniform1iv(places.linear, Array.from({length: MOST}, (_, i) => probes[i] && probes[i].linear ? 1 : 0))
+      gl.uniform1iv(places.split, Array.from({length: MOST}, (_, i) => probes[i] && probes[i].second ? 1 : 0))
+      gl.uniformMatrix3fv(places.first, false, fill(9, p => columns(p.matrix)))
+      gl.uniformMatrix3fv(places.second, false, fill(9, p => columns(p.second || p.matrix)))
+      gl.uniform3fv(places.offset, fill(3, p => p.offset))
+      gl.uniform3fv(places.plane, fill(3, p => p.plane || [0, 0, 0]))
+      gl.uniform1f(places.alpha, solved.alpha)
+      gl.uniform1f(places.divider, state.split)
+      gl.uniform1i(places.stacked, stacked() ? 1 : 0)
+      gl.uniform1i(places.same, state.same ? 1 : 0)
+      gl.uniform3fv(places.target, solved.final)
+      gl.drawArrays(gl.TRIANGLES, 0, 3)
+    }
+
+    // Keep the values that are in a picture, and use it
+    function use(from, w, h) {
+      const scale = Math.min(1, LONGEST / Math.max(w, h))
+      const [width, height] = [Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale))]
+      const copy = document.createElement('canvas')
+      copy.width = width
+      copy.height = height
+      const ctx = copy.getContext('2d', {willReadFrequently: true})
+      ctx.fillStyle = '#fff'
+      ctx.fillRect(0, 0, width, height)
+      ctx.imageSmoothingQuality = 'high'
+      ctx.drawImage(from, 0, 0, width, height)
+      const {data} = ctx.getImageData(0, 0, width, height)
+      canvas.width = width
+      canvas.height = height * (stacked() ? 2 : 1)
+      canvas.style.aspectRatio = `${width} / ${canvas.height}`
+      $('stage').style.width = `min(100%, ${Math.round(680 * width / canvas.height)}px)`
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, data)
+
+      // Spread the dots in the cube evenly over the picture
+      const dots = []
+      const total = 4200
+      for (let i = 0; i < total; i++) {
+        const k = (Math.floor(height * (i + 0.5) / total) * width + Math.floor(width * (i * 0.6180339887 % 1))) * 4
+        dots.push([data[k] / 255, data[k + 1] / 255, data[k + 2] / 255])
+      }
+      image = {data, width, height, dots}
+    }
+
+    function chart() {
+      const c = document.createElement('canvas')
+      c.width = 1200
+      c.height = 750
+      const ctx = c.getContext('2d')
+      for (let x = 0; x < 1200; x++) {
+        const shade = ctx.createLinearGradient(0, 0, 0, 750)
+        const color = x < 1130 ? `hsl(${x * 360 / 1130} 100% 50%)` : '#808080'
+        shade.addColorStop(0, '#fff')
+        shade.addColorStop(0.5, color)
+        shade.addColorStop(1, '#000')
+        ctx.fillStyle = shade
+        ctx.fillRect(x, 0, 1, 750)
+      }
+      return c
+    }
+
+    // Dots in the number and dots around it only differ by what one type of cone sees
+    function plates() {
+      const c = document.createElement('canvas')
+      c.width = 1200
+      c.height = 412
+      const ctx = c.getContext('2d')
+      ctx.fillStyle = '#f1f0ec'
+      ctx.fillRect(0, 0, c.width, c.height)
+      let seed = 7
+      const random = () => {
+        seed = (seed * 48271) % 2147483647
+        return seed / 2147483647
+      }
+      const encode = v => 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)
+      CVD.forEach((name, i) => {
+        const [cx, cy, radius] = [205 + i * 395, 206, 194]
+        const mask = document.createElement('canvas')
+        mask.width = mask.height = 400
+        const m = mask.getContext('2d')
+        m.font = '900 330px "Arial Black", "Helvetica Neue", Arial, sans-serif'
+        m.textAlign = 'center'
+        const text = '583'[i]
+        const box = m.measureText(text)
+        m.fillText(text, 200, 200 + (box.actualBoundingBoxAscent - box.actualBoundingBoxDescent) / 2)
+        const {data} = m.getImageData(0, 0, 400, 400)
+        const inside = (x, y) => data[(Math.round(y - cy + 200) * 400 + Math.round(x - cx + 200)) * 4 + 3] > 127
+        const placed = []
+        for (const size of [12, 9.5, 7.5, 5.5, 4]) {
+          for (let n = 0; n < 9000; n++) {
+            const [a, d] = [random() * 2 * Math.PI, Math.sqrt(random()) * (radius - size)]
+            const [x, y] = [cx + d * Math.cos(a), cy + d * Math.sin(a)]
+            if (placed.some(p => (p[0] - x) ** 2 + (p[1] - y) ** 2 < (p[2] + size + 1.5) ** 2)) {
+              continue
+            }
+            const number = inside(x, y)
+            // The edges of the number must be clean
+            if ([0, 1, 2, 3].some(q => inside(x + size * 0.7 * Math.cos(q * Math.PI / 2), y + size * 0.7 * Math.sin(q * Math.PI / 2)) !== number)) {
+              continue
+            }
+            placed.push([x, y, size])
+            if (number && !spots[name]) {
+              spots[name] = [x / c.width, y / c.height]
+            }
+            const [one, two] = about.plates[name][Math.floor(random() * 3)]
+            const t = (number ? 0 : 0.78) + random() * 0.22
+            const light = 0.5 + 0.6 * random()
+            const rgb = one.map((v, k) => encode((v + (two[k] - v) * t) * light))
+            ctx.fillStyle = `rgb(${rgb.map(v => Math.round(v)).join(' ')})`
+            ctx.beginPath()
+            ctx.arc(x, y, size, 0, 7)
+            ctx.fill()
+          }
+        }
+      })
+      return c
+    }
+
+    // A dot of each hidden number, for the pin to begin at
+    const spots = {}
+    const stacked = () => state.scene === 'plates'
+
+    const made = {}
+    async function show(scene) {
+      if (scene === 'photo') {
+        use(photo, photo.width, photo.height)
+        return
+      }
+      if (!made[scene]) {
+        if (scene === 'flowers') {
+          const img = new Image()
+          img.src = '../images/gamut-flowers.jpg'
+          await img.decode()
+          made[scene] = img
+        } else {
+          made[scene] = scene === 'chart' ? chart() : plates()
+        }
+      }
+      const from = made[scene]
+      use(from, from.naturalWidth || from.width, from.naturalHeight || from.height)
+    }
+
+    // ---- The cube ----
+
+    const decode = v => v < 0 ? -decode(-v) : v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+    const encode = v => v < 0 ? -encode(-v) : v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055
+
+    // Filter a color in the same way as the picture, and give it in the space that filters are applied in
+    function filtered(c, clip) {
+      let now = false
+      const turn = linear => {
+        if (now !== linear) {
+          c = c.map(linear ? decode : encode)
+          now = linear
+        }
+      }
+      for (const p of solved.probes) {
+        turn(p.linear)
+        const m = p.second && p.plane[0] * c[0] + p.plane[1] * c[1] + p.plane[2] * c[2] > 0 ? p.second : p.matrix
+        c = m.map((r, i) => r[0] * c[0] + r[1] * c[1] + r[2] * c[2] + p.offset[i])
+        if (clip) {
+          c = c.map(v => clamp(v, 0, 1))
+        }
+      }
+      return [c, now]
+    }
+
+    function drawCube() {
+      if (!solved || !image) {
+        return
+      }
+      const el = $('cube')
+      const rect = el.getBoundingClientRect()
+      const ratio = window.devicePixelRatio || 1
+      const [w, h] = [rect.width, rect.height]
+      if (el.width !== Math.round(w * ratio) || el.height !== Math.round(h * ratio)) {
+        el.width = Math.round(w * ratio)
+        el.height = Math.round(h * ratio)
+      }
+      const ctx = el.getContext('2d')
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+      ctx.clearRect(0, 0, w, h)
+      const linear = state.space === 'srgb-linear'
+      const [ct, st, cp, sp] = [Math.cos((state.turn + state.sway) * Math.PI * 2), Math.sin((state.turn + state.sway) * Math.PI * 2), Math.cos(state.tilt), Math.sin(state.tilt)]
+      let scale = Math.min(w, h) * 0.46
+      // Gray is the axis that goes up
+      const project = ([r, g, b]) => {
+        const u = (r + g + b - 1.5) / Math.sqrt(3)
+        const p = (r - g) / Math.SQRT2
+        const q = (r + g - 2 * b) / Math.sqrt(6)
+        const [x, z] = [p * ct - q * st, p * st + q * ct]
+        const depth = z * cp + u * sp
+        const near = 1 / (1 - depth * 0.16)
+        return [w / 2 + x * scale * near, h / 2 - (u * cp - z * sp) * scale * near, depth]
+      }
+      const place = ([c, now]) => project(now === linear ? c : c.map(linear ? decode : encode))
+      const css = c => `rgb(${c.map(v => Math.round(255 * clamp(v, 0, 1))).join(' ')})`
+
+      const edges = []
+      for (const a of [0, 1]) {
+        for (const b of [0, 1]) {
+          edges.push(t => [t, a, b], t => [a, t, b], t => [a, b, t])
+        }
+      }
+      // Make room if the filters make it larger
+      let most = 1
+      for (const edge of edges) {
+        for (const t of [0, 1]) {
+          const [x, y] = place(filtered(edge(t), false))
+          most = Math.max(most, Math.abs(x - w / 2) / (w / 2 - 8), Math.abs(y - h / 2) / (h / 2 - 8))
+        }
+      }
+      scale /= Math.min(most, 3)
+
+      ctx.lineWidth = 1
+      ctx.strokeStyle = 'rgb(255 255 255 / 0.28)'
+      for (const edge of edges) {
+        ctx.beginPath()
+        for (const t of [0, 1]) {
+          ctx.lineTo(...project(edge(t)).slice(0, 2))
+        }
+        ctx.stroke()
+      }
+
+      const dots = image.dots.map(c => {
+        const [out, now] = filtered(c, true)
+        return [place([out, now]), css(now ? out.map(encode) : out)]
+      }).sort((a, b) => a[0][2] - b[0][2])
+      for (const [[x, y], color] of dots) {
+        ctx.fillStyle = color
+        ctx.fillRect(x - 1.25, y - 1.25, 2.5, 2.5)
+      }
+
+      const parts = 20
+      ctx.lineWidth = 2
+      ctx.lineCap = 'round'
+      for (const edge of edges) {
+        let last = null
+        for (let i = 0; i <= parts; i++) {
+          // In linear light, most of the visible change is close to black
+          const c = edge(linear ? (i / parts) ** 1.6 : i / parts)
+          const value = linear ? c.map(encode) : c
+          const [out, now] = filtered(value, false)
+          const at = place([out, now])
+          if (last) {
+            ctx.beginPath()
+            ctx.moveTo(last[0], last[1])
+            ctx.lineTo(at[0], at[1])
+            const shown = (now ? out.map(encode) : out).map(v => clamp(v, 0, 1))
+            // Black would not be visible
+            ctx.strokeStyle = css(shown.map(v => 0.25 + 0.75 * v))
+            ctx.stroke()
+          }
+          last = at
+        }
+      }
+
+      const start = project(linear ? state.color.map(decode) : state.color)
+      const end = place(filtered(state.color, true))
+      ctx.lineCap = 'butt'
+      for (const [color, width] of [['#000', 4], ['#fff', 1.75]]) {
+        ctx.beginPath()
+        ctx.moveTo(start[0], start[1])
+        ctx.lineTo(end[0], end[1])
+        ctx.strokeStyle = color
+        ctx.lineWidth = width
+        ctx.stroke()
+      }
+      for (const [[x, y], color, size] of [[start, css(state.color), 5], [end, css(solved.final), 7]]) {
+        ctx.beginPath()
+        ctx.arc(x, y, size, 0, 7)
+        ctx.fillStyle = color
+        ctx.fill()
+        ctx.strokeStyle = '#fff'
+        ctx.lineWidth = 2
+        ctx.stroke()
+        ctx.beginPath()
+        ctx.arc(x, y, size + 1.5, 0, 7)
+        ctx.strokeStyle = '#000'
+        ctx.lineWidth = 1
+        ctx.stroke()
+      }
+    }
+
+    let queued = 0
+    function schedule(what = 3) {
+      if (!queued) {
+        requestAnimationFrame(() => {
+          const now = queued
+          queued = 0
+          if (now & 1) {
+            drawPicture()
+          }
+          if (now & 2) {
+            drawCube()
+          }
+        })
+      }
+      queued |= what
+    }
+
+    // Turn a little back and forth, as it is hard to see the shape of something that doesn't move
+    let swaying = 0
+    function sway() {
+      cancelAnimationFrame(swaying)
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return
+      }
+      const began = performance.now()
+      const step = now => {
+        const t = (now - began) / 1000
+        // Take a while to begin and end
+        state.sway = 0.09 * Math.sin(t * 0.9) * Math.min(1, (14 - t) / 3)
+        if (t < 14) {
+          swaying = requestAnimationFrame(step)
+        } else {
+          state.sway = 0
+        }
+        schedule(2)
+      }
+      swaying = requestAnimationFrame(step)
+    }
+
+    // ---- State ----
+
+    const pack = () => state.steps.map(([n, a, m]) => [n, a, ...(m ? [m] : [])].join(':')).join(',')
+    function unpack(text) {
+      const out = []
+      for (const part of (text || '').split(',').slice(0, MOST)) {
+        const [name, amount, method = ''] = part.split(':')
+        if (Object.hasOwn(FILTERS, name) && Number.isFinite(parseFloat(amount))) {
+          out.push([name, clamp(parseFloat(amount), 0, FILTERS[name][0]), CVD.includes(name) && Object.hasOwn(METHODS, method) ? method : ''])
+        }
+      }
+      return out
+    }
+
+    let timer = 0
+    function remember() {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        const params = new URLSearchParams()
+        params.set('filters', pack())
+        params.set('space', state.space)
+        if (state.scene !== 'photo') {
+          params.set('scene', state.scene)
+        }
+        for (const key of ['x', 'y', 'split']) {
+          params.set(key, state[key].toFixed(3))
+        }
+        if (state.same) {
+          params.set('same', 1)
+        }
+        window.history.replaceState(null, '', `?${params}`)
+      }, 300)
+    }
+
+    const unit = (name, amount) => name === 'hue-rotate' ? `${amount}deg` : String(amount)
+
+    function code() {
+      const lines = [
+        'from coloraide.everything import ColorAll as Color', '',
+        `color = Color('srgb', [${state.color.map(v => Number(v.toFixed(5))).join(', ')}])`
+      ]
+      for (const [name, amount, method] of state.steps) {
+        const extra = CVD.includes(name) ? (method ? `, method='${method}'` : '') : state.space === 'srgb' ? `, space='srgb'` : ''
+        lines.push(`color = color.filter('${name}', ${amount}${extra}).clip()`)
+      }
+      lines.push(`print(color.convert('srgb').to_string(hex=True))`)
+      return lines.join('\n')
+    }
+
+    function pick() {
+      const {data, width, height} = image
+      const k = (Math.min(height - 1, Math.floor(state.y * height)) * width + Math.min(width - 1, Math.floor(state.x * width))) * 4
+      state.color = [0, 1, 2].map(i => data[k + i] / 255)
+      worker.postMessage({color: state.color, steps: state.steps, space: state.space})
+      $('code').textContent = code()
+    }
+
+    // Create the list of filters again, which is only needed if filters were added, removed, or moved
+    function list() {
+      $('steps').replaceChildren(...state.steps.map((step, i) => {
+        const [name] = step
+        const li = document.createElement('li')
+        const label = document.createElement('label')
+        label.htmlFor = `amount-${i}`
+        label.textContent = name
+        label.style.color = 'inherit'
+        label.style.fontWeight = 700
+        const button = (text, title, action, off) => {
+          const b = document.createElement('button')
+          b.type = 'button'
+          b.textContent = text
+          b.title = title
+          b.setAttribute('aria-label', `${title}: ${name}`)
+          b.disabled = off
+          b.addEventListener('click', () => {
+            action()
+            state.preset = ''
+            list()
+            change(name)
+          })
+          return b
+        }
+        const move = by => () => state.steps.splice(i + by, 0, ...state.steps.splice(i, 1))
+        const row = document.createElement('div')
+        row.className = 'amount'
+        const slider = document.createElement('input')
+        slider.type = 'range'
+        slider.id = `amount-${i}`
+        slider.min = 0
+        slider.max = FILTERS[name][0]
+        slider.step = name === 'hue-rotate' ? 1 : 0.01
+        slider.value = step[1]
+        const out = document.createElement('output')
+        const text = () => { out.textContent = name === 'hue-rotate' ? `${step[1]}°` : step[1].toFixed(2) }
+        text()
+        slider.addEventListener('input', () => {
+          step[1] = Number(slider.value)
+          state.preset = ''
+          text()
+          change(name)
+        })
+        row.append(slider, out)
+        li.append(
+          label,
+          button('↑', 'Move up', move(-1), i === 0),
+          button('↓', 'Move down', move(1), i === state.steps.length - 1),
+          button('×', 'Remove', () => state.steps.splice(i, 1), false),
+          row
+        )
+        if (CVD.includes(name)) {
+          const method = document.createElement('select')
+          method.style.gridColumn = '1 / -1'
+          method.setAttribute('aria-label', `Method: ${name}`)
+          method.append(...Object.entries(METHODS).map(([v, t]) => new Option(t, v)))
+          method.value = step[2]
+          method.addEventListener('change', () => {
+            step[2] = method.value
+            state.preset = ''
+            change(name)
+          })
+          li.append(method)
+        }
+        return li
+      }))
+    }
+
+    function sync() {
+      $('preset').value = state.preset
+      $('space').value = state.space
+      $('scene').value = state.scene
+      $('add').disabled = state.steps.length >= MOST
+      $('same').setAttribute('aria-pressed', state.same)
+      $('divider').style.left = `${state.split * 100}%`
+      $('divider').setAttribute('aria-valuenow', Math.round(state.split * 100))
+      $('tag-left').style.opacity = state.split < 0.12 ? 0 : 1
+      $('tag-right').style.opacity = state.split > 0.86 ? 0 : 1
+      const twice = stacked()
+      $('divider').hidden = $('tag-left').hidden = $('tag-right').hidden = twice
+      $('tag-above').hidden = $('tag-below').hidden = $('pin-below').hidden = !twice
+      $('pin').style.left = $('pin-below').style.left = `${state.x * 100}%`
+      $('pin').style.top = `${state.y * (twice ? 50 : 100)}%`
+      $('pin-below').style.top = `${50 + state.y * 50}%`
+
+      const plain = state.steps.filter(s => !CVD.includes(s[0]))
+      $('css-text').hidden = !plain.length && state.steps.length > 0
+      $('css-text').textContent = plain.length ? `filter: ${plain.map(([n, a]) => `${n}(${unit(n, a)})`).join(' ')};` : 'filter: none;'
+      const parts = []
+      if (plain.length < state.steps.length) {
+        parts.push('CSS has no filters for color vision deficiencies, so those are left out.')
+      }
+      if (plain.length && state.space !== 'srgb') {
+        parts.push('CSS filters in sRGB, while ColorAide filters in linear light by default, so this will look different. Choose “sRGB, like CSS” to get the same colors.')
+      } else if (plain.length && plain.length === state.steps.length) {
+        parts.push('This gives the same colors as ColorAide does here.')
+      }
+      $('css-note').textContent = parts.join(' ')
+    }
+
+    function change(name) {
+      if (name && !state.preset) {
+        $('lesson').textContent = LESSONS[name]
+      }
+      sync()
+      pick()
+      remember()
+    }
+
+    async function load(preset) {
+      const {steps, scene, space, lesson} = PRESETS[preset]
+      state.preset = preset
+      state.steps = steps.map(s => [...s])
+      state.space = space || 'srgb-linear'
+      if (state.scene !== scene && state.scene !== 'photo') {
+        state.scene = scene
+        await show(scene)
+      }
+      if (stacked()) {
+        [state.x, state.y] = spots[steps[0][0]]
+      }
+      $('lesson').textContent = lesson
+      list()
+      change()
+      sway()
+    }
+
+    // ---- What Python has worked out ----
+
+    function update(data) {
+      solved = data
+      $('path').replaceChildren(...data.path.map((p, i) => {
+        const li = document.createElement('li')
+        const swatch = document.createElement('span')
+        swatch.style.background = `linear-gradient(${p.css}, ${p.css}), repeating-conic-gradient(#8c8c8c 0 25%, #6c6c6c 0 50%) 0 0 / 16px 16px`
+        const name = document.createElement('b')
+        name.textContent = i ? state.steps[i - 1] ? state.steps[i - 1][0] : '' : 'Original'
+        const hex = document.createElement('code')
+        hex.textContent = p.hex
+        li.append(swatch, name, hex)
+        return li
+      }))
+      const [l0, c0, h0] = data.before
+      const [l1, c1, h1] = data.after
+      const parts = []
+      if (data.delta < 0.5) {
+        parts.push(data.alpha < 1 ? 'The color is the same, but transparent' : 'The color hardly changes')
+      } else {
+        if (Math.abs(l1 - l0) >= 0.01) {
+          parts.push(l1 > l0 ? 'lighter' : 'darker')
+        }
+        if (Math.abs(c1 - c0) >= 0.008) {
+          parts.push(c1 > c0 ? 'more colorful' : c1 < 0.01 ? 'gray' : 'less colorful')
+        }
+        const turn = Math.abs((h1 - h0 + 540) % 360 - 180)
+        if (Math.min(c0, c1) > 0.02 && turn >= 3) {
+          parts.push(`turned by ${Math.round(turn)}° in hue`)
+        }
+        const text = parts.splice(0).join(', ').replace(/, ([^,]*)$/, ' and $1') || 'slightly different'
+        parts.push(`${text[0].toUpperCase()}${text.slice(1)}, with a difference of ${data.delta.toFixed(1)} ΔE 2000`)
+      }
+      $('facts').textContent = `${parts[0]}.`
+      $('same-note').hidden = !state.same
+      $('same-note').textContent = state.same ? 'Only what looks like the pin after filtering is still in color. The original shows how different those colors were.' : ''
+      schedule()
+    }
+
+    // ---- Controls ----
+
+    async function loadPhoto(file) {
+      if (!file) {
+        return
+      }
+      try {
+        photo = await createImageBitmap(file)
+        if (!$('scene').querySelector('[value="photo"]')) {
+          $('scene').append(new Option('Your photo', 'photo'))
+        }
+        state.scene = 'photo'
+        await show('photo')
+        $('status').textContent = ''
+        change()
+      } catch (err) {
+        $('status').textContent = `That picture could not be opened: ${err.message}`
+      }
+    }
+
+    async function setup(data) {
+      about = data
+      if (!gl) {
+        throw new Error('WebGL 2 is needed, and this browser doesn’t have it')
+      }
+      setupGL()
+      const custom = new Option('Custom', '')
+      custom.hidden = true
+      $('preset').append(custom, ...Object.keys(PRESETS).map(n => new Option(n, n)))
+      $('scene').append(...Object.entries(SCENES).map(([v, t]) => new Option(t, v)))
+      const hint = new Option('Choose…', '')
+      const groups = [['Effects', Object.keys(FILTERS).filter(n => !CVD.includes(n))], ['Color vision deficiencies', CVD]].map(([name, items]) => {
+        const group = document.createElement('optgroup')
+        group.label = name
+        group.append(...items.map(n => new Option(n, n)))
+        return group
+      })
+      $('add').append(hint, ...groups)
+
+      const params = new URLSearchParams(window.location.search)
+      if (Object.hasOwn(SCENES, params.get('scene') || '')) {
+        state.scene = params.get('scene')
+      }
+      await show(state.scene)
+      for (const key of ['x', 'y', 'split']) {
+        const value = parseFloat(params.get(key))
+        if (Number.isFinite(value)) {
+          state[key] = clamp(value, 0, 1)
+        }
+      }
+      state.same = params.get('same') === '1'
+      const steps = unpack(params.get('filters'))
+      if (steps.length) {
+        state.steps = steps
+        state.space = params.get('space') === 'srgb' ? 'srgb' : 'srgb-linear'
+        const text = JSON.stringify(steps)
+        const known = Object.keys(PRESETS).find(n => JSON.stringify(PRESETS[n].steps) === text && (PRESETS[n].space || 'srgb-linear') === state.space && PRESETS[n].scene === state.scene)
+        state.preset = known || ''
+        $('lesson').textContent = known ? PRESETS[known].lesson : LESSONS[steps.at(-1)[0]]
+        list()
+        change()
+      } else {
+        await load('Deuteranopia')
+      }
+
+      $('preset').addEventListener('change', e => load(e.target.value))
+      $('scene').addEventListener('change', async e => {
+        state.scene = e.target.value
+        await show(state.scene)
+        if (state.preset && PRESETS[state.preset].scene !== state.scene) {
+          state.preset = ''
+          change(state.steps.length ? state.steps.at(-1)[0] : '')
+        } else {
+          change()
+        }
+      })
+      $('space').addEventListener('change', e => {
+        state.space = e.target.value
+        change()
+      })
+      $('add').addEventListener('change', e => {
+        const name = e.target.value
+        e.target.value = ''
+        if (name) {
+          state.steps.push([name, FILTERS[name][1], ''])
+          state.preset = ''
+          list()
+          change(name)
+        }
+      })
+      $('same').addEventListener('click', () => {
+        state.same = !state.same
+        change()
+      })
+
+      const stage = $('stage')
+      const move = (x, y) => {
+        state.x = clamp(x, 0, 1)
+        state.y = clamp(y, 0, 1)
+        change()
+      }
+      const place = e => {
+        const b = stage.getBoundingClientRect()
+        return [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height]
+      }
+      const slide = x => {
+        state.split = clamp(x, 0, 1)
+        sync()
+        schedule(1)
+        remember()
+      }
+      const drag = (el, action) => {
+        let last = null
+        el.addEventListener('pointerdown', e => {
+          if (!e.button) {
+            e.stopPropagation()
+            el.setPointerCapture(e.pointerId)
+            last = [e.clientX, e.clientY]
+            action(...place(e), 0, 0)
+          }
+        })
+        el.addEventListener('pointermove', e => {
+          if (el.hasPointerCapture(e.pointerId)) {
+            action(...place(e), e.clientX - last[0], e.clientY - last[1])
+            last = [e.clientX, e.clientY]
+          }
+        })
+      }
+      const spin = (dx, dy) => {
+        cancelAnimationFrame(swaying)
+        state.turn = (state.turn + state.sway + dx / 700 + 1) % 1
+        state.sway = 0
+        state.tilt = clamp(state.tilt + dy / 160, -1.2, 1.2)
+        schedule(2)
+      }
+      drag(canvas, (x, y) => move(x, stacked() ? y * 2 % 1 : y))
+      drag($('divider'), slide)
+      drag($('cube'), (x, y, dx, dy) => spin(dx, dy))
+      const keys = (el, action) => el.addEventListener('keydown', e => {
+        const by = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key]
+        if (by) {
+          e.preventDefault()
+          action(...by, e.shiftKey ? 5 : 1)
+        }
+      })
+      keys(canvas, (x, y, far) => move(state.x + x * far * 0.01, state.y + y * far * 0.01))
+      keys($('divider'), (x, y) => slide(state.split + x * 0.02))
+      keys($('cube'), (x, y) => spin(x * 20, y * 20))
+
+      $('photo').addEventListener('click', () => $('file').click())
+      $('file').addEventListener('change', e => {
+        loadPhoto(e.target.files[0])
+        e.target.value = ''
+      })
+      stage.addEventListener('dragover', e => e.preventDefault())
+      stage.addEventListener('drop', e => {
+        e.preventDefault()
+        loadPhoto(e.dataTransfer.files[0])
+      })
+      $('copy').addEventListener('click', async () => {
+        let label = 'Copied'
+        try {
+          await navigator.clipboard.writeText($('code').textContent)
+        } catch (err) {
+          label = 'Failed'
+        }
+        $('copy').textContent = label
+        setTimeout(() => { $('copy').textContent = 'Copy' }, 1200)
+      })
+
+      $('panel').disabled = false
+      $('status').textContent = ''
+      new ResizeObserver(() => schedule(2)).observe($('cube'))
+      canvas.addEventListener('webglcontextlost', e => e.preventDefault())
+      canvas.addEventListener('webglcontextrestored', async () => {
+        setupGL()
+        await show(state.scene)
+        schedule()
+      })
+    }
+
+    worker.onmessage = ({data}) => {
+      if (data.type === 'ready') {
+        setup(data).catch(err => { $('status').textContent = `This could not be started: ${err.message}` })
+      } else if (data.type === 'solved') {
+        update(data.result)
+      } else if (data.type === 'failed') {
+        $('status').textContent = `ColorAide could not be loaded: ${data.message}`
+      } else {
+        $('status').textContent = `Something went wrong: ${data.message}`
+      }
+    }
+})()
+  </script>
+</body>
+</html>
