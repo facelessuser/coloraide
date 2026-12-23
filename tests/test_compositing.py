@@ -79,6 +79,27 @@ class TestCompositing(util.ColorAsserts, unittest.TestCase):
             Color('srgb', [0.875, 0.875, 0.875])
         )
 
+    def test_compose_non_separable_out_of_range_luminosity(self):
+        """Test non-separable blending when the luminosity to clip against is out of range."""
+
+        for blend in ('hue', 'saturation', 'color'):
+            for backdrop, expected in (('gray', 'rgb(512 512 512)'), ('white', 'rgb(765 765 765)')):
+                with self.subTest(blend=blend, backdrop=backdrop):
+                    self.assertColorEqual(
+                        Color.layer(['white', 'white', backdrop], blend=blend, operator='lighter', space='srgb'),
+                        Color(expected)
+                    )
+
+        self.assertColorEqual(
+            Color.layer(['white', '#fc3d99', '#fc3d99', 'white'], blend='luminosity', operator='lighter', space='srgb'),
+            Color('rgb(766.84 766.84 766.84)')
+        )
+
+        for value in (1.1, -1.1):
+            with self.subTest(value=value):
+                backdrop = Color('srgb', [value] * 3)
+                self.assertColorEqual(Color.layer(['gray', backdrop], blend='color', space='srgb'), backdrop)
+
     def test_compose_blend_identity_cases(self):
         """Test normal blending and opaque backdrops preserve color channels."""
 

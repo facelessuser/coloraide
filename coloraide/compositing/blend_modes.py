@@ -22,10 +22,11 @@ def clip_color(rgb: Vector) -> Vector:
     n = min(*rgb)
     x = max(*rgb)
 
-    if n < 0:
+    # Like browsers, skip clipping if it would divide by zero, which can occur if the luminosity is out of range.
+    if n < 0 and l != n:
         rgb = [l + (((c - l) * l) / (l - n)) for c in rgb]
 
-    if x > 1:
+    if x > 1 and x != l:
         rgb = [l + (((c - l) * (1 - l)) / (x - l)) for c in rgb]
 
     return rgb
