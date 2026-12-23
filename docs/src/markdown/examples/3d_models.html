@@ -1,1510 +1,2032 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>ColorAide Color Space Models</title>
-    <style type="text/css">
-        :root {
-          --text: black;
-          --header-footer: hsl(0, 0%, 100%, 0.1);
-          --transparency: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill-opacity="0.1"><rect width="50" height="50" /><rect x="50" y="50" width="50" height="50" /></svg>')
-  0 0 / 20px 20px #fefefe;
-        }
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ColorAide Gamut Solids</title>
+  <style>
+    /* The interface is strictly achromatic so that it doesn't bias how the colors are perceived. */
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#d6d6d6, #242424);
+      --raised: light-dark(#e6e6e6, #303030);
+      --field: light-dark(#f6f6f6, #1a1a1a);
+      --line: light-dark(#a8a8a8, #505050);
+      --text: light-dark(#161616, #f0f0f0);
+      --muted: light-dark(#4c4c4c, #b4b4b4);
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Roboto Mono", monospace;
+    }
 
-        .dark {
-          --text: white;
-          --header-footer: hsl(0, 0%, 0%, 0.1);
-        }
+    * {
+      box-sizing: border-box;
+    }
 
-        body {
-          font-family: "Helvetica Neue", Helvetica, "Segoe UI", Arial, freesans, sans-serif;
-          padding: 0;
-          margin: 0;
-          background: var(--transparency);
-          min-height: 100vh;
-          position: relative;
-        }
+    body {
+      margin: 0;
+      height: 100vh;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 340px;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.45 "Helvetica Neue", Helvetica, "Segoe UI", Arial, sans-serif;
+    }
 
-        a {
-          color: var(--text);
-          font-weight: 800;
-          text-decoration: underline;
-        }
+    a {
+      color: inherit;
+    }
 
-        #display {
-          color: var(--text);
-          min-height: 100vh;
-          position: relative;
-        }
+    #view {
+      position: relative;
+      min-height: 0;
+      overflow: hidden;
+    }
 
-        #main {
-          text-align: center;
-        }
+    #view canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
 
-        header, footer {
-            padding: 16px;
-            background: var(--header-footer);
-            color: var(--text);
-            box-sizing: border-box;
-        }
+    #scene {
+      cursor: grab;
+      touch-action: none;
+    }
 
-        h1 {
-          display: inline-block;
-          padding: 0;
-          margin: 0;
-        }
+    #scene:active {
+      cursor: grabbing;
+    }
 
-        footer {
-          position: absolute;
-          text-align: center;
-          bottom: 0;
-          left: 0;
-          width: 100%;
-        }
+    #scene:focus-visible {
+      outline: 2px solid var(--text);
+      outline-offset: -4px;
+    }
 
-        #model {
-          display: flex;
-          justify-content: center;
-          padding-bottom: 6em;
-        }
+    #labels {
+      pointer-events: none;
+    }
 
-        #model > .plot-container {
-            width: unset !important;
-            height: unset !important;
-        }
+    #heading {
+      position: absolute;
+      left: 24px;
+      top: 18px;
+      right: 24px;
+      pointer-events: none;
+    }
 
-        #color-space {
-          font-size: 1rem;
-          padding: 1rem 0;
-          margin: auto;
-        }
+    h1 {
+      margin: 0;
+      font-size: 20px;
+    }
 
-        .input-wrap {
-            white-space: nowrap;
-        }
+    #heading p {
+      margin: 2px 0 0;
+      color: var(--muted);
+    }
 
-        #color-space select,
-        #color-space button {
-          font-size: 1rem;
-          margin: 0.5em;
-        }
+    #status {
+      position: absolute;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: 90%;
+      padding: 6px 14px;
+      background: var(--field);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      font-size: 13px;
+      pointer-events: none;
+    }
 
-        .loading{
-          position: fixed;
-          top: 0;
-          right: 0;
-          bottom: 0;
-          left: 0;
-          z-index: 2;
-          width: 100%;
-          height: 100%;
-          background-color: rgba(0,0,0,.5);
-          -webkit-backdrop-filter: blur(2px);
-          backdrop-filter: blur(2px)
-        }
+    #status:empty {
+      display: none;
+    }
 
-        .loading .loader{
-          position: relative;
-          top: 50%;
-          left: 50%;
-          width: 80px;
-          height: 80px;
-          margin-top: -40px;
-          margin-left: -40px;
-          border-style: solid;
-          border-width: 10px;
-          border-top-color: #0ff;
-          border-right-color: #ff0;
-          border-bottom-color: #0f0;
-          border-left-color: #f0f;
-          border-radius: 50%;
-          animation: spin 2s linear infinite
-        }
+    #probe {
+      position: absolute;
+      left: 0;
+      top: 0;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      padding: 8px 12px 8px 8px;
+      background: var(--field);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      font: 12px/1.5 var(--mono);
+      white-space: pre;
+      pointer-events: none;
+    }
 
-        .loading .loader~div{
-          position: absolute;
-          top: 52%;
-          width: 100%;
-          margin-top: 40px;
-          font-weight: 800;
-          font-size: 2rem;
-          text-align: center;
-          color: white;
-        }
+    #probe i {
+      width: 36px;
+      height: 36px;
+      border-radius: 4px;
+    }
 
-        .loading.relative{
-          position: absolute
-        }
+    [hidden] {
+      display: none !important;
+    }
 
-        .loading.relative .loader{
-          width: 2em;
-          height: 2em;
-          margin-top: -1em;
-          margin-left: -1em;
-          border-width: .4em
-        }
+    #panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin: 0;
+      padding: 20px;
+      min-width: 0;
+      border: 0;
+      background: var(--raised);
+      overflow-y: auto;
+    }
 
-        .loading.relative .loader~div{
-          display: none
-        }
+    #panel:disabled {
+      opacity: 0.45;
+    }
 
-        @keyframes spin{
-          0% {transform:rotate(0)}
-          100% {transform:rotate(-360deg)}
-        }
-    </style>
+    label, legend {
+      display: block;
+      margin-bottom: 4px;
+      padding: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    select, input[type="text"], button {
+      width: 100%;
+      min-width: 0;
+      height: 36px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+      color: var(--text);
+      font: inherit;
+    }
+
+    input[type="text"] {
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    input[type="text"][aria-invalid="true"] {
+      border: 2px dashed var(--text);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      margin: 10px 0 0;
+      accent-color: var(--text);
+    }
+
+    input[type="checkbox"] {
+      margin: 0 8px 0 0;
+      accent-color: var(--text);
+    }
+
+    button {
+      cursor: pointer;
+      background: var(--bg);
+    }
+
+    :is(select, input, button):focus-visible {
+      outline: 2px solid var(--text);
+      outline-offset: 1px;
+    }
+
+    .note {
+      margin: 6px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .segments {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      margin: 0;
+      padding: 0;
+      border: 0;
+      min-width: 0;
+    }
+
+    .segments legend {
+      margin-bottom: 4px;
+    }
+
+    .segments input {
+      position: absolute;
+      opacity: 0;
+    }
+
+    .segments label {
+      margin: 0;
+      padding: 8px 0;
+      border: 1px solid var(--line);
+      border-left-width: 0;
+      background: var(--field);
+      color: var(--text);
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .segments label:first-of-type {
+      border-left-width: 1px;
+      border-radius: 6px 0 0 6px;
+    }
+
+    .segments label:last-of-type {
+      border-radius: 0 6px 6px 0;
+    }
+
+    .segments label:has(:checked) {
+      background: var(--text);
+      color: var(--bg);
+    }
+
+    .segments label:has(:focus-visible) {
+      outline: 2px solid var(--text);
+      outline-offset: 2px;
+    }
+
+    .toggles {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .toggles label {
+      margin: 0;
+      color: var(--text);
+    }
+
+    footer {
+      margin-top: auto;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 860px) {
+      body {
+        height: auto;
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      #view {
+        height: min(120vw, 70vh);
+      }
+
+      #heading {
+        left: 16px;
+        top: 12px;
+      }
+
+      #panel {
+        padding: 16px;
+      }
+    }
+  </style>
 </head>
 <body>
-<div id="display">
-<header>
-    <h1>ColorAide Color Space Models</h1>
-</header>
+  <main id="view">
+    <!-- The labels are underneath so that the model covers them -->
+    <canvas id="labels"></canvas>
+    <canvas id="scene" tabindex="0" aria-label="3D model. Use the arrow keys to rotate, plus and minus to zoom."></canvas>
+    <div id="heading">
+      <h1>ColorAide Gamut Solids</h1>
+      <p id="caption"></p>
+    </div>
+    <div id="probe" hidden><i></i><span></span></div>
+    <div id="status" role="status">Loading Python and ColorAide…</div>
+  </main>
+  <fieldset id="panel" disabled>
+    <div>
+      <label for="space">Color space</label>
+      <select id="space"></select>
+    </div>
+    <div>
+      <label for="gamut">Gamut</label>
+      <select id="gamut"></select>
+    </div>
+    <div>
+      <label for="compare">Compare with</label>
+      <select id="compare"></select>
+      <p class="note" id="volume"></p>
+    </div>
+    <fieldset class="segments" id="style">
+      <legend>Style</legend>
+      <label><input type="radio" name="style" value="solid" checked>Solid</label>
+      <label><input type="radio" name="style" value="glass">Glass</label>
+      <label><input type="radio" name="style" value="wire">Wire</label>
+      <label><input type="radio" name="style" value="cloud">Cloud</label>
+    </fieldset>
+    <div>
+      <label for="cut">Cut open</label>
+      <select id="cut"></select>
+      <input id="cut-at" type="range" min="0" max="1" step="0.002" value="0.5" aria-label="Position of the cut">
+      <p class="note" id="cut-note"></p>
+    </div>
+    <div>
+      <label for="colors">Plot colors, separated by semicolons</label>
+      <input id="colors" type="text" placeholder="blue; yellow" spellcheck="false" autocomplete="off">
+    </div>
+    <div>
+      <label for="interp">Interpolate them in</label>
+      <select id="interp"></select>
+      <p class="note" id="colors-note"></p>
+    </div>
+    <div class="toggles">
+      <label><input type="checkbox" id="spin">Spin</label>
+      <label><input type="checkbox" id="shade" checked>Shading</label>
+      <label><input type="checkbox" id="ortho">Orthographic</label>
+      <label><input type="checkbox" id="aspect">True proportions</label>
+    </div>
+    <button type="button" id="save">Save image</button>
+    <footer>
+      Created with <a href="../demos/" target="_blank" rel="noopener">ColorAide</a>.
+      Copyright &copy; 2020 - 2026 <a href="https://github.com/facelessuser">Isaac Muse</a>
+    </footer>
+  </fieldset>
 
-<div id="main">
-<div id="color-space">
-  <span class='input-wrap'>
-    <label for="spaces">Color Space:</label>
-    <select name="spaces" id="spaces">
-    </select>
-  </span>
-  <span class='input-wrap'>
-    <label for="gamuts">Gamut Space:</label>
-    <select name="gamuts" id="gamuts">
-    </select>
-  </span><br>
-  <span class='input-wrap'>
-    <input type="checkbox" id="edges" name="edges">
-    <label for="edges">Edges</label>
-  </span>
-  <span class='input-wrap'>
-    <input type="checkbox" id="aspect" name="aspect">
-    <label for="aspect">Preserve Aspect Ratio</label>
-  </span>
-  <span class='input-wrap'>
-    <input type="checkbox" id="ortho" name="ortho">
-    <label for="ortho">Orthographic</label>
-  </span><br>
-  <button id="button" type="button">Generate</button>
-</div>
-
-<div id="model"></div>
-
-</div>
-<footer>
-  <div>Created with <a href="/coloraide/demos" target="_blank", rel="noopener">ColorAide</a></div>
-  <div>Copyright &copy; 2020 - 2025 <a href="https://github.com/facelessuser">Isaac Muse</a></div>
-</footer>
-</div>
-<script src="https://cdn.plot.ly/plotly-4.3.0.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/pyodide@314.0.8/pyodide.min.js"></script>
-<script id="init" type="text/python">
-from coloraide.everything import ColorAll as Color
-from coloraide.spaces import Prism, Luminant
+  <!--
+    Every gamut is sampled as the same lattice: hue around, radius from the achromatic axis outward, and light upward.
+    As the points always correspond, any model can morph into any other, and the interior is known when it is cut open.
+  -->
+  <script type="text/plain" id="worker-python">
 import json
-ignore = {'prismatic', 'cmyk'}
-ignore_gamut = {'acescct', 'acescc', 'xyz-d50', 'xyz-d65'}
-add_gamuts = {'hpluv',}
-options = {'spaces': [], 'gamuts': []}
-for key, value in sorted(Color.CS_MAP.items()):
-    if key in ignore:
-        continue
-    options['spaces'].append(key)
-    if key in ignore_gamut:
-        continue
-    if (isinstance(value, Prism) and not isinstance(value, Luminant)) or key in add_gamuts:
-        options['gamuts'].append(key)
-options['gamuts'].append('pointer-gamut')
-options['gamuts'].append('macadam-limits')
-options['gamuts'].append('visible-spectrum')
-json.dumps(options)
-</script>
-<script id="payload" type="text/python">
-"""Plot color space using Plotly."""
-from scipy.spatial import Delaunay
-import plotly.graph_objects as go
 import math
-import plotly.io as io
+from array import array
 from coloraide.everything import ColorAll as Color
-from coloraide.channels import ANGLE_DEG
-from coloraide.spaces import HSLish, HSVish, HWBish, Labish, LChish, RGBish
 from coloraide import algebra as alg
-from coloraide.color import POSTFIX
-from coloraide.gamut import macadam_limits, pointer
-from coloraide.spectrum import wavelength_to_color
-from coloraide.cmfs import CIE_1931_2DEG as cmfs
 from coloraide import util
+from coloraide.gamut import pointer
+from coloraide.spaces import HSLish, HSVish, HWBish, Labish, LChish, Luminant, Prism, RGBish
+from coloraide.spectrum import wavelength_to_color
 
-FORCE_OWN_GAMUT = {'ryb', 'ryb-biased'}
-QHULL_OPTIONS = "Qbb Qc Qz Qx Q12 QbB"
+# Number of cells around, outward, and upward
+HUES, RADII, LIGHTS = 72, 12, 40
+# Hue and saturation are lost at the very ends of a solid, so stay a hair away from them
+EPS = 1e-5
+
+# Spaces that cannot represent colors outside their own gamut in a sensible way
+OWN_GAMUT = {'ryb': 'ryb', 'ryb-biased': 'ryb-biased', 'hwb': 'srgb'}
+NOT_GAMUTS = {'acescct', 'acescc', 'xyz-d50', 'xyz-d65'}
+SPECIAL = ['pointer-gamut', 'macadam-limits', 'visible-spectrum']
+WHITE = Color.CS_MAP['xyz-d65'].WHITE
+
+display = 'srgb'
 
 
-def get_face_color(cmap, simplex, filters):
-    """Get best color."""
+def layout(name):
+    """Describe how a color space is arranged in 3D: which channels are x, y, and z, or hue, radius, and z."""
 
-    return Color.average([cmap[simplex[0]], cmap[simplex[1]], cmap[simplex[2]]], space='srgb').to_string(hex=True)
+    cs = Color.CS_MAP[name]
+    if isinstance(cs, LChish):
+        light, radius, hue = cs.indexes()
+        kind, order = 'polar', [hue, radius, light]
+    elif isinstance(cs, (HSLish, HSVish, HWBish)):
+        kind, order = 'polar', cs.indexes()
+    elif cs.is_polar():
+        hue, radius = cs.hue_index(), cs.radial_index()
+        kind, order = 'polar', [hue, radius, 3 - hue - radius]
+    elif isinstance(cs, Labish):
+        light, a, b = cs.indexes()
+        kind, order = 'lab', [a, b, light]
+    else:
+        kind, order = 'rect', [0, 1, 2]
+    return {
+        'kind': kind,
+        'order': order,
+        'names': [str(cs.channels[i]) for i in order],
+        'turn': cs.channels[order[0]].high if kind == 'polar' else 0,
+        'own': OWN_GAMUT.get(name, ''),
+        # The achromatic colors of HWB are its shell, not its axis
+        'shell': isinstance(cs, HWBish)
+    }
 
 
-def create_custom_hsl(gamut):
-    """Create a custom color object that has access to a special `hsl-gamut` space to map surface in."""
+SPACES = {name: layout(name) for name, cs in sorted(Color.CS_MAP.items()) if len(cs.CHANNELS) == 3}
+
+
+def info(target):
+    """Describe what is available."""
+
+    global display
+    display = target
+    gamuts = [
+        name for name in SPACES
+        if name not in NOT_GAMUTS and (
+            name == 'hpluv' or
+            (isinstance(Color.CS_MAP[name], Prism) and not isinstance(Color.CS_MAP[name], Luminant))
+        )
+    ]
+    return json.dumps({
+        'spaces': SPACES, 'gamuts': gamuts + SPECIAL, 'lattice': [HUES, RADII, LIGHTS]
+    })
+
+
+def spectrum_outline():
+    """Evenly space points along the spectral locus and the line of purples that closes it."""
+
+    points = [util.xyz_to_xyY(wavelength_to_color(w))[:2] for w in range(360, 781)]
+    points.append(points[0])
+    lengths = [0.0]
+    for a, b in zip(points, points[1:]):
+        lengths.append(lengths[-1] + math.dist(a, b))
+    outline = []
+    i = 0
+    for n in range(HUES):
+        at = lengths[-1] * n / HUES
+        while lengths[i + 1] <= at:
+            i += 1
+        t = (at - lengths[i]) / (lengths[i + 1] - lengths[i])
+        outline.append([alg.lerp(a, b, t) for a, b in zip(points[i], points[i + 1])])
+    return outline
+
+
+OUTLINE = spectrum_outline()
+
+
+def seed(gamut, h, r, l):
+    """Get the color at a position in a gamut's lattice, all positions being from 0 to 1."""
+
+    hue = h * 360
+    l = alg.clamp(l, EPS, 1 - EPS)
+
+    if gamut == 'visible-spectrum':
+        x, y = OUTLINE[round(h * HUES) % HUES]
+        return Color('xyy', [alg.lerp(WHITE[0], x, r), alg.lerp(WHITE[1], y, r), l])
+
+    if gamut == 'macadam-limits':
+        limit = Color.GAMUT_MAP[gamut].get_chroma_limit(l, hue)
+        x, y = alg.polar_to_rect(limit * r, hue)
+        return Color('xyy', [WHITE[0] + x, WHITE[1] + y, l])
+
+    if gamut == 'pointer-gamut':
+        light = alg.lerp(pointer.LIGHTNESS[0], pointer.LIGHTNESS[-1], l)
+        g = Color.GAMUT_MAP[gamut]
+        return g.from_lch(Color('xyz-d65', [0, 0, 0]), [light, g.get_chroma_limit(light, hue) * r, hue])
 
     cs = Color.CS_MAP[gamut]
-    hsl = Color.CS_MAP['hsl']
-    scale = not isinstance(cs, RGBish)
-
-    class HSL(type(hsl)):
-        NAME = f'-hsl-{gamut}'
-        BASE = gamut
-        SERIALIZE = (f'--{NAME}',)
-        GAMUT_CHECK = gamut
-        CLIP_SPACE = None
-        WHITE = cs.WHITE
-        DYAMIC_RANGE = cs.DYNAMIC_RANGE
-        INDEXES = cs.indexes()
-
-        # Scale channels as needed
-        OFFSET_1 = cs.channels[INDEXES[0]].low if scale else 0.0
-        OFFSET_2 = cs.channels[INDEXES[1]].low if scale else 0.0
-        OFFSET_3 = cs.channels[INDEXES[2]].low if scale else 0.0
-
-        SCALE_1 = cs.channels[INDEXES[0]].high if scale else 1.0
-        SCALE_2 = cs.channels[INDEXES[1]].high if scale else 1.0
-        SCALE_3 = cs.channels[INDEXES[2]].high if scale else 1.0
-
-        def to_base(self, coords):
-            """Convert from RGB to HSL."""
-
-            # Convert from HSL back to its original space
-            coords = hsl.to_base(coords)
-            # Scale and offset the values back to the origin space's configuration
-            coords[0] = coords[0] * (self.SCALE_1 - self.OFFSET_1) + self.OFFSET_1
-            coords[1] = coords[1] * (self.SCALE_2 - self.OFFSET_2) + self.OFFSET_2
-            coords[2] = coords[2] * (self.SCALE_3 - self.OFFSET_3) + self.OFFSET_3
-            ordered = [0.0, 0.0, 0.0]
-            # Consistently order a given color spaces points based on its type
-            for e, c in enumerate(coords):
-                ordered[self.INDEXES[e]] = c
-            return ordered
-
-        def from_base(self, coords):
-            """Convert from HSL to RGB."""
-
-            # Undo order a given color spaces points based on its type
-            coords = [coords[i] for i in self.INDEXES]
-            # Scale and offset the values such that channels are between 0 - 1
-            coords[0] = (coords[0] - self.OFFSET_1) / (self.SCALE_1 - self.OFFSET_1)
-            coords[1] = (coords[1] - self.OFFSET_2) / (self.SCALE_2 - self.OFFSET_2)
-            coords[2] = (coords[2] - self.OFFSET_3) / (self.SCALE_3 - self.OFFSET_3)
-            # Convert to HSL
-            return hsl.from_base(coords)
-
-    class ColorCyl(Color):
-        """Custom color."""
-
-    ColorCyl.register(HSL())
-
-    return ColorCyl
-
-
-def create3d(fig, x, y, z, tri, cmap, edges, faces, ecolor, fcolor, opacity, filters):
-    """Create the 3D renders."""
-
-    i, j, k = tri.simplices.T
-    if opacity:
-        mesh = go.Mesh3d(
-            x=x,
-            y=y,
-            z=z,
-            i=i,
-            j=j,
-            k=k,
-            vertexcolor=cmap if not faces else None,
-            facecolor=[
-                get_face_color(cmap, t, filters) if not fcolor else fcolor for t in tri.simplices
-            ] if faces else None,
-            flatshading = True,
-            lighting = {"vertexnormalsepsilon": 0, "facenormalsepsilon": 0}
-        )
-        mesh.update(hoverinfo='skip')
-        mesh.update(opacity=opacity)
-        fig.add_traces([mesh])
-
-    if edges:
-        # Draw the triangles, but ensure they are separate by adding `None` to the end.
-        xe = []
-        ye = []
-        ze = []
-        tri_colors = []
-        for p0, p1, p2 in tri.simplices:
-            xe.extend([x[p0], x[p1], x[p2], x[p0], None])
-            ye.extend([y[p0], y[p1], y[p2], y[p0], None])
-            ze.extend([z[p0], z[p1], z[p2], z[p0], None])
-            if ecolor is None:
-                tri_colors.extend([cmap[p0], cmap[p1], cmap[p2], cmap[p0], '#000000'])
-
-        # Use a single color for edges.
-        if ecolor is not None:
-            tri_colors = ecolor
-
-        lines = go.Scatter3d(
-            x=xe,
-            y=ye,
-            z=ze,
-            mode='lines',
-            marker={'size':0},
-            showlegend=False,
-            name='',
-            line={'color': tri_colors}
-        )
-        lines.update(hoverinfo='skip')
-        fig.add_traces([lines])
-
-
-def cyl_disc(
-    fig,
-    ColorCyl,
-    space,
-    gamut,
-    location,
-    resolution,
-    opacity,
-    edges,
-    faces,
-    ecolor,
-    fcolor,
-    gmap,
-    flags,
-    filters,
-    limit
-):
-    """
-    Plot cylindrical disc on either top or bottom of an RGB cylinder.
-
-    Expectation is either a HSL, HSV, or HSB style cylinder.
-    """
-
-    cs = ColorCyl.CS_MAP[gamut]
-    factor = cs.channels[1].high
-
-    # Using a lightness of 0 can sometimes cause the bottom not to show with certain resolutions, so use a very
-    # small value instead.
-    zpos = alg.ATOL if location == 'bottom' else 1.0 * factor
-
-    x = []
-    y = []
-    z = []
-    u = []
-    v = []
-    cmap = []
-
-    min_hue = cs.channels[cs.hue_index()].low
-    max_hue = cs.channels[cs.hue_index()].high
-
-    # Interpolate a circle on the outer edge
-    s1 = ColorCyl.steps(
-        [ColorCyl(gamut, [hue, 1 * factor, 1 * zpos]) for hue in alg.linspace(min_hue, max_hue, 2, endpoint=True)],
-        steps=max(7, (resolution // 6) * 6 + 1),
-        space=gamut,
-        hue='specified'
-    )
-    s2 = ColorCyl(gamut, [alg.NaN, alg.ATOL, alg.NaN])
-
-    # Interpolate concentric circles to the center of the disc
-    step = int(resolution / 2)
-    for r in range(step):
-        for t1 in s1:
-            s2['hue'] = t1['hue']
-            c = t1.mix(s2, r / (step - 1), space=gamut, hue='specified')
-            hue = c._space.hue_index()
-            radius = c._space.radial_index()
-            u.append(c[radius])
-            v.append(c[hue])
-            if limit['pointer-gamut']:
-                c.fit('pointer-gamut')
-            elif limit['macadam-limits']:
-                c.fit('macadam-limits')
-            elif limit['visible-spectrum']:
-                c.fit('visible-spectrum')
-            c.convert(space, norm=False, in_place=True)
-
-            store_coords(c, x, y, z, flags)
-
-            # Ensure colors fit in output color gamut.
-            s = c.convert('srgb')
-            if not s.in_gamut():
-                s.fit(**gmap)
-            else:
-                s.clip()
-
-            if filters:
-                s.filter(filters[0], **filters[1], in_place=True, out_space=s.space()).clip()
-
-            cmap.append(s.to_string(hex=True))
-
-    # Calculate triangles
-    tri = Delaunay([*zip(u, v)], qhull_options=QHULL_OPTIONS)
-
-    create3d(fig, x, y, z, tri, cmap, edges, faces, ecolor, fcolor, opacity, filters)
-
-
-def store_coords(c, x, y, z, flags):
-    """Store coordinates."""
-
-    # LCh spaces
-    if flags['is_lchish']:
-        light, chroma, hue = c._space.indexes()
-        h = (c[hue] * (360 / c._space.channels[hue].high)) if c._space.channels[hue] != ANGLE_DEG else c[hue]
-        a, b = alg.polar_to_rect(c[chroma], h)
-        x.append(a)
-        y.append(b)
-        z.append(c[light])
-
-    # HSL, HSV, or HWB spaces
-    elif flags['is_hslish'] or flags['is_hsvish'] or flags['is_hwbish']:
-        hue, sat, light = c._space.indexes()
-        h = (c[hue] * (360 / c._space.channels[hue].high)) if c._space.channels[hue] != ANGLE_DEG else c[hue]
-        a, b = alg.polar_to_rect(c[sat], h)
-        x.append(a)
-        y.append(b)
-        z.append(c[light])
-
-    # Any other generic cylindrical space that doesn't fit in the categories above.
-    elif flags['is_cyl']:
-        hue = c._space.hue_index()
-        h = (c[hue] * (360 / c._space.channels[hue].high)) if c._space.channels[hue] != ANGLE_DEG else c[hue]
-        radius = c._space.radial_index()
-        a, b = alg.polar_to_rect(c[radius], h)
-        x.append(a)
-        y.append(b)
-        z.append(c[3 - hue - radius])
-
-    # Lab spaces
-    elif flags['is_labish']:
-        light, a, b = c._space.names()
-        x.append(c[a])
-        y.append(c[b])
-        z.append(c[light])
-
-    # Non-cylindrical spaces could be done here, but normally are not.
-    else:
-        x.append(c[0])
-        y.append(c[1])
-        z.append(c[2])
-
-
-def render_space_cyl(fig, space, gamut, resolution, opacity, edges, faces, ecolor, fcolor, gmap, filters, limit):
-    """Renders the color space using an HSL cylinder that is then mapped to the given space."""
-
-    target = Color.CS_MAP[space]
-    flags = {
-        'is_cyl': target.is_polar(),
-        'is_labish': isinstance(target, Labish),
-        'is_lchish': isinstance(target, LChish),
-        'is_hslish': isinstance(target, HSLish),
-        'is_hwbish': isinstance(target, HWBish),
-        'is_hsvish': isinstance(target, HSVish)
-    }
-
-    # Determine the gamut mapping space to use.
-    # Some spaces cannot be generalized (HWB and HPLuv for instance).
-    if flags['is_hwbish']:
-        ColorCyl = Color
-        gspace = space
-    elif Color.CS_MAP[gamut].is_polar():
-        ColorCyl = Color
-        gspace = gamut
-    else:
-        _gamut = space if space in FORCE_OWN_GAMUT else gamut
-        ColorCyl = create_custom_hsl(_gamut)
-        gspace = f'-hsl-{_gamut}'
-    cs = ColorCyl.CS_MAP[gspace]
-
-    # Adjust scaling factor if the mapping space requires it
-    factor = cs.channels[1].high
-
-    # Render the two halves of the cylinder
-    u = []
-    v = []
-    x = []
-    y = []
-    z = []
-    cmap = []
-
-    # Interpolate the cylinder from 0 to 360 degrees.
-    # Include, at the very least, 6 evenly spaced hues, and at higher resolutions
-    # will include a multiple that will include the same 6 key points.
-    # In HSL, this will cover all the corners of the RGB space.
-    min_hue = cs.channels[cs.hue_index()].low
-    max_hue = cs.channels[cs.hue_index()].high
-
-    s1 = ColorCyl.steps(
-        [ColorCyl(gspace, [hue, 1 * factor, 1 * factor]) for hue in alg.linspace(min_hue, max_hue, 2, endpoint=True)],
-        steps=max(7, (resolution // 6) * 6 + 1),
-        space=gspace,
-        hue='specified'
-    )
-    # A generic color at the bottom of the space which we can rotate for
-    # interpolation by changing the hue.
-    s2 = ColorCyl(gspace, [alg.NaN, 1 * factor, alg.ATOL])
-
-    # Create a 3D mesh by interpolating ring at each lightness down the cylinder side.
-    # Include at least 3 points of lightness: lightest, darkest, and mid, which in
-    # HSL is the most colorful colors.
-    for color in s1:
-        s2['hue'] = color['hue']
-        for c in ColorCyl.steps([color, s2], steps=max(3, (resolution // 2) * 2 + 1), space=gspace, hue='specified'):
-            u.append(c[2])
-            v.append(c['hue'])
-            if limit['pointer-gamut']:
-                c.fit('pointer-gamut')
-            elif limit['macadam-limits']:
-                c.fit('macadam-limits')
-            elif limit['visible-spectrum']:
-                c.fit('visible-spectrum')
-
-            c.convert(space, norm=False, in_place=True)
-
-            store_coords(c, x, y, z, flags)
-
-            # Adjust gamut to fit the display space
-            s = c.convert('srgb')
-            if not s.in_gamut():
-                s.fit(**gmap)
-            else:
-                s.clip()
-
-            if filters:
-                s.filter(filters[0], **filters[1], in_place=True, out_space=s.space()).clip()
-
-            cmap.append(s.to_string(hex=True))
-
-    # Calculate the triangles
-    tri = Delaunay([*zip(u, v)], qhull_options=QHULL_OPTIONS)
-
-    create3d(fig, x, y, z, tri, cmap, edges, faces, ecolor, fcolor, opacity, filters)
-
-    # Generate tops for spaces that do not normally get tops automatically.
-    if (flags['is_hwbish'] or (flags['is_cyl'] and not flags['is_lchish']) or isinstance(cs, HSVish)):
-        cyl_disc(
-            fig, ColorCyl, space, gspace, 'top', resolution, opacity, edges,
-            faces, ecolor, fcolor, gmap, flags, filters, limit
-        )
-
-    cyl_disc(
-        fig, ColorCyl, space, gspace, 'bottom', resolution, opacity, edges,
-        faces, ecolor, fcolor, gmap, flags, filters, limit
-    )
-
-    return fig
-
-
-def render_spectrum_face(
-    fig, s1, s2, dim, space, resolution, opacity, edges, faces, ecolor, fcolor, gmap, filters, limit
-):
-    """Render the visible spectrum face."""
-
-    target = Color.CS_MAP[space]
-    flags = {
-        'is_cyl': target.is_polar(),
-        'is_labish': isinstance(target, Labish),
-        'is_lchish': isinstance(target, LChish),
-        'is_hslish': isinstance(target, HSLish),
-        'is_hwbish': isinstance(target, HWBish),
-        'is_hsvish': isinstance(target, HSVish)
-    }
-
-    x = []
-    y = []
-    z = []
-    X = []
-    Y = []
-    Z = []
-    cmap = []
-
-    w780 = util.xyz_to_xyY(wavelength_to_color(780))[:-1]
-
-    # Render a face by taking two interpolated sides and interpolating the points across the face
-    for c1, c2 in zip(s1, s2):
-        for t in alg.linspace(c1, c2, resolution):
-            x.append(t[0])
-            y.append(t[1])
-            z.append(t[2])
-
-            dx, dy = util.xyz_to_xyY(wavelength_to_color(t[0]))[:-1]
-            fx, fy = w780
-            xy = alg.lerp(fx, dx, t[2]), alg.lerp(fy, dy, t[2])
-
-            c = Color('xyy', [xy[0], xy[1], t[1]])
-
-            for lim in limit:
-                if 'visible-spectrum' != lim and limit[lim]:
-                    c.fit(lim)
-
-            c.convert(space, norm=False, in_place=True)
-            store_coords(c, X, Y, Z, flags)
-
-            # Fit colors to output gamut
-            s = c.convert('srgb')
-            if not s.in_gamut():
-                s.fit(**gmap)
-            else:
-                s.clip()
-            cmap.append(s.to_string(hex=True))
-
-    # Calculate triangles
-    tri = Delaunay([*zip(locals().get(dim[0]), locals().get(dim[1]))], qhull_options=QHULL_OPTIONS)
-    create3d(fig, X, Y, Z, tri, cmap, edges, faces, ecolor, fcolor, opacity, filters)
-
-
-def render_visible_spectrum(fig, space, res, opacity, edges, faces, ecolor, fcolor, gmap, filters, limit):
-    """
-    Render the visible spectrum.
-
-    Visible spectrum is rendered like a cube using a simpler approach as shown
-    here: Simple approach used https://prototypestudios.neocities.org/dlm.
-
-    Draw a line from each wavelength to 780nm and interpolate a point between.
-    """
-
-    # Six corners of the cube
-    c000 = [360, 0, 0]
-    c111 = [780, 1, 1]
-    c100 = [780, 0, 0]
-    c010 = [360, 1, 0]
-    c001 = [360, 0, 1]
-    c110 = [780, 1, 0]
-    c011 = [360, 1, 1]
-    c101 = [780, 0, 1]
-
-    # Interpolate two sides of a given face and interpolate the rest
-    s1 = alg.linspace(c110, c111, res)
-    s2 = alg.linspace(c010, c011, res)
-    s3 = alg.linspace(c100, c101, res)
-    s4 = alg.linspace(c000, c001, res)
-    render_spectrum_face(
-        fig, s1, s2, ('x', 'z'), space, res, opacity, edges, faces, ecolor, fcolor, gmap, filters, limit
-    )
-    render_spectrum_face(
-        fig, s1, s3, ('y', 'z'), space, res, opacity, edges, faces, ecolor, fcolor, gmap, filters, limit
-    )
-    render_spectrum_face(
-        fig, s3, s4, ('x', 'z'), space, res, opacity, edges, faces, ecolor, fcolor, gmap, filters, limit
-    )
-    render_spectrum_face(
-        fig, s4, s2, ('y', 'z'), space, res, opacity, edges, faces, ecolor, fcolor, gmap, filters, limit
-    )
-    s1 = alg.linspace(c001, c011, res)
-    s2 = alg.linspace(c101, c111, res)
-    render_spectrum_face(
-        fig, s1, s2, ('x', 'y'), space, res, opacity, edges, faces, ecolor, fcolor, gmap, filters, limit
-    )
-    s1 = alg.linspace(c000, c010, res)
-    s2 = alg.linspace(c100, c110, res)
-    render_spectrum_face(
-        fig, s1, s2, ('x', 'y'), space, res, opacity, edges, faces, ecolor, fcolor, gmap, filters, limit
-    )
-
-    return fig
-
-
-def render_special_gamut(gtype, fig, space, resolution, opacity, edges, faces, ecolor, fcolor, gmap, filters, limit):
-    """Render the Pointer gamut in 3d."""
-
-    if gtype == 'visible-spectrum':
-        return render_visible_spectrum(
-            fig, space, resolution, opacity, edges, faces, ecolor, fcolor, gmap, filters, limit
-        )
-
-    target = Color.CS_MAP[space]
-    flags = {
-        'is_cyl': target.is_polar(),
-        'is_labish': isinstance(target, Labish),
-        'is_lchish': isinstance(target, LChish),
-        'is_hslish': isinstance(target, HSLish),
-        'is_hwbish': isinstance(target, HWBish),
-        'is_hsvish': isinstance(target, HSVish)
-    }
-
-    # Render the two halves of the cylinder
-    u = []
-    v = []
-    x = []
-    y = []
-    z = []
-    cmap = []
-
-    if gtype == 'pointer-gamut':
-        l_range = [100, *pointer.LIGHTNESS, 0]
-        lightness = pointer.LIGHTNESS
-        hues = pointer.HUE
-        lut = pointer.LUT
-        f = lambda color, a, b, c: color.GAMUT_MAP['pointer-gamut'].from_lch(color, [a, b, c])
-    elif gtype == 'macadam-limits':
-        l_range = macadam_limits.LUMINANCE[:]
-        lightness = macadam_limits.LUMINANCE[:]
-        # Needed as 3D plots have difficulty with high precision deltas
-        l_range[1] = 1e-6
-        lightness[1] = 1e-6
-        hues = macadam_limits.HUE
-        lut = macadam_limits.LUT
-        f = lambda color, a, b, c: color.update(
-            'xyy',
-            [*alg.add(alg.polar_to_rect(b, c), color.CS_MAP['xyz-d65'].WHITE), a]
-        )
-    else:
-        raise ValueError(f"Unknown special of gamut '{gtype}'")
-
-    mn_l = min(lightness)
-    mx_l = max(lightness)
-
-    for l in l_range:
-        for h in hues:
-            color = Color('xyz-d65', [0, 0, 0])
-            if l < mn_l or l > mx_l:
-                # Force an end cap for those that don't have one
-                _l = mn_l - alg.ATOL if l < mn_l else mx_l + alg.ATOL
-                c = alg.ATOL
-            else:
-                _l = l
-                c = lut[hues.index(h)][lightness.index(l)]
-            u.append(_l)
-            v.append(h)
-            color = f(color, _l, c, h)
-
-            for lim in limit:
-                if gtype != lim and limit[lim]:
-                    color.fit(lim)
-
-            color.convert(space, norm=False, in_place=True)
-            store_coords(color, x, y, z, flags)
-
-            # Adjust gamut to fit the display space
-            s = color.convert('srgb')
-            if not s.in_gamut():
-                s.fit(**gmap)
-            else:
-                s.clip()
-
-            if filters:
-                s.filter(filters[0], **filters[1], in_place=True, out_space=s.space()).clip()
-
-            cmap.append(s.to_string(hex=True))
-
-    # Calculate the triangles
-    tri = Delaunay([*zip(u, v)], qhull_options=QHULL_OPTIONS)
-    create3d(fig, x, y, z, tri, cmap, edges, faces, ecolor, fcolor, opacity, filters)
-    return fig
-
-
-def plot_gamut_in_space(
-    space,
-    gamuts,
-    title="",
-    dark=False,
-    gmap=None,
-    size=(800, 800),
-    camera=None,
-    aspect=None,
-    projection='perspective',
-    filters=()
-):
-    """Plot the given space in sRGB."""
-
-    if gmap is None:
-        gmap = {}
-
-    io.templates.default = 'plotly_dark' if dark else 'plotly'
-
-    if camera is None:
-        camera = {'a': 45, 'e': 45, 'r': math.sqrt(1.25 ** 2 + 1.25 ** 2 + 1.25 ** 2)}
-
-    a = math.radians((90 - camera['a']) % 360)
-    e = math.radians(90 - camera['e'])
-    r = camera['r']
-    y = r * math.sin(e) * math.cos(a)
-    x = r * math.sin(e) * math.sin(a)
-    z = r * math.cos(e)
-
-    if aspect is None:
-        aspect = {'x': 1, 'y': 1, 'z': 1}
-
-    # Get names for
-    target = Color.CS_MAP[space]
-    if len(target.CHANNELS) > 3:
-        print('Color spaces with dimensions greater than 3 are not supported')
-        return None
-
-    names = target.CHANNELS
-    is_cyl = target.is_polar()
-    is_labish = isinstance(target, Labish)
-    is_lchish = isinstance(target, LChish)
-    is_hslish_hsvish = isinstance(target, (HSLish, HSVish))
-
-    # Setup axes
-    if is_labish:
-        c1, c2, c3 = target.indexes()
-        axm = [c2, c3, c1]
-    elif is_lchish:
-        c1, c2, c3 = target.indexes()
-        axm = [c3, c2, c1]
-    elif is_hslish_hsvish:
-        axm = [0, 1, 2]
-    else:
-        axm = [0, 1, 2]
-
-    showbackground = True
-    backgroundcolor = "rgb(230, 230, 230)" if not dark else '#282830'
-    gridcolor = "rgb(255, 255, 255)" if not dark else '#111'
-    zerolinecolor = "rgb(255, 255, 255)" if not dark else '#111'
-    axis = {
-        "showbackground": showbackground,
-        "backgroundcolor": backgroundcolor,
-        "gridcolor": gridcolor,
-        "zerolinecolor": zerolinecolor,
-    }
-
-    if not is_cyl:
-        xaxis = str(names[axm[0]])
-    else:
-        max_angle = target.channels[target.hue_index()].high
-        if max_angle == 360:
-            xaxis = f"{names[axm[0]]} (0˚ - 360˚)"
-        elif max_angle == math.tau:
-            xaxis = f"{names[axm[0]]} (0 rad - 2π rad)"
-        else:
-            min_angle = target.channels[target.hue_index()].low
-            type_angle = target.channels[target.hue_index()].angle
-            xaxis = (
-                f"{names[axm[0]]} ({alg.round_to(min_angle, 5)} {POSTFIX[type_angle]} - "
-                f"{alg.round_to(max_angle, 5)} {POSTFIX[type_angle]})"
-            )
-
-    yaxis = str(names[axm[1]])
-    zaxis = str(names[axm[2]])
-
-    # Setup plot layout
-    layout = go.Layout(
-        # General figure characteristics
-        title=title,
-        width=size[0],
-        height=size[1],
-
-        # Specify scene layout
-        scene=go.layout.Scene(
-            xaxis=go.layout.scene.XAxis(title=xaxis, showticklabels=not is_cyl, **axis),
-            yaxis=go.layout.scene.YAxis(title=yaxis, **axis),
-            zaxis=go.layout.scene.ZAxis(title=zaxis, **axis),
-            aspectratio=aspect
-        ),
-
-        # Control camera position
-        scene_camera={
-            "projection": go.layout.scene.camera.Projection(type=projection),
-            "center": {"x": 0, "y": 0, "z": 0},
-            "up": {"x": 0, "y": 0, "z": 1},
-            "eye": {"x": x, "y": y, "z": z}
-        }
-    )
-
-    # Create figure to store the plot
-    fig = go.Figure(layout=layout)
-
-    for gamut, config in gamuts.items():
-        opacity = config.get('opacity', 1)
-        resolution = config.get('resolution', 200)
-        edges = config.get('edges', False)
-        ecolor = None
-        limit = {
-            'pointer-gamut': config.get('pointer-gamut', False),
-            'macadam-limits': config.get('macadam-limits', False),
-            'visible-spectrum': config.get('visible-spectrum', False)
-        }
-        if isinstance(edges, str):
-            c = Color(edges).convert('srgb').fit(**gmap)
-            if filters:
-                c.filter(filters[0], **filters[1], in_place=True, out_space=c.space()).clip()
-            ecolor = c.to_string(hex=True, alpha=False)
-            edges = True
-        faces = config.get('faces', False)
-        fcolor = ''
-        if isinstance(faces, str):
-            c = Color(faces).convert('srgb').fit(**gmap)
-            if filters:
-                c.filter(filters[0], **filters[1], in_place=True, out_space=c.space()).clip()
-            fcolor = c.to_string(hex=True, alpha=False)
-            faces = True
-
-        if gamut in Color.GAMUT_MAP:
-            render_special_gamut(
-                gamut, fig, space, resolution, opacity, edges, faces, ecolor, fcolor, gmap, filters, limit
-            )
-        else:
-            render_space_cyl(
-                fig, space, gamut, resolution, opacity, edges, faces, ecolor, fcolor, gmap, filters, limit
-            )
-
-    return fig
-
-
-def plot_colors(fig, space, gamut, gmap_colors, colors, gmap, filters=()):
-    """Plot gamut mapping."""
-
-    if not gmap_colors and not colors:
-        return
-
-    gamut_mapping = gmap_colors.split(';') if gmap_colors.strip() else []
-    non_mapped = colors.split(';') if colors.strip() else []
-    if gamut_mapping or non_mapped:
-        target = Color.CS_MAP[space]
-        flags = {
-            'is_cyl': target.is_polar(),
-            'is_labish': isinstance(target, Labish),
-            'is_lchish': isinstance(target, LChish),
-            'is_hslish': isinstance(target, HSLish),
-            'is_hwbish': isinstance(target, HWBish),
-            'is_hsvish': isinstance(target, HSVish)
-        }
-
-        l = len(gamut_mapping)
-        for i, c in enumerate(gamut_mapping + non_mapped):
-            c1 = Color(c)
-            c2 = Color(c).fit(gamut, **gmap)
-            c1.convert(space, in_place=True)
-            c2.convert(space, in_place=True)
-            x = []
-            y = []
-            z = []
-            for c in ([c1, c2] if i < l else [c1]):
-                store_coords(c, x, y, z, flags)
-
-            c2.convert('srgb', in_place=True).fit(**gmap)
-            if filters:
-                c2.filter(filters[0], **filters[1], in_place=True, out_space=c2.space()).clip()
-
-            fig.add_trace(
-                go.Scatter3d(
-                    x=x, y=y, z=z,
-                    line={'color': 'black', 'width': 2},
-                    marker={
-                        'color': c2.to_string(hex=True, alpha=False),
-                        'size': [16, 0],
-                        'opacity': 1,
-                        'line': {'width': 2}
-                    },
-                    showlegend=False
-                )
-            )
-
-
-def plot_interpolation(
-    fig,
-    space,
-    interp_colors,
-    interp_method,
-    gmap,
-    simulate_alpha,
-    interp_gmap,
-    filters=(),
-    opacity=1
-):
-    """Plot interpolations."""
-
-    if not interp_colors:
-        return
-
-    inputs = interp_colors.split(';')
-    colors = Color.steps(
-        inputs,
-        **interp_method
-    )
-
-    options = interp_method.copy()
-    options['steps'] = len(inputs)
-
-    markers = [Color(i) for i in interp_colors.split(';')]
-
-    target = Color.CS_MAP[space]
-    flags = {
-        'is_cyl': target.is_polar(),
-        'is_labish': isinstance(target, Labish),
-        'is_lchish': isinstance(target, LChish),
-        'is_hslish': isinstance(target, HSLish),
-        'is_hwbish': isinstance(target, HWBish),
-        'is_hsvish': isinstance(target, HSVish)
-    }
-
-    for i in range(2):
-        x = []
-        y = []
-        z = []
-        cmap = []
-        for c in (markers if i else colors):
-            c.convert(space, in_place=True)
-            if interp_gmap:
-                c.fit('srgb', **gmap)
-            store_coords(c, x, y, z, flags)
-            c.convert('srgb', in_place=True)
-            c.fit(**gmap)
-            if filters:
-                c.filter(filters[0], **filters[1], in_place=True, out_space=c.space()).clip()
-            if simulate_alpha:
-                cmap.append(Color.layer([c, 'white'], space='srgb').to_string(hex=True, alpha=False))
-            else:
-                cmap.append(c.to_string(hex=True, alpha=False))
-
-        if i:
-            trace = go.Scatter3d(
-                x=x, y=y, z=z,
-                mode = 'markers',
-                marker={'color': cmap, 'opacity': 1},
-                showlegend=False
-            )
-        else:
-            trace = go.Scatter3d(
-                x=x, y=y, z=z,
-                mode = 'lines',
-                line={'color': cmap, 'width': 16},
-                showlegend=False
-            )
-
-        if opacity < 1:
-            trace.update(opacity=opacity)
-        fig.add_trace(trace)
-
-
-def plot_harmony(
-    fig,
-    space,
-    harmony,
-    gmap,
-    simulate_alpha,
-    harmony_gmap,
-    filters=()
-):
-    """Plot color harmony."""
-
-    if not harmony:
-        return
-
-    hcolor, options = harmony
-    if 'space' not in options:
-        options['space'] = space
-    options['out_space'] = space
-
-    colors = Color(hcolor).harmony(**options)
-
-    target = Color.CS_MAP[space]
-    flags = {
-        'is_cyl': target.is_polar(),
-        'is_labish': isinstance(target, Labish),
-        'is_lchish': isinstance(target, LChish),
-        'is_hslish': isinstance(target, HSLish),
-        'is_hwbish': isinstance(target, HWBish),
-        'is_hsvish': isinstance(target, HSVish)
-    }
-
-    cmap = []
-    x = []
-    y = []
-    z = []
-    for s in colors:
-        c = s.normalize(nans=False)
-        if harmony_gmap:
-            c.fit('srgb', **gmap)
-        store_coords(c, x, y, z, flags)
-        c.convert('srgb', in_place=True).fit(**gmap)
-        if filters:
-            c.filter(filters[0], **filters[1], in_place=True, out_space=c.space()).clip()
-        if simulate_alpha:
-            cmap.append(Color.layer([c, 'white'], space='srgb').to_string(hex=True, alpha=False))
-        else:
-           cmap.append(c.to_string(hex=True, alpha=False))
-
-    if options['name'] in ('wheel', 'rectangle', 'square', 'triad'):
-        x.append(x[0])
-        y.append(y[0])
-        z.append(z[0])
-        cmap.append(cmap[0])
-        size = ([8] * (len(x) - 1)) + [0]
-    else:
-        size = [8] * len(x)
-
-    trace = go.Scatter3d(
-        x=x, y=y, z=z,
-        marker={'size': size, 'color': cmap, 'opacity': 1},
-        line={'color': cmap, 'width': 3},
-        showlegend=False
-    )
-
-    fig.add_trace(trace)
-
-
-def plot_average(
-    fig,
-    space,
-    avg_colors,
-    avg_options,
-    gmap,
-    simulate_alpha,
-    avg_gmap,
-    filters=()
-):
-    """Plot interpolations."""
-
-    if not avg_colors:
-        return
-
-    parts = avg_colors.split(':')
-
-    colors = parts[0].split(';')
-    if len(parts) == 2:
-        weights = [float(i.strip()) for i in parts[1].split(',')]
-    else:
-        weights = None
-
-    color = Color.average(
-        colors,
-        weights,
-        space=avg_options['space']
-    )
-
-    target = Color.CS_MAP[space]
-    flags = {
-        'is_cyl': target.is_polar(),
-        'is_labish': isinstance(target, Labish),
-        'is_lchish': isinstance(target, LChish),
-        'is_hslish': isinstance(target, HSLish),
-        'is_hwbish': isinstance(target, HWBish),
-        'is_hsvish': isinstance(target, HSVish)
-    }
-
-    for s in colors:
-        x = []
-        y = []
-        z = []
-        cmap = []
-        c = Color(s).convert(space, in_place=True).normalize(nans=False)
-        if avg_gmap:
-            c.fit('srgb', **gmap)
-        store_coords(c, x, y, z, flags)
-        c.convert('srgb', in_place=True).fit(**gmap)
-        if filters:
-            c.filter(filters[0], **filters[1], in_place=True, out_space=c.space()).clip()
-        if simulate_alpha:
-            cmap.append(Color.layer([c, 'white'], space='srgb').to_string(hex=True, alpha=False))
-        else:
-           cmap.append(c.to_string(comma=True, alpha=False))
-
-        c = Color(color).convert(space, in_place=True).normalize(nans=False)
-        if avg_gmap:
-            c.fit('srgb', **gmap)
-        store_coords(c, x, y, z, flags)
-        c.convert('srgb', in_place=True).fit(**gmap)
-        if filters:
-            c.filter(filters[0], **filters[1], in_place=True, out_space=c.space()).clip()
-        if simulate_alpha:
-            cmap.append(Color.layer([c, 'white'], space='srgb').to_string(hex=True, alpha=False))
-        else:
-            cmap.append(c.to_string(hex=True, alpha=False))
-
-        trace = go.Scatter3d(
-            x=x, y=y, z=z,
-            marker={'size': [8, 16], 'color': cmap, 'opacity': 1},
-            line={'color': cmap[0], 'width': 3},
-            showlegend=False
-        )
-
-        fig.add_trace(trace)
-
-
-def plot_spectral_locus(fig, space):
-    """Plot the spectral locus."""
-
-    target = Color.CS_MAP[space]
-    white = target.WHITE
-
-    flags = {
-        'is_cyl': target.is_polar(),
-        'is_labish': isinstance(target, Labish),
-        'is_lchish': isinstance(target, LChish),
-        'is_hslish': isinstance(target, HSLish),
-        'is_hwbish': isinstance(target, HWBish),
-        'is_hsvish': isinstance(target, HSVish)
-    }
-
-    x = []
-    y = []
-    z = []
-    cmap = []
-    labels = []
-    for w in range(360, 781, 1):
-        color = Color.from_wavelength(space, w, scale=False)
-        store_coords(color, x, y, z, flags)
-        cmap.append(
-            color.convert(
-                'srgb', in_place=True).fit('srgb-linear', method='scale', max_saturation=True
-            ).to_string(hex=True, alpha=False)
-        )
-        if not w % 20:
-            labels.append(str(w))
-        else:
-            labels.append('')
-    first, last = util.xyz_to_xyY(cmfs[360]), util.xyz_to_xyY(cmfs[780])
-    for r in range(50):
-        color = Color.chromaticity(
-            space,
-            [alg.lerp(last[x], first[x], r / 49) for x in range(3)],
-            'xy-1931',
-            white=white,
-            scale=False
-        )
-        store_coords(color, x, y, z, flags)
-        cmap.append(
-            color.convert(
-                'srgb', in_place=True).fit('srgb-linear', method='scale', max_saturation=True
-            ).to_string(hex=True, alpha=False)
-        )
-        labels.append('')
-
-    trace = go.Scatter3d(
-        x=x, y=y, z=z,
-        text = labels,
-        mode='lines',
-        line={'color': cmap, 'width': 8},
-        showlegend=False
-    )
-    fig.add_trace(trace)
-</script>
-<script type="text/javascript">
-let pyodide = null
-let busyTarget = null
-let colorSpaces = null
-let colorGamuts = null
-let lastModel = null
-let package = 'coloraide-8.17.4-py3-none-any.whl'
-const defaultSpace = 'lab'
-const defaultGamut = 'srgb'
-const exceptions = new Set(['hwb', 'ryb', 'ryb-biased'])
-const base = `${window.location.origin}/${window.location.pathname.split('/')[1]}/playground/`
-package = base + package
-
-async function showBusy(target, label, relative) {
-  // Show busy indicator
-
-  const loaderLabel = (typeof label === "undefined" || label === null) ? "Loading..." : label
-  const classes = relative ? "loading relative" : "loading"
-  const template = document.createElement("template")
-  template.innerHTML = `<div class="${classes}"><div class="loader"></div><div>${loaderLabel}</div></div>`
-  target.appendChild(template.content.firstChild)
-}
-
-function hideBusy(target) {
-  // Hide busy indicator
-
-  const loading = target.querySelector(".loading")
-  if (loading) {
-    target.removeChild(target.querySelector(".loading"))
+    if cs.is_polar():
+        return Color(gamut, [hue, r * cs.channels[1].high, l * cs.channels[2].high])
+
+    # Any cube shaped gamut can be walked with HSL
+    rgb = Color.CS_MAP['hsl'].to_base([hue, r, l])
+    if not isinstance(cs, RGBish):
+        rgb = [alg.lerp(c.low, c.high, v) for c, v in zip(cs.channels, rgb)]
+    return Color(gamut, rgb)
+
+
+def place(color, space):
+    """Get the position of a color, treating polar spaces as cylinders."""
+
+    lay = SPACES[space]
+    coords = color.convert(space, norm=False).coords(nans=False)
+    x, y, z = (coords[i] for i in lay['order'])
+    if lay['kind'] == 'polar':
+        a = x / lay['turn'] * math.tau
+        x, y = y * math.cos(a), y * math.sin(a)
+    return x, y, z
+
+
+def show(color):
+    """Get the color as the display can show it."""
+
+    c = color.convert(display)
+    if not c.in_gamut(tolerance=0):
+        c.fit(method='raytrace')
+    return [alg.clamp(v, 0.0, 1.0) for v in c.coords(nans=False)]
+
+
+def sample(space, gamut, indexes, colored):
+    """Sample points of the lattice, returning positions followed by colors, if requested."""
+
+    out = array('f')
+    faces = LIGHTS + 1
+    lay = SPACES[space]
+    for index in json.loads(indexes):
+        index, l = divmod(index, faces)
+        h, r = divmod(index, RADII + 1)
+        r = max(r / RADII, 1e-4) if lay['shell'] else r / RADII
+        try:
+            c = seed(gamut, h / HUES, r, l / LIGHTS)
+            values = [*place(c, space)]
+            if colored:
+                values.extend(show(c))
+            if not all(abs(v) < 1e6 for v in values):
+                raise ValueError
+        except (ValueError, ArithmeticError):
+            # Colors that a color space cannot resolve
+            values = [math.nan] * 3 + ([0.5] * 3 if colored else [])
+        out.extend(values)
+    return out
+
+
+def plot(space, text, interp):
+    """Plot colors, connected by an interpolation if there are more than one."""
+
+    try:
+        colors = [Color(c.strip()) for c in text.split(';') if c.strip()]
+        steps = Color.steps(colors, steps=80 * (len(colors) - 1), space=interp) if len(colors) > 1 else []
+    except ValueError as e:
+        return json.dumps({'error': str(e), 'beads': [], 'marks': 0})
+    beads = [[*place(c, space), *show(c)] for c in [*colors, *steps]]
+    beads = [b for b in beads if all(math.isfinite(v) for v in b)]
+    outside = sum(not c.in_gamut(display) for c in steps)
+    return json.dumps({
+        'error': '', 'beads': beads, 'marks': len(colors), 'outside': outside / len(steps) if steps else 0
+    })
+
+
+def probe(space, x, y, z):
+    """Describe the color at a position."""
+
+    lay = SPACES[space]
+    if lay['kind'] == 'polar':
+        x, y = (math.atan2(y, x) % math.tau) / math.tau * lay['turn'], math.hypot(x, y)
+    coords = [0.0] * 3
+    for i, v in zip(lay['order'], (x, y, z)):
+        coords[i] = v
+    c = Color(space, coords)
+    s = c.convert('srgb')
+    second = s.to_string(hex=True) if s.in_gamut(tolerance=0.001) else 'outside srgb'
+    return f'{c.to_string(fit=False, precision=4)}\n{second}'
+  </script>
+
+  <script type="text/plain" id="worker-js">
+import {loadPyodide} from 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.mjs'
+
+const CHUNK = 300
+let pending = null
+let probing = null
+let wake = null
+let begin = null
+const started = new Promise(resolve => { begin = resolve })
+const channel = new MessageChannel()
+
+self.onmessage = ({data}) => {
+  if (data.init) {
+    begin(data.init)
+    return
   }
-}
-
-function encodeuri(uri) {
-  // Encode the URI component.
-
-  return encodeURIComponent(uri).replace(/[.!'()*]/g, c => {
-    return `%${c.charCodeAt(0).toString(16)}`
-  })
-}
-
-async function popState() {
-  // Handle history
-
-  const base = window.location.pathname.split('/')[1]
-  if (
-    window.location.pathname === `/${base}/demos/3d_models.html`
-  ) {
-    const params = new URLSearchParams(window.location.search)
-    let space = (params.has('space')) ? params.get('space') : defaultSpace
-    if (!colorSpaces.includes(space)) {
-        space = defaultSpace
-    }
-    let gamut = (params.has('gamut')) ? params.get('gamut') : defaultGamut
-    if (!colorGamuts.includes(gamut)) {
-        gamut = defaultGamut
-    }
-    const edges = (params.has('edges') && params.get('edges').toLowerCase() == 'true') ? true : false
-    const aspect = (params.has('aspect') && params.get('aspect').toLowerCase() == 'true') ? true : false
-    const ortho = (params.has('ortho') && params.get('ortho').toLowerCase() == 'true') ? true : false
-
-    document.getElementById('spaces').value = space
-    document.getElementById('gamuts').value = gamut
-    document.getElementById('edges').checked = edges
-    document.getElementById('aspect').checked = aspect
-    document.getElementById('ortho').checked = ortho
-
-    showBusy(busyTarget, 'Generating 3D Model...')
-    await generate3D(space, gamut, edges, aspect, ortho, false)
-    hideBusy(busyTarget)
-  }
-}
-
-async function generate3D(space, gamut, edges, aspect, ortho, push_history) {
-  if (
-    lastModel && space === lastModel[0] && gamut === lastModel[1] &&
-    edges === lastModel[2] && aspect === lastModel[3] && ortho === lastModel[4]) {
-      return
-  }
-
-  if (exceptions.has(space)) {
-    gamut = space
-    if (gamut === 'hwb') {
-        gamut = 'srgb'
-    }
-    document.getElementById('gamuts').value = gamut
-  }
-
-  if (push_history) {
-    const uri = encodeuri(space)
-    const uri2 = encodeuri(gamut)
-    const uri3 = (edges) ? 'true' : 'false'
-    const uri4 = (aspect) ? 'true' : 'false'
-    const uri5 = (ortho) ? 'true' : 'false'
-    history.pushState(
-      {space: uri},
-      "",
-      `?${new URLSearchParams(`space=${uri}&gamut=${uri2}&edges=${uri3}&aspect=${uri4}&ortho=${uri5}`).toString()}`
-    )
-  }
-  lastModel = [space, gamut, edges, aspect, ortho]
-  const ratio = (aspect) ? [0, 0, 0] : [1, 1, 1]
-  const projection = (ortho) ? 'orthographic' : 'perspective'
-  const div = document.querySelector('div#model')
-  div.innerHTML = ""
-  let data = await pyodide.runPythonAsync(
-    document.getElementById('payload').innerHTML + `
-fig = plot_gamut_in_space(
-    '${space}',
-    {
-        "${gamut}": {
-            "edges": ${(edges) ? 'True' : 'False'},
-            "opacity": ${(edges) ? '0.2' : '1'},
-            "resolution": ${(edges) ? '50' : '80'}
-        }
-    },
-    title="${gamut} gamut rendered in the ${space} space",
-    size=(600, 600),
-    aspect={'x': ${ratio[0]}, 'y': ${ratio[1]}, 'z': ${ratio[2]}},
-    projection='${projection}',
-    gmap={'method': 'raytrace'}
-)
-
-fig.to_json()
-`)
-  Plotly.newPlot(div,  JSON.parse(data))
-}
-
-/* Randomize background color */
-async function randomizeColor() {
-    let randReturn = JSON.parse(await pyodide.runPythonAsync(`
-import json
-from coloraide.everything import ColorAll as Color
-c = Color.random('hsl', limits=[(0, 360), (0.3, 1), (0.3, 0.8)]).set('alpha', 0.75)
-dark = Color.layer([c, 'white']).contrast('black') < 4.5
-json.dumps({'color': c.to_string(), 'dark': dark})
-`))
-  const display = document.getElementById('display')
-  display.setAttribute('style', `background-color: ${randReturn['color']}`)
-  if (randReturn['dark']) {
-    display.classList.add('dark')
+  if (data.probe) {
+    probing = data.probe
   } else {
-    display.classList.remove('dark')
+    pending = data
+  }
+  if (wake) {
+    wake()
+    wake = null
   }
 }
 
-/* Initialize page as soon as page is available. */
-document.addEventListener("DOMContentLoaded", async () => {
-  // Setup Pyodide
-  busyTarget = document.getElementsByTagName('body')[0]
-  showBusy(busyTarget, 'Setting up Environment...')
-  pyodide = await loadPyodide({
-    indexURL: "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/",
-    fullStdLib: false
-  })
-
-  // Load ColorAide
-  await pyodide.loadPackage([
-    'numpy',
-    'scipy',
-    'narwhals',
-    'https://files.pythonhosted.org/packages/e5/7d/905a3a3d51087515719058c94cfbda2ff0fc14417c20d557ae3e82d8b250/plotly-7.1.0-py3-none-any.whl',
-    package])
-
-  // Set background color
-  await randomizeColor()
-
-  // Initialize
-  const data = await pyodide.runPythonAsync(document.getElementById('init').innerHTML)
-  const colorOptions = JSON.parse(data)
-  colorSpaces = colorOptions['spaces']
-  colorGamuts = colorOptions['gamuts']
-  const options = document.getElementById('spaces')
-  for (const key of colorSpaces) {
-    const opt = document.createElement('option')
-    opt.innerHTML = key
-    opt.setAttribute('value', key)
-    if (key === defaultSpace) {
-      opt.setAttribute('selected', 'selected')
-    }
-    options.append(opt)
-  }
-  const options2 = document.getElementById('gamuts')
-  for (const key of colorGamuts) {
-    const opt = document.createElement('option')
-    opt.innerHTML = key
-    opt.setAttribute('value', key)
-    if (key === defaultGamut) {
-      opt.setAttribute('selected', 'selected')
-    }
-    options2.append(opt)
-  }
-  const button = document.getElementById('button')
-  const check = document.getElementById('edges')
-  const check2 = document.getElementById('aspect')
-  const check3 = document.getElementById('ortho')
-  button.addEventListener('click', async e => {
-    showBusy(busyTarget, 'Generating 3D Model...')
-    await randomizeColor()
-    await generate3D(options.value, options2.value, check.checked, check2.checked, check3.checked, true)
-    hideBusy(busyTarget)
-  })
-  hideBusy(busyTarget)
-
-  // Determine default properties
-  const params = new URLSearchParams(window.location.search)
-  let space = (params.has('space')) ? params.get('space') : defaultSpace
-  if (!colorSpaces.includes(space)) {
-      space = defaultSpace
-  }
-  let gamut = (params.has('gamut')) ? params.get('gamut') : defaultGamut
-  if (!colorGamuts.includes(gamut)) {
-      gamut = defaultGamut
-  }
-  const edges = (params.has('edges') && params.get('edges').toLowerCase() == 'true') ? true : false
-  const aspect = (params.has('aspect') && params.get('aspect').toLowerCase() == 'true') ? true : false
-  const ortho = (params.has('ortho') && params.get('ortho').toLowerCase() == 'true') ? true : false
-  options.value = space
-  options2.value = gamut
-  check.checked = edges
-  check2.checked = aspect
-  check3.checked = ortho
-
-  // Handle history of pages as they are loaded dynamically
-  window.addEventListener("popstate", popState)
-
-  // Generate initial model
-  showBusy(busyTarget, 'Generating 3D Model...')
-  await generate3D(space, gamut, edges, aspect, ortho, true)
-  hideBusy(busyTarget)
+// Give messages a chance to arrive without the throttling of `setTimeout`
+const breathe = () => new Promise(resolve => {
+  channel.port1.onmessage = resolve
+  channel.port2.postMessage(0)
 })
-</script>
+
+async function run() {
+  const init = await started
+  const pyodide = await loadPyodide({fullStdLib: false})
+  await pyodide.loadPackage(init.wheel)
+  pyodide.runPython(init.python)
+  const [info, sample, plot, probe] = ['info', 'sample', 'plot', 'probe'].map(n => pyodide.globals.get(n))
+  const options = JSON.parse(info(init.display))
+  const [H, R, L] = options.lattice
+  const total = H * (R + 1) * (L + 1)
+  const at = (h, r, l) => (h * (R + 1) + r) * (L + 1) + l
+  self.postMessage({type: 'ready', ...options})
+
+  // Colors don't depend on the space that they are drawn in
+  const palettes = new Map()
+
+  // Points on the outside, along with the axis, are sampled first so there is something to see right away
+  function indexes(part, shell) {
+    const list = []
+    for (let h = 0; h < H; h++) {
+      for (let r = 0; r <= R; r++) {
+        for (let l = 0; l <= L; l++) {
+          const axis = r === 0 && !shell
+          if (axis && h) {
+            continue
+          }
+          const outside = r === 0 || r === R || l === 0 || l === L
+          if (outside === (part === 'surface')) {
+            list.push(at(h, r, l))
+          }
+        }
+      }
+    }
+    return list
+  }
+
+  function answer() {
+    if (probing) {
+      const p = probing
+      probing = null
+      try {
+        self.postMessage({type: 'probe', id: p.id, text: probe(p.space, ...p.point)})
+      } catch {
+        // Not every point has a sensible color
+      }
+    }
+  }
+
+  async function build(space, gamut, part) {
+    const shell = options.spaces[space].shell
+    if (!palettes.has(gamut)) {
+      palettes.set(gamut, {rgb: new Float32Array(total * 3), parts: new Set()})
+    }
+    const palette = palettes.get(gamut)
+    // The shell samples more of the axis, so don't mix it with the others
+    const tag = `${part}${shell}`
+    const colored = !palette.parts.has(tag)
+    const size = colored ? 6 : 3
+    const list = indexes(part, shell)
+    const position = new Float32Array(total * 3)
+    for (let start = 0; start < list.length; start += CHUNK) {
+      const chunk = list.slice(start, start + CHUNK)
+      const proxy = sample(space, gamut, JSON.stringify(chunk), colored)
+      const buffer = proxy.getBuffer('f32')
+      const values = buffer.data
+      chunk.forEach((index, n) => {
+        // The axis is the same for every hue
+        const h = Math.floor(index / ((R + 1) * (L + 1)))
+        const r = Math.floor(index / (L + 1)) % (R + 1)
+        const copies = r === 0 && !shell && h === 0 ? H : 1
+        for (let k = 0; k < copies; k++) {
+          const target = index + k * (R + 1) * (L + 1)
+          for (let d = 0; d < 3; d++) {
+            position[target * 3 + d] = values[n * size + d]
+            if (colored) {
+              palette.rgb[target * 3 + d] = values[n * size + 3 + d]
+            }
+          }
+        }
+      })
+      buffer.release()
+      proxy.destroy()
+      self.postMessage({type: 'progress', gamut, part, done: Math.min(1, (start + CHUNK) / list.length)})
+      await breathe()
+      answer()
+      if (pending) {
+        return false
+      }
+    }
+    palette.parts.add(tag)
+    self.postMessage({type: 'model', space, gamut, part, position, rgb: palette.rgb})
+    return true
+  }
+
+  while (true) {
+    if (!pending && !probing) {
+      await new Promise(resolve => { wake = resolve })
+    }
+    answer()
+    if (pending) {
+      const job = pending
+      pending = null
+      self.postMessage({type: 'plot', space: job.space, ...JSON.parse(plot(job.space, job.colors, job.interp))})
+      let finished = true
+      for (const [gamut, part] of job.parts) {
+        if (!await build(job.space, gamut, part)) {
+          finished = false
+          break
+        }
+      }
+      if (finished) {
+        self.postMessage({type: 'idle'})
+      }
+    }
+  }
+}
+
+run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
+  </script>
+
+  <script>
+(() => {
+    let package = 'coloraide-8.17.4-py3-none-any.whl'
+    package = new URL(`../playground/${package}`, window.location.href).href
+
+    const $ = id => document.getElementById(id)
+    const scene = $('scene')
+    const labels = $('labels')
+    const pen = labels.getContext('2d')
+    const TAU = Math.PI * 2
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    const gl = scene.getContext('webgl2', {antialias: true, alpha: true})
+    if (!gl) {
+      $('status').textContent = 'This demo needs WebGL 2, which is not available in this browser.'
+      return
+    }
+
+    // Draw with Display P3 if both the display and WebGL can
+    let display = 'srgb'
+    if ('drawingBufferColorSpace' in gl && window.matchMedia('(color-gamut: p3)').matches) {
+      gl.drawingBufferColorSpace = 'display-p3'
+      display = gl.drawingBufferColorSpace
+    }
+
+    const params = new URLSearchParams(window.location.search)
+    const flag = (name, value) => params.has(name) ? params.get(name).toLowerCase() === 'true' : value
+    const state = {
+      space: params.get('space') || 'oklch',
+      gamut: params.get('gamut') || 'srgb',
+      compare: params.get('compare') || (params.has('gamut') ? 'none' : 'display-p3'),
+      style: params.get('style') || 'solid',
+      cut: params.get('cut') || 'none',
+      at: params.has('at') ? clamp(Number(params.get('at')) || 0, 0, 1) : 0.5,
+      colors: params.get('colors') || '',
+      interp: params.get('interp') || 'oklab',
+      spin: flag('spin', !calm),
+      shade: flag('shade', true),
+      ortho: flag('ortho', false),
+      aspect: flag('aspect', false)
+    }
+
+    let spaces = {}
+    let H = 0
+    let R = 0
+    let L = 0
+    let ready = false
+    // Raw samples, in the units of the color space
+    const models = new Map()
+    // How those units are fit into the scene
+    let fit = null
+    let beads = {space: '', beads: [], marks: 0}
+    let dirty = true
+
+    // ---- WebGL ----
+
+    function program(vertex, fragment) {
+      const p = gl.createProgram()
+      for (const [type, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+        const s = gl.createShader(type)
+        gl.shaderSource(s, `#version 300 es\nprecision highp float;\n${text}`)
+        gl.compileShader(s)
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+          throw new Error(gl.getShaderInfoLog(s))
+        }
+        gl.attachShader(p, s)
+      }
+      // Every program is fed the same way
+      ;['fromPosition', 'toPosition', 'fromColor', 'toColor'].forEach((n, i) => gl.bindAttribLocation(p, i, n))
+      gl.linkProgram(p)
+      const uniforms = {}
+      for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) {
+        const {name} = gl.getActiveUniform(p, i)
+        uniforms[name] = gl.getUniformLocation(p, name)
+      }
+      return {p, uniforms}
+    }
+
+    const shader = program(`
+      in vec3 fromPosition, toPosition, fromColor, toColor;
+      uniform mat4 camera;
+      uniform float morph, pointSize;
+      out vec3 where, color;
+      void main() {
+        where = mix(fromPosition, toPosition, morph);
+        color = mix(fromColor, toColor, morph);
+        gl_Position = camera * vec4(where, 1.0);
+        gl_PointSize = pointSize / gl_Position.w;
+      }`, `
+      in vec3 where, color;
+      uniform vec4 cut, tint;
+      uniform vec3 eye;
+      uniform float alpha, shade, dots;
+      out vec4 result;
+      void main() {
+        if (dot(where, cut.xyz) > cut.w) discard;
+        vec3 c = mix(color, tint.rgb, tint.a);
+        if (dots > 0.0) {
+          float d = length(gl_PointCoord - 0.5);
+          if (d > 0.5) discard;
+          // Outline markers so they stand out against similar colors
+          if (dots > 1.0 && d > 0.38) c = vec3(d > 0.44 ? 0.0 : 1.0);
+        }
+        if (shade > 0.0) {
+          vec3 n = cross(dFdx(where), dFdy(where));
+          float len = length(n);
+          float facing = len > 0.0 ? abs(dot(n / len, normalize(eye - where))) : 1.0;
+          c *= mix(1.0, mix(0.55, 1.0, facing), shade);
+        }
+        result = vec4(c * alpha, alpha);
+      }`)
+
+    // A mesh that can be somewhere between two shapes
+    function mesh(morphs) {
+      const vao = gl.createVertexArray()
+      const buffers = [0, 1, 2, 3].map(() => gl.createBuffer())
+      gl.bindVertexArray(vao)
+      // If the mesh does not morph, read both ends from the same place
+      const sources = morphs ? buffers : [buffers[0], buffers[0], buffers[2], buffers[2]]
+      sources.forEach((b, i) => {
+        gl.bindBuffer(gl.ARRAY_BUFFER, b)
+        gl.enableVertexAttribArray(i)
+        gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 0, 0)
+      })
+      return {vao, buffers, count: 0}
+    }
+
+    function upload(target, ...arrays) {
+      arrays.forEach((data, i) => {
+        if (data) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, target.buffers[i])
+          gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW)
+        }
+      })
+    }
+
+    const index = {}
+
+    function element(name, values) {
+      const buffer = gl.createBuffer()
+      gl.bindVertexArray(null)
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffer)
+      const data = new Uint32Array(values)
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, data, gl.STATIC_DRAW)
+      index[name] = {buffer, data}
+    }
+
+    const lattice = (h, r, l) => ((h % H) * (R + 1) + r) * (L + 1) + l
+
+    function topology() {
+      // Every model shares the same connections
+
+      const surface = []
+      const shell = []
+      const wire = []
+      const quad = (list, a, b, c, d) => list.push(a, b, c, a, c, d)
+      for (let h = 0; h < H; h++) {
+        for (let l = 0; l < L; l++) {
+          quad(surface, lattice(h, R, l), lattice(h + 1, R, l), lattice(h + 1, R, l + 1), lattice(h, R, l + 1))
+          quad(shell, lattice(h, 0, l), lattice(h, 0, l + 1), lattice(h + 1, 0, l + 1), lattice(h + 1, 0, l))
+          if (h % 3 === 0) {
+            wire.push(lattice(h, R, l), lattice(h, R, l + 1))
+          }
+        }
+        for (let r = 0; r < R; r++) {
+          quad(surface, lattice(h, r, 0), lattice(h + 1, r, 0), lattice(h + 1, r + 1, 0), lattice(h, r + 1, 0))
+          quad(surface, lattice(h, r, L), lattice(h, r + 1, L), lattice(h + 1, r + 1, L), lattice(h + 1, r, L))
+          if (h % 3 === 0) {
+            wire.push(lattice(h, r, 0), lattice(h, r + 1, 0), lattice(h, r, L), lattice(h, r + 1, L))
+          }
+        }
+        for (let l = 0; l <= L; l += 4) {
+          wire.push(lattice(h, R, l), lattice(h + 1, R, l))
+        }
+        for (let r = 3; r < R; r += 3) {
+          wire.push(lattice(h, r, 0), lattice(h + 1, r, 0), lattice(h, r, L), lattice(h + 1, r, L))
+        }
+      }
+      element('surface', surface)
+      element('shell', [...surface, ...shell])
+      element('wire', wire)
+    }
+
+    // ---- Models ----
+
+    // The main solid and the one it is compared with
+    const solids = [0, 1].map(() => ({mesh: mesh(true), from: null, to: null, fromColor: null, toColor: null, start: 0, time: 0}))
+    const cap = {mesh: mesh(false)}
+    const contour = {mesh: mesh(false)}
+    const floor = {mesh: mesh(false)}
+    const plotted = {mesh: mesh(false)}
+
+    const progress = s => {
+      const t = s.time ? clamp((performance.now() - s.start) / s.time, 0, 1) : 1
+      return t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2
+    }
+
+    function current(s) {
+      // Where the points of a solid are at this moment
+
+      const t = progress(s)
+      if (t >= 1) {
+        return [s.to, s.toColor]
+      }
+      const blend = (a, b) => a.map((v, i) => v + (b[i] - v) * t)
+      return [blend(s.from, s.to), blend(s.fromColor, s.toColor)]
+    }
+
+    const modelKey = gamut => `${state.space}|${gamut}`
+    // What is on screen, `fit.space`, lags behind what is selected while waiting on Python
+    const surfaceIndex = (space = fit.space) => index[spaces[space].shell ? 'shell' : 'surface'].data
+
+    function receive(data) {
+      // Store samples from Python
+
+      const key = `${data.space}|${data.gamut}`
+      const total = H * (R + 1) * (L + 1)
+      let model = models.get(key)
+      if (data.part === 'surface') {
+        model = {position: data.position, rgb: data.rgb, filled: false}
+        // Until the interior is known, assume it runs straight from the axis to the surface
+        for (let h = 0; h < H; h++) {
+          for (let l = 1; l < L; l++) {
+            const a = lattice(h, 0, l) * 3
+            const b = lattice(h, R, l) * 3
+            for (let r = 1; r < R; r++) {
+              const c = lattice(h, r, l) * 3
+              for (let d = 0; d < 3; d++) {
+                const t = r / R
+                model.position[c + d] = model.position[a + d] * (1 - t) + model.position[b + d] * t
+                model.rgb[c + d] = model.rgb[a + d] * (1 - t) + model.rgb[b + d] * t
+              }
+            }
+          }
+        }
+        // Keep memory in check
+        if (models.size > 40) {
+          models.delete(models.keys().next().value)
+        }
+        models.set(key, model)
+      } else if (model) {
+        for (let h = 0; h < H; h++) {
+          for (let l = 1; l < L; l++) {
+            for (let r = 1; r < R; r++) {
+              const c = lattice(h, r, l) * 3
+              for (let d = 0; d < 3; d++) {
+                model.position[c + d] = data.position[c + d]
+                model.rgb[c + d] = data.rgb[c + d]
+              }
+            }
+          }
+        }
+        model.filled = true
+      }
+      // Points that couldn't be resolved borrow from their neighbor
+      if (model) {
+        for (let i = 0; i < total * 3; i++) {
+          if (!Number.isFinite(model.position[i])) {
+            model.position[i] = i > 2 ? model.position[i - 3] : 0
+          }
+        }
+      }
+    }
+
+    function niceStep(span, count) {
+      const raw = span / count
+      const power = 10 ** Math.floor(Math.log10(raw))
+      return [1, 2, 2.5, 5, 10].find(m => m * power >= raw * 0.999) * power
+    }
+
+    function measure(shown) {
+      // Decide how the units of the color space fit into the scene
+
+      const {kind} = spaces[state.space]
+      const lo = [0, 0, 0]
+      const hi = [0, 0, 0]
+      let clipped = false
+      const values = [[], [], [], []]
+      const surface = new Set(surfaceIndex(state.space))
+      for (const {position} of shown) {
+        for (const i of surface) {
+          const p = [position[i * 3], position[i * 3 + 1], position[i * 3 + 2]]
+          p.forEach((v, d) => values[d].push(v))
+          values[3].push(Math.hypot(p[0], p[1]))
+        }
+      }
+      // Some spaces shoot off toward infinity for a few colors, so don't let those shrink all the others to a speck
+      const bounds = list => {
+        const sorted = new Float32Array(list).sort()
+        const count = sorted.length
+        const [a, b] = [sorted[Math.floor(count * 0.02)], sorted[Math.floor(count * 0.98)]]
+        const span = b - a
+        let [min, max] = [sorted[0], sorted[count - 1]]
+        if (a - min > span) {
+          min = a - span * 0.2
+          clipped = true
+        }
+        if (max - b > span) {
+          max = b + span * 0.2
+          clipped = true
+        }
+        return [min, max]
+      }
+      ;[lo[2], hi[2]] = bounds(values[2])
+      if (kind === 'polar') {
+        hi[0] = hi[1] = bounds(values[3])[1]
+        lo[0] = lo[1] = -hi[0]
+      } else {
+        [lo[0], hi[0]] = bounds(values[0])
+        ;[lo[1], hi[1]] = bounds(values[1])
+        if (kind === 'lab') {
+          const reach = Math.max(...[...lo.slice(0, 2), ...hi.slice(0, 2)].map(Math.abs))
+          lo[0] = lo[1] = -reach
+          hi[0] = hi[1] = reach
+        }
+      }
+      const steps = lo.map((v, d) => {
+        const span = Math.max(hi[d] - v, 1e-9)
+        const step = niceStep(span, d < 2 && kind !== 'rect' ? 8 : 5)
+        // Land on whole steps, ignoring slight overshoot
+        lo[d] = Math.floor(v / step + 0.02) * step
+        hi[d] = Math.ceil(hi[d] / step - 0.02) * step
+        return step
+      })
+      const spans = lo.map((v, d) => hi[d] - v)
+      const flat = kind === 'polar' ? 2 : 1.65
+      let scale = spans.map((s, d) => (d < 2 ? flat : 1.6) / s)
+      if (state.aspect) {
+        const same = Math.min(...spans.map(s => flat / s))
+        scale = [same, same, same]
+      }
+      return {space: state.space, clipped, kind, lo, hi, steps, scale, mid: lo.map((v, d) => (v + hi[d]) / 2)}
+    }
+
+    const toScene = (p, d) => (p - fit.mid[d]) * fit.scale[d]
+    const fromScene = (p, d) => p / fit.scale[d] + fit.mid[d]
+
+    function pose({position}) {
+      // Place a model in the scene, holding any stray points at its edge
+
+      const target = position.map((v, i) => toScene(v, i % 3))
+      if (fit.clipped) {
+        const half = fit.lo.map((v, d) => (fit.hi[d] - v) / 2 * fit.scale[d])
+        for (let i = 0; i < target.length; i += 3) {
+          target[i + 2] = clamp(target[i + 2], -half[2], half[2])
+          if (fit.kind === 'polar') {
+            const k = Math.min(1, half[0] / Math.max(1e-9, Math.hypot(target[i], target[i + 1])))
+            target[i] *= k
+            target[i + 1] *= k
+          } else {
+            target[i] = clamp(target[i], -half[0], half[0])
+            target[i + 1] = clamp(target[i + 1], -half[1], half[1])
+          }
+        }
+      }
+      return target
+    }
+
+    function arrange(duration = 900) {
+      // Send every solid on its way to where it should be
+
+      const main = models.get(modelKey(state.gamut))
+      if (!main) {
+        return
+      }
+      const other = state.compare !== 'none' && models.get(modelKey(state.compare))
+      fit = measure(other ? [main, other] : [main])
+      ;[main, other].forEach((model, n) => {
+        const s = solids[n]
+        if (!model) {
+          s.to = null
+          return
+        }
+        const target = pose(model)
+        // Something new grows out of the main solid
+        const origin = s.to ? s : solids[0].to ? solids[0] : null
+        ;[s.from, s.fromColor] = origin ? current(origin) : [target.map(v => v * 0.02), model.rgb]
+        s.to = target
+        // Copy as Python may still be refining it
+        s.toColor = model.rgb.slice()
+        s.start = performance.now()
+        s.time = calm ? 0 : duration
+        s.key = modelKey(n ? state.compare : state.gamut)
+        upload(s.mesh, s.from, s.to, s.fromColor, s.toColor)
+      })
+      buildFloor()
+      placeBeads()
+      describe()
+      cutNote()
+      dirty = true
+    }
+
+    function placeBeads() {
+      const {beads: list} = beads
+      if (!fit || beads.space !== fit.space) {
+        plotted.mesh.count = 0
+        return
+      }
+      upload(
+        plotted.mesh,
+        new Float32Array(list.flatMap(b => [0, 1, 2].map(d => toScene(b[d], d)))),
+        null,
+        new Float32Array(list.flatMap(b => b.slice(3)))
+      )
+      plotted.mesh.count = list.length
+      dirty = true
+    }
+
+    function volume({position}) {
+      const list = surfaceIndex(state.space)
+      let sum = 0
+      for (let i = 0; i < list.length; i += 3) {
+        const [a, b, c] = [list[i] * 3, list[i + 1] * 3, list[i + 2] * 3]
+        sum += position[a] * (position[b + 1] * position[c + 2] - position[b + 2] * position[c + 1]) +
+          position[a + 1] * (position[b + 2] * position[c] - position[b] * position[c + 2]) +
+          position[a + 2] * (position[b] * position[c + 1] - position[b + 1] * position[c])
+      }
+      return Math.abs(sum / 6)
+    }
+
+    function describe() {
+      $('caption').textContent = `The ${state.gamut} gamut in the ${state.space} color space`
+      const [a, b] = [state.gamut, state.compare].map(g => models.get(modelKey(g)))
+      if (fit.clipped) {
+        $('volume').textContent = `Some colors are too extreme in ${state.space} to fit, so they are cut off.`
+        return
+      }
+      if (state.compare === 'none' || !a || !b) {
+        $('volume').textContent = ''
+        return
+      }
+      const ratio = volume(b) / volume(a)
+      $('volume').textContent = Number.isFinite(ratio) ?
+        `In ${state.space}, ${state.compare} has ${Number(ratio.toPrecision(3))}× the volume of ${state.gamut}.` : ''
+    }
+
+    // ---- Cutting ----
+
+    function plane() {
+      // Everything on the positive side of the plane is removed
+
+      if (state.cut === 'none' || !fit) {
+        return null
+      }
+      if (state.cut === 'hue') {
+        const a = state.at * TAU
+        return [Math.sin(a), -Math.cos(a), 0, 0]
+      }
+      const d = Number(state.cut)
+      const n = [0, 0, 0]
+      n[d] = 1
+      // Stay slightly inside so there is always something left
+      const v = fit.lo[d] + (fit.hi[d] - fit.lo[d]) * clamp(state.at, 0.002, 0.998)
+      return [...n, toScene(v, d)]
+    }
+
+    // A cube split into tetrahedra around one of its diagonals
+    const TETRAHEDRA = [[0, 1, 3, 7], [0, 3, 2, 7], [0, 2, 6, 7], [0, 6, 4, 7], [0, 4, 5, 7], [0, 5, 1, 7]]
+    let capPosition = new Float32Array(300000)
+    let capColor = new Float32Array(300000)
+    let capSize = 0
+
+    function slice(position, color, [nx, ny, nz, nd]) {
+      // Fill in the inside of the solid where it has been cut
+
+      const total = position.length / 3
+      const side = new Float32Array(total)
+      for (let i = 0; i < total; i++) {
+        side[i] = position[i * 3] * nx + position[i * 3 + 1] * ny + position[i * 3 + 2] * nz - nd
+      }
+      capSize = 0
+      const emit = (a, b) => {
+        const t = side[a] / (side[a] - side[b])
+        for (let d = 0; d < 3; d++) {
+          capPosition[capSize + d] = position[a * 3 + d] + (position[b * 3 + d] - position[a * 3 + d]) * t
+          capColor[capSize + d] = color[a * 3 + d] + (color[b * 3 + d] - color[a * 3 + d]) * t
+        }
+        capSize += 3
+      }
+      const cell = new Uint32Array(8)
+      for (let h = 0; h < H; h++) {
+        for (let r = 0; r < R; r++) {
+          for (let l = 0; l < L; l++) {
+            let above = 0
+            for (let k = 0; k < 8; k++) {
+              cell[k] = lattice(h + (k & 1), r + (k >> 1 & 1), l + (k >> 2))
+              above += side[cell[k]] > 0 ? 1 : 0
+            }
+            if (above === 0 || above === 8) {
+              continue
+            }
+            if (capSize + 200 > capPosition.length) {
+              const grow = old => {
+                const next = new Float32Array(old.length * 2)
+                next.set(old)
+                return next
+              }
+              capPosition = grow(capPosition)
+              capColor = grow(capColor)
+            }
+            for (const tetrahedron of TETRAHEDRA) {
+              const up = []
+              const down = []
+              for (const k of tetrahedron) {
+                (side[cell[k]] > 0 ? up : down).push(cell[k])
+              }
+              if (up.length === 2) {
+                emit(up[0], down[0])
+                emit(up[0], down[1])
+                emit(up[1], down[1])
+                emit(up[0], down[0])
+                emit(up[1], down[1])
+                emit(up[1], down[0])
+              } else if (up.length === 1) {
+                down.forEach(v => emit(up[0], v))
+              } else if (down.length === 1) {
+                up.forEach(v => emit(v, down[0]))
+              }
+            }
+          }
+        }
+      }
+      upload(cap.mesh, capPosition.subarray(0, capSize), null, capColor.subarray(0, capSize))
+      cap.mesh.count = capSize / 3
+    }
+
+    function trace(position, [nx, ny, nz, nd]) {
+      // Outline where a surface meets the cut
+
+      const side = i => position[i * 3] * nx + position[i * 3 + 1] * ny + position[i * 3 + 2] * nz - nd
+      const list = surfaceIndex()
+      const out = []
+      for (let i = 0; i < list.length; i += 3) {
+        const corners = [list[i], list[i + 1], list[i + 2]]
+        const sides = corners.map(side)
+        for (let k = 0; k < 3; k++) {
+          const m = (k + 1) % 3
+          if ((sides[k] > 0) !== (sides[m] > 0)) {
+            const t = sides[k] / (sides[k] - sides[m])
+            for (let d = 0; d < 3; d++) {
+              const a = position[corners[k] * 3 + d]
+              // Float in front of the cut
+              out.push(a + (position[corners[m] * 3 + d] - a) * t + [nx, ny, nz][d] * 0.002)
+            }
+          }
+        }
+      }
+      upload(contour.mesh, new Float32Array(out), null, new Float32Array(out.length))
+      contour.mesh.count = out.length / 3
+    }
+
+    // ---- Camera ----
+
+    const camera = {yaw: 0.6, pitch: 0.42, distance: 5.6, goal: null}
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+    let view = null
+
+    function look() {
+      const {clientWidth: width, clientHeight: height} = scene
+      const {yaw, pitch, distance} = camera
+      const back = [Math.cos(pitch) * Math.cos(yaw), Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch)]
+      const right = [-Math.sin(yaw), Math.cos(yaw), 0]
+      const up = [
+        back[1] * right[2] - back[2] * right[1], back[2] * right[0] - back[0] * right[2], back[0] * right[1] - back[1] * right[0]
+      ]
+      const eye = back.map(v => v * distance)
+      // Fit the scene to the narrowest side
+      const zoom = 3.4 * Math.min(1, width / height)
+      const sx = zoom * height / width
+      const sy = zoom
+      const [near, far] = [0.1, 40]
+      const row = (v, w) => [...v, w]
+      const rows = [
+        row(right.map(v => v * sx), 0),
+        row(up.map(v => v * sy), 0)
+      ]
+      if (state.ortho) {
+        rows.push(row(back.map(v => -v / far), 0))
+        rows.push([0, 0, 0, distance])
+      } else {
+        const k = (far + near) / (far - near)
+        rows.push(row(back.map(v => -v * k), distance * k - 2 * far * near / (far - near)))
+        rows.push(row(back.map(v => -v), distance))
+      }
+      if (state.ortho) {
+        // Depth is relative to the middle of the scene
+        rows[2] = rows[2].map(v => v * distance)
+      }
+      const matrix = new Float32Array(16)
+      rows.forEach((r, i) => r.forEach((v, j) => { matrix[j * 4 + i] = v }))
+      const project = p => {
+        const w = dot(rows[3], p) + rows[3][3]
+        return [((dot(rows[0], p)) / w + 1) / 2 * width, (1 - (dot(rows[1], p)) / w) / 2 * height, w]
+      }
+      const ray = (x, y) => {
+        const nx = (x / width * 2 - 1) / sx
+        const ny = (1 - y / height * 2) / sy
+        if (state.ortho) {
+          return [eye.map((v, d) => v + (right[d] * nx + up[d] * ny) * distance), back.map(v => -v)]
+        }
+        return [eye, right.map((v, d) => v * nx + up[d] * ny - back[d])]
+      }
+      view = {
+        width, height, matrix, back, right, eye: state.ortho ? back.map(v => v * 1000) : eye, project, ray, sy
+      }
+    }
+
+    // ---- Axes ----
+
+    const ticks = d => {
+      const list = []
+      const count = Math.round((fit.hi[d] - fit.lo[d]) / fit.steps[d])
+      for (let n = 0; n <= count; n++) {
+        list.push(Number((fit.lo[d] + n * fit.steps[d]).toPrecision(6)))
+      }
+      return list
+    }
+    const ground = () => toScene(fit.lo[2], 2) - 0.08
+
+    function buildFloor() {
+      const z = ground()
+      const lines = []
+      if (fit.kind === 'polar') {
+        const reach = toScene(fit.hi[0], 0)
+        for (const t of ticks(0).filter(v => v > 0)) {
+          const r = toScene(t, 0)
+          for (let k = 0; k < 96; k++) {
+            for (const a of [k / 96 * TAU, (k + 1) / 96 * TAU]) {
+              lines.push(r * Math.cos(a), r * Math.sin(a), z)
+            }
+          }
+        }
+        for (let k = 0; k < 12; k++) {
+          const a = k / 12 * TAU
+          lines.push(0, 0, z, reach * Math.cos(a), reach * Math.sin(a), z)
+        }
+      } else {
+        const [x0, x1, y0, y1] = [toScene(fit.lo[0], 0), toScene(fit.hi[0], 0), toScene(fit.lo[1], 1), toScene(fit.hi[1], 1)]
+        ticks(0).forEach(t => lines.push(toScene(t, 0), y0, z, toScene(t, 0), y1, z))
+        ticks(1).forEach(t => lines.push(x0, toScene(t, 1), z, x1, toScene(t, 1), z))
+      }
+      upload(floor.mesh, new Float32Array(lines), null, new Float32Array(lines.length))
+      floor.mesh.count = lines.length / 3
+    }
+
+    function drawLabels() {
+      const ratio = window.devicePixelRatio || 1
+      const {width, height, project, back, right} = view
+      pen.setTransform(ratio, 0, 0, ratio, 0, 0)
+      pen.clearRect(0, 0, width, height)
+      if (!fit) {
+        return
+      }
+      const style = getComputedStyle($('caption'))
+      const mono = getComputedStyle($('probe')).fontFamily
+      pen.textBaseline = 'middle'
+      const {names, turn} = spaces[fit.space]
+      const z = ground()
+
+      const write = (text, point, align = 'center', strong = false) => {
+        const [x, y] = project(point)
+        pen.font = `${strong ? '700 15px' : '12px'} ${mono}`
+        pen.fillStyle = strong ? getComputedStyle(document.body).color : style.color
+        pen.textAlign = align
+        pen.fillText(text, x, y)
+      }
+
+      let corner = null
+      if (fit.kind === 'polar') {
+        const reach = toScene(fit.hi[0], 0)
+        const round = turn === 360
+        for (let k = 0; k < 12; k += round ? 1 : 3) {
+          const a = k / 12 * TAU
+          const text = round ? `${k * 30}°` : String(Number((k / 12 * turn).toFixed(2)))
+          write(text, [Math.cos(a) * reach * 1.1, Math.sin(a) * reach * 1.1, z])
+        }
+        // Name the channels on the side that faces the camera
+        const a = Math.atan2(back[1], back[0])
+        write(names[0], [Math.cos(a) * reach * 1.27, Math.sin(a) * reach * 1.27, z], 'center', true)
+        const spoke = Math.round((a + 0.75) / (TAU / 12)) * TAU / 12
+        ticks(0).filter(v => v > 0).forEach((t, n, all) => {
+          const last = n === all.length - 1
+          if (!last) {
+            const r = toScene(t, 0)
+            write(String(t), [Math.cos(spoke) * r, Math.sin(spoke) * r, z])
+          }
+        })
+        write(names[1], [Math.cos(spoke + 0.13) * reach * 0.93, Math.sin(spoke + 0.13) * reach * 0.93, z], 'center', true)
+        corner = [-right[0] * reach * 1.2, -right[1] * reach * 1.2]
+      } else {
+        const lo = [0, 1].map(d => toScene(fit.lo[d], d))
+        const hi = [0, 1].map(d => toScene(fit.hi[d], d))
+        const near = [0, 1].map(d => back[d] > 0 ? hi[d] : lo[d])
+        const out = [0, 1].map(d => Math.sign(near[d]))
+        ticks(0).forEach(t => write(String(t), [toScene(t, 0), near[1] + out[1] * 0.12, z]))
+        ticks(1).forEach(t => write(String(t), [near[0] + out[0] * 0.12, toScene(t, 1), z]))
+        write(names[0], [(lo[0] + hi[0]) / 2, near[1] + out[1] * 0.32, z], 'center', true)
+        write(names[1], [near[0] + out[0] * 0.32, (lo[1] + hi[1]) / 2, z], 'center', true)
+        // The corner that is furthest left, where it can't cover the solid
+        corner = [[lo[0], lo[1]], [lo[0], hi[1]], [hi[0], lo[1]], [hi[0], hi[1]]]
+          .sort((a, b) => project([...a, 0])[0] - project([...b, 0])[0])[0]
+      }
+
+      const top = toScene(fit.hi[2], 2)
+      const [x0, y0] = project([...corner, z])
+      const [x1, y1] = project([...corner, top])
+      // Looking straight down, there is no height to label
+      if (Math.hypot(x1 - x0, y1 - y0) > 60) {
+        pen.strokeStyle = style.color
+        pen.lineWidth = 1
+        pen.beginPath()
+        pen.moveTo(x0, y0)
+        pen.lineTo(x1, y1)
+        for (const t of ticks(2)) {
+          const [x, y] = project([...corner, toScene(t, 2)])
+          pen.moveTo(x, y)
+          pen.lineTo(x - 5, y)
+        }
+        pen.stroke()
+        for (const t of ticks(2)) {
+          const [x, y] = project([...corner, toScene(t, 2)])
+          pen.font = `12px ${mono}`
+          pen.fillStyle = style.color
+          pen.textAlign = 'right'
+          pen.fillText(String(t), x - 9, y)
+        }
+        pen.font = `700 15px ${mono}`
+        pen.fillStyle = getComputedStyle(document.body).color
+        pen.textAlign = 'center'
+        pen.fillText(names[2], x1, y1 - 16)
+      }
+    }
+
+    // ---- Rendering ----
+
+    const gray = color => Number(color.match(/[\d.]+/)[0]) / 255
+
+    function render() {
+      const ratio = window.devicePixelRatio || 1
+      const [w, h] = [Math.round(scene.clientWidth * ratio), Math.round(scene.clientHeight * ratio)]
+      if (scene.width !== w || scene.height !== h) {
+        scene.width = labels.width = w
+        scene.height = labels.height = h
+      }
+      look()
+      const text = gray(getComputedStyle(document.body).color)
+      gl.viewport(0, 0, w, h)
+      gl.clearColor(0, 0, 0, 0)
+      gl.depthMask(true)
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+      gl.enable(gl.DEPTH_TEST)
+      gl.enable(gl.BLEND)
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+      gl.useProgram(shader.p)
+      const u = shader.uniforms
+      gl.uniformMatrix4fv(u.camera, false, view.matrix)
+      gl.uniform3fv(u.eye, view.eye)
+
+      const cut = plane()
+      const [main, other] = solids
+      const visible = main.to && fit
+
+      const draw = (target, mode, {
+        morph = 1, elements = null, alpha = 1, shade = 0, dots = 0, size = 1, tint = [0, 0, 0, 0], clip = true, first = 0,
+        count = target.count, write = alpha === 1, hidden = false
+      } = {}) => {
+        gl.bindVertexArray(target.vao)
+        gl.uniform1f(u.morph, morph)
+        gl.uniform1f(u.alpha, alpha)
+        gl.uniform1f(u.shade, shade)
+        gl.uniform1f(u.dots, dots)
+        // Sizes are in scene units
+        gl.uniform1f(u.pointSize, size * view.sy * h / 2)
+        gl.uniform4fv(u.tint, tint)
+        gl.uniform4fv(u.cut, clip && cut ? cut : [0, 0, 0, 1])
+        gl.depthMask(write && !hidden)
+        gl.depthFunc(hidden ? gl.GREATER : gl.LEQUAL)
+        if (elements) {
+          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, index[elements].buffer)
+          gl.drawElements(mode, index[elements].data.length, gl.UNSIGNED_INT, 0)
+        } else if (count) {
+          gl.drawArrays(mode, first, count)
+        }
+      }
+
+      if (visible) {
+        draw(floor.mesh, gl.LINES, {alpha: 0.35, tint: [text, text, text, 1], clip: false})
+
+        const surface = spaces[fit.space].shell ? 'shell' : 'surface'
+        const morph = progress(main)
+        const shade = state.shade ? 1 : 0
+        if (cut) {
+          const moving = morph < 1 || (other.to && progress(other) < 1)
+          const key = `${cut}|${main.start}|${other.to ? other.start : ''}`
+          if (moving || cap.key !== key) {
+            cap.key = moving ? '' : key
+            slice(...current(main), cut)
+            contour.mesh.count = 0
+            if (other.to) {
+              trace(current(other)[0], cut)
+            }
+          }
+        }
+
+        if (state.style === 'solid') {
+          draw(main.mesh, gl.TRIANGLES, {morph, elements: surface, shade})
+        } else if (state.style === 'wire') {
+          draw(main.mesh, gl.LINES, {morph, elements: 'wire', tint: [text, text, text, 0.15]})
+        } else if (state.style === 'cloud') {
+          draw(main.mesh, gl.POINTS, {morph, dots: 1, size: 0.022, count: H * (R + 1) * (L + 1)})
+        }
+        if (cut && state.style !== 'cloud') {
+          draw(cap.mesh, gl.TRIANGLES, {clip: false, alpha: state.style === 'glass' ? 0.85 : 1, write: true})
+        }
+
+        // Plotted colors can be seen through the solid, but faintly
+        if (plotted.mesh.count) {
+          const {marks} = beads
+          for (const hidden of [true, false]) {
+            const look = {clip: false, hidden, alpha: hidden ? 0.45 : 1}
+            draw(plotted.mesh, gl.POINTS, {...look, dots: 1, size: 0.05, first: marks, count: plotted.mesh.count - marks})
+            draw(plotted.mesh, gl.POINTS, {...look, dots: 2, size: 0.12, first: 0, count: marks})
+          }
+        }
+
+        if (state.style === 'glass') {
+          gl.enable(gl.CULL_FACE)
+          for (const face of [gl.FRONT, gl.BACK]) {
+            gl.cullFace(face)
+            draw(main.mesh, gl.TRIANGLES, {morph, elements: surface, shade, alpha: 0.3, write: false})
+          }
+          gl.disable(gl.CULL_FACE)
+        }
+
+        if (other.to) {
+          const m = progress(other)
+          const tint = [text, text, text, 0.35]
+          draw(other.mesh, gl.LINES, {morph: m, elements: 'wire', tint, alpha: 0.12, hidden: true})
+          draw(other.mesh, gl.LINES, {morph: m, elements: 'wire', tint, alpha: 0.6})
+          draw(other.mesh, gl.TRIANGLES, {morph: m, elements: surface, alpha: 0.06})
+          if (cut) {
+            draw(contour.mesh, gl.LINES, {clip: false, tint: [text, text, text, 1], alpha: 0.999})
+          }
+        }
+      }
+      gl.depthMask(true)
+      drawLabels()
+    }
+
+    let before = performance.now()
+    let dragging = false
+    let looked = 0
+
+    function tick(now) {
+      const elapsed = Math.min(50, now - before)
+      before = now
+      if (camera.goal) {
+        // Ease toward where the camera was asked to go
+        const k = calm ? 1 : 1 - Math.exp(-elapsed / 140)
+        const turn = ((camera.goal.yaw - camera.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI
+        camera.yaw += turn * k
+        camera.pitch += (camera.goal.pitch - camera.pitch) * k
+        if (Math.abs(turn) + Math.abs(camera.goal.pitch - camera.pitch) < 0.002) {
+          camera.goal = null
+        }
+        dirty = true
+      } else if (state.spin && !dragging && solids[0].to) {
+        camera.yaw += elapsed * 0.00025
+        dirty = true
+      }
+      const moving = solids.some(s => s.to && s.time && now - s.start < s.time + 50)
+      if (dirty || moving) {
+        dirty = false
+        render()
+        // The model may have moved out from under the pointer
+        if (pointer && !dragging && now - looked > 150) {
+          looked = now
+          queueInspect()
+        }
+      }
+      requestAnimationFrame(tick)
+    }
+
+    // ---- Probing ----
+
+    let probeId = 0
+    let pointer = null
+
+    function hit(x, y) {
+      // Find the closest visible point on the main solid
+
+      const s = solids[0]
+      if (!s.to || s.key !== modelKey(state.gamut) || state.style === 'cloud' || state.style === 'wire' || progress(s) < 1) {
+        return null
+      }
+      const [origin, direction] = view.ray(x, y)
+      const cut = plane()
+      let best = null
+      const test = (position, color, a, b, c, clip) => {
+        const e1 = [0, 1, 2].map(d => position[b * 3 + d] - position[a * 3 + d])
+        const e2 = [0, 1, 2].map(d => position[c * 3 + d] - position[a * 3 + d])
+        const p = [
+          direction[1] * e2[2] - direction[2] * e2[1],
+          direction[2] * e2[0] - direction[0] * e2[2],
+          direction[0] * e2[1] - direction[1] * e2[0]
+        ]
+        const det = dot(e1, p)
+        if (Math.abs(det) < 1e-12) {
+          return
+        }
+        const o = [0, 1, 2].map(d => origin[d] - position[a * 3 + d])
+        const v = dot(o, p) / det
+        if (v < 0 || v > 1) {
+          return
+        }
+        const q = [o[1] * e1[2] - o[2] * e1[1], o[2] * e1[0] - o[0] * e1[2], o[0] * e1[1] - o[1] * e1[0]]
+        const w = dot(direction, q) / det
+        const t = dot(e2, q) / det
+        if (w < 0 || v + w > 1 || t <= 0 || (best && t >= best.t)) {
+          return
+        }
+        const point = origin.map((k, d) => k + direction[d] * t)
+        if (clip && cut && dot(cut, point) > cut[3]) {
+          return
+        }
+        const rgb = [0, 1, 2].map(d => color[a * 3 + d] * (1 - v - w) + color[b * 3 + d] * v + color[c * 3 + d] * w)
+        best = {t, point, rgb}
+      }
+      const list = surfaceIndex()
+      for (let i = 0; i < list.length; i += 3) {
+        test(s.to, s.toColor, list[i], list[i + 1], list[i + 2], true)
+      }
+      if (cut) {
+        for (let i = 0; i < cap.mesh.count; i += 3) {
+          test(capPosition, capColor, i, i + 1, i + 2, false)
+        }
+      }
+      return best
+    }
+
+    function inspect() {
+      const found = pointer && !dragging && hit(...pointer)
+      if (!found) {
+        probeId++
+        $('probe').hidden = true
+        return
+      }
+      const values = found.rgb.map(v => clamp(v, 0, 1).toFixed(4)).join(' ')
+      worker.postMessage({
+        probe: {id: ++probeId, space: state.space, point: found.point.map((v, d) => fromScene(v, d))}
+      })
+      $('probe').querySelector('i').style.background = `color(${display} ${values})`
+    }
+
+    // Movement can arrive faster than it is worth looking
+    let queued = false
+    function queueInspect() {
+      if (!queued) {
+        queued = true
+        requestAnimationFrame(() => {
+          queued = false
+          if (ready && view && fit) {
+            inspect()
+          }
+        })
+      }
+    }
+
+    // ---- Interaction ----
+
+    const touches = new Map()
+    let spread = 0
+
+    function zoom(factor) {
+      camera.distance = clamp(camera.distance * factor, 2.2, 16)
+      dirty = true
+    }
+
+    function stopSpin() {
+      state.spin = $('spin').checked = false
+    }
+
+    scene.addEventListener('pointerdown', e => {
+      scene.setPointerCapture(e.pointerId)
+      touches.set(e.pointerId, [e.clientX, e.clientY])
+      dragging = true
+      camera.goal = null
+      spread = 0
+      queueInspect()
+    })
+    scene.addEventListener('pointermove', e => {
+      const last = touches.get(e.pointerId)
+      const box = scene.getBoundingClientRect()
+      pointer = [e.clientX - box.left, e.clientY - box.top]
+      if (!last) {
+        queueInspect()
+        return
+      }
+      touches.set(e.pointerId, [e.clientX, e.clientY])
+      if (touches.size === 1) {
+        camera.yaw -= (e.clientX - last[0]) * 0.008
+        camera.pitch = clamp(camera.pitch + (e.clientY - last[1]) * 0.008, -1.55, 1.55)
+        stopSpin()
+        dirty = true
+      } else {
+        const [a, b] = [...touches.values()]
+        const now = Math.hypot(a[0] - b[0], a[1] - b[1])
+        if (spread) {
+          zoom(spread / now)
+        }
+        spread = now
+      }
+    })
+    for (const name of ['pointerup', 'pointercancel']) {
+      scene.addEventListener(name, e => {
+        touches.delete(e.pointerId)
+        spread = 0
+        dragging = touches.size > 0
+        queueInspect()
+      })
+    }
+    scene.addEventListener('pointerleave', () => {
+      pointer = null
+      queueInspect()
+    })
+    scene.addEventListener('wheel', e => {
+      e.preventDefault()
+      zoom(Math.exp(e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)))
+    }, {passive: false})
+    scene.addEventListener('dblclick', () => {
+      camera.goal = {yaw: 0.6, pitch: 0.42}
+      camera.distance = 5.6
+    })
+    scene.addEventListener('keydown', e => {
+      const turns = {ArrowLeft: [0.1, 0], ArrowRight: [-0.1, 0], ArrowUp: [0, 0.1], ArrowDown: [0, -0.1]}
+      if (e.key in turns) {
+        e.preventDefault()
+        stopSpin()
+        camera.goal = null
+        camera.yaw += turns[e.key][0]
+        camera.pitch = clamp(camera.pitch + turns[e.key][1], -1.55, 1.55)
+        dirty = true
+      } else if (['+', '=', '-'].includes(e.key)) {
+        zoom(e.key === '-' ? 1.1 : 1 / 1.1)
+      }
+    })
+
+    function faceCut() {
+      // Turn toward the inside of the solid
+
+      const cut = plane()
+      if (!cut) {
+        return
+      }
+      if (cut[2]) {
+        camera.goal = {yaw: camera.yaw, pitch: Math.max(camera.pitch, 0.7)}
+      } else {
+        stopSpin()
+        // Face it head on for hues, but otherwise, look from an angle to keep a sense of depth
+        camera.goal = {yaw: Math.atan2(cut[1], cut[0]) + (state.cut === 'hue' ? 0 : 0.5), pitch: 0.3}
+      }
+    }
+
+    // ---- Worker ----
+
+    const source = new Blob([$('worker-js').textContent], {type: 'text/javascript'})
+    const worker = new Worker(URL.createObjectURL(source), {type: 'module'})
+    worker.postMessage({init: {wheel: package, python: $('worker-python').textContent, display}})
+
+    function request() {
+      // Ask for whatever isn't already known
+
+      const parts = []
+      const need = (gamut, part) => parts.push([gamut, part])
+      const main = models.get(modelKey(state.gamut))
+      if (!main) {
+        need(state.gamut, 'surface')
+      }
+      if (state.compare !== 'none' && !models.has(modelKey(state.compare))) {
+        need(state.compare, 'surface')
+      }
+      if (!main?.filled) {
+        need(state.gamut, 'interior')
+      }
+      worker.postMessage({space: state.space, colors: state.colors, interp: state.interp, parts})
+      remember()
+    }
+
+    worker.onerror = e => {
+      $('status').textContent = `The color engine could not start. ${e.message || 'Check your connection and reload.'}`
+    }
+
+    worker.onmessage = ({data}) => {
+      if (data.type === 'ready') {
+        setup(data)
+      } else if (data.type === 'failed') {
+        $('status').textContent = `ColorAide could not be loaded. Reload to try again. (${data.message.slice(0, 200)})`
+      } else if (data.type === 'progress') {
+        const doing = data.part === 'surface' ? 'Shaping' : 'Filling in'
+        $('status').textContent = `${doing} ${data.gamut}… ${Math.round(data.done * 100)}%`
+      } else if (data.type === 'idle') {
+        $('status').textContent = ''
+      } else if (data.type === 'model') {
+        receive(data)
+        if (data.space === state.space && [state.gamut, state.compare].includes(data.gamut)) {
+          if (data.part === 'surface') {
+            arrange()
+          } else if (data.gamut === state.gamut) {
+            refine()
+          }
+        }
+      } else if (data.type === 'plot') {
+        beads = data
+        $('colors').toggleAttribute('aria-invalid', false)
+        if (data.error) {
+          $('colors').setAttribute('aria-invalid', 'true')
+          $('colors-note').textContent = 'ColorAide does not recognize one of those colors. Try "blue; yellow".'
+        } else if (data.beads.length > data.marks) {
+          $('colors-note').textContent = data.outside ?
+            `${Math.ceil(data.outside * 100)}% of the path is outside ${display}.` : `The whole path is inside ${display}.`
+        } else {
+          $('colors-note').textContent = ''
+        }
+        placeBeads()
+      } else if (data.type === 'probe' && data.id === probeId && pointer) {
+        const box = $('probe')
+        box.querySelector('span').textContent = data.text
+        box.hidden = false
+        const x = Math.min(pointer[0] + 18, scene.clientWidth - box.offsetWidth - 8)
+        const y = Math.min(pointer[1] + 18, scene.clientHeight - box.offsetHeight - 8)
+        box.style.transform = `translate(${x}px, ${y}px)`
+      }
+    }
+
+    function refine() {
+      // The interior is now exact, so swap it in without disturbing any animation
+
+      const s = solids[0]
+      const model = models.get(modelKey(state.gamut))
+      if (!s.to || s.key !== modelKey(state.gamut)) {
+        return
+      }
+      s.to = pose(model)
+      s.toColor = model.rgb.slice()
+      upload(s.mesh, null, s.to, null, s.toColor)
+      cap.key = ''
+      dirty = true
+    }
+
+    // ---- Controls ----
+
+    function fill(id, names, value, fallback) {
+      $(id).replaceChildren(...names.map(n => Array.isArray(n) ? new Option(n[1], n[0]) : new Option(n, n)))
+      const values = [...$(id).options].map(o => o.value)
+      $(id).value = values.includes(value) ? value : fallback
+      return $(id).value
+    }
+
+    // The gamuts to return to after visiting a space that only works with its own
+    let kept = null
+
+    function adapt() {
+      // Adjust the options to the color space
+
+      const {kind, names, own} = spaces[state.space]
+      if (own) {
+        kept = kept || [state.gamut, state.compare]
+        state.gamut = own
+        state.compare = 'none'
+      } else if (kept) {
+        [state.gamut, state.compare] = kept
+        kept = null
+      }
+      $('gamut').value = state.gamut
+      $('gamut').disabled = $('compare').disabled = !!own
+      if (state.compare === state.gamut) {
+        state.compare = 'none'
+      }
+      $('compare').value = state.compare
+      const cuts = [['none', 'Leave whole']]
+      if (kind === 'polar') {
+        cuts.push(['2', `Across ${names[2]}`], ['hue', `Through ${names[0]}`])
+      } else {
+        cuts.push(...[2, 0, 1].map(d => [String(d), `Across ${names[d]}`]))
+        if (kind === 'lab') {
+          cuts.push(['hue', 'Through hue'])
+        }
+      }
+      state.cut = fill('cut', cuts, state.cut, 'none')
+      cutNote()
+    }
+
+    function cutNote() {
+      $('cut-at').hidden = state.cut === 'none'
+      if (state.cut === 'none' || !fit) {
+        $('cut-note').textContent = ''
+      } else if (state.cut === 'hue') {
+        const a = Math.round(state.at * 360) % 360
+        $('cut-note').textContent = `Hues ${a}° and ${(a + 180) % 360}°`
+      } else {
+        const d = Number(state.cut)
+        const v = fit.lo[d] + (fit.hi[d] - fit.lo[d]) * state.at
+        $('cut-note').textContent = `${spaces[state.space].names[d]} = ${Number(v.toPrecision(3))}`
+      }
+    }
+
+    let urlTimer = null
+    function remember() {
+      clearTimeout(urlTimer)
+      urlTimer = setTimeout(() => {
+        history.replaceState(null, '', `?${new URLSearchParams(state)}`)
+      }, 300)
+    }
+
+    function setup(data) {
+      spaces = data.spaces
+      ;[H, R, L] = data.lattice
+      topology()
+      const names = Object.keys(spaces)
+      state.space = fill('space', names, state.space, 'oklch')
+      state.gamut = fill('gamut', data.gamuts, state.gamut, 'srgb')
+      state.compare = fill('compare', [['none', 'nothing'], ...data.gamuts], state.compare, 'none')
+      state.interp = fill('interp', names, state.interp, 'oklab')
+      const style = document.querySelector(`[name="style"][value="${CSS.escape(state.style)}"]`)
+      if (style) {
+        style.checked = true
+      } else {
+        state.style = 'solid'
+      }
+      for (const id of ['spin', 'shade', 'ortho', 'aspect']) {
+        $(id).checked = state[id]
+      }
+      $('colors').value = state.colors
+      $('cut-at').value = state.at
+      adapt()
+      if (state.cut !== 'none' && state.cut !== '2') {
+        stopSpin()
+      }
+      $('panel').disabled = false
+      ready = true
+      request()
+    }
+
+    for (const id of ['space', 'gamut', 'compare']) {
+      $(id).addEventListener('change', e => {
+        state[id] = e.target.value
+        adapt()
+        arrange()
+        cutNote()
+        queueInspect()
+        request()
+      })
+    }
+    for (const id of ['colors', 'interp']) {
+      $(id).addEventListener('change', e => {
+        state[id] = e.target.value
+        request()
+      })
+    }
+    $('style').addEventListener('change', e => {
+      state.style = e.target.value
+      dirty = true
+      remember()
+    })
+    $('cut').addEventListener('change', e => {
+      state.cut = e.target.value
+      cutNote()
+      faceCut()
+      dirty = true
+      remember()
+    })
+    $('cut-at').addEventListener('input', e => {
+      const last = state.at
+      state.at = Number(e.target.value)
+      if (state.cut === 'hue') {
+        // Turn with the cut so that it always stays in view
+        const turn = (state.at - last) * TAU
+        camera.yaw += turn
+        if (camera.goal) {
+          camera.goal.yaw += turn
+        }
+      }
+      cutNote()
+      dirty = true
+      remember()
+    })
+    for (const id of ['spin', 'shade', 'ortho', 'aspect']) {
+      $(id).addEventListener('change', e => {
+        state[id] = e.target.checked
+        if (id === 'aspect') {
+          arrange()
+        }
+        dirty = true
+        remember()
+      })
+    }
+    $('save').addEventListener('click', () => {
+      // The drawing is only certain to exist right after rendering
+      render()
+      const image = document.createElement('canvas')
+      image.width = scene.width
+      image.height = scene.height
+      const ctx = image.getContext('2d', {colorSpace: display})
+      ctx.fillStyle = getComputedStyle(document.body).backgroundColor
+      ctx.fillRect(0, 0, image.width, image.height)
+      ctx.drawImage(labels, 0, 0)
+      ctx.drawImage(scene, 0, 0)
+      image.toBlob(blob => {
+        const link = document.createElement('a')
+        link.href = URL.createObjectURL(blob)
+        link.download = `${state.gamut}-in-${state.space}.png`
+        link.click()
+        setTimeout(() => URL.revokeObjectURL(link.href), 10000)
+      })
+    })
+
+    new ResizeObserver(() => { dirty = true }).observe(scene)
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { dirty = true })
+    requestAnimationFrame(tick)
+})()
+  </script>
 </body>
 </html>

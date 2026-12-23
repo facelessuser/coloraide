@@ -1,0 +1,2219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ColorAide Blends</title>
+  <style>
+    /* The interface is strictly achromatic so that it doesn't bias how the colors are perceived. */
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#d6d6d6, #242424);
+      --raised: light-dark(#e6e6e6, #303030);
+      --field: light-dark(#f6f6f6, #1a1a1a);
+      --line: light-dark(#a8a8a8, #505050);
+      --text: light-dark(#161616, #f0f0f0);
+      --muted: light-dark(#4c4c4c, #b4b4b4);
+      --check: repeating-conic-gradient(#c8c8c8 0 25%, #fff 0 50%) 0 0 / 16px 16px;
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Roboto Mono", monospace;
+      --gutter: 172px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.45 "Helvetica Neue", Helvetica, "Segoe UI", Arial, sans-serif;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    header, main, footer {
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 16px 24px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 24px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    p {
+      margin: 0;
+    }
+
+    .tip {
+      padding-right: 28px;
+    }
+
+    .hint, .note {
+      color: var(--muted);
+    }
+
+    .note {
+      font-size: 13px;
+    }
+
+    main {
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+
+    fieldset {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 400px;
+      gap: 24px 32px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      min-width: 0;
+    }
+
+    fieldset:disabled {
+      opacity: 0.45;
+    }
+
+    #status:empty {
+      display: none;
+    }
+
+    #status {
+      margin-bottom: 16px;
+      padding: 8px 14px;
+      background: var(--field);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+
+    label {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    input, select, button {
+      min-width: 0;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+      color: var(--text);
+      font: inherit;
+    }
+
+    input[type="text"], output, code {
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    input[type="range"], input[type="checkbox"] {
+      height: auto;
+      padding: 0;
+      accent-color: var(--text);
+    }
+
+    button {
+      cursor: pointer;
+      background: var(--raised);
+    }
+
+    button:disabled, select:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    :is(input, select, button):focus-visible {
+      outline: 2px solid var(--text);
+      outline-offset: 1px;
+    }
+
+    input[aria-invalid="true"] {
+      border: 2px dashed var(--text);
+    }
+
+    /* Palette and settings */
+    #setup {
+      grid-column: 1 / -1;
+      display: grid;
+      gap: 14px;
+    }
+
+    #palette {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 8px;
+    }
+
+    .color {
+      display: grid;
+      grid-template-columns: 40px minmax(0, 1fr) 30px;
+    }
+
+    .color > * {
+      border-radius: 0;
+    }
+
+    .color > :first-child {
+      border-radius: 6px 0 0 6px;
+    }
+
+    .color > :last-child {
+      border-radius: 0 6px 6px 0;
+      padding: 0;
+    }
+
+    .color > * + * {
+      border-left: 0;
+    }
+
+    .well {
+      position: relative;
+      height: 34px;
+      border: 1px solid var(--line);
+      background: linear-gradient(var(--color) 0 100%), var(--check);
+      overflow: hidden;
+    }
+
+    .well:focus-within {
+      outline: 2px solid var(--text);
+      outline-offset: 1px;
+    }
+
+    .well input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    #settings {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+    }
+
+    #settings label {
+      display: grid;
+      gap: 4px;
+      align-content: start;
+    }
+
+    #settings input[type="range"] {
+      margin: 9px 0;
+      width: 100%;
+    }
+
+    #checks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 22px;
+    }
+
+    #checks label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--text);
+    }
+
+    /* Interpolation */
+    section {
+      display: grid;
+      gap: 12px;
+      align-content: start;
+      min-width: 0;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: var(--gutter) minmax(0, 1fr);
+      align-items: center;
+    }
+
+    #track {
+      position: relative;
+      display: grid;
+      gap: 14px;
+    }
+
+    .paint {
+      position: relative;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: ew-resize;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #ribbon {
+      height: 76px;
+      background: var(--check);
+      border-radius: 4px;
+    }
+
+    #ribbon canvas {
+      border-radius: 4px;
+    }
+
+    #plots {
+      height: calc(var(--rows, 3) * 104px);
+    }
+
+    #names {
+      display: grid;
+      grid-auto-rows: 104px;
+      height: 100%;
+      font: 13px/1.4 var(--mono);
+    }
+
+    #names div {
+      align-self: center;
+    }
+
+    #names b {
+      display: block;
+      font-size: 14px;
+    }
+
+    .handle, .dot {
+      position: absolute;
+      left: 0;
+      top: 0;
+      border-radius: 50%;
+      border: 3px solid #fff;
+      box-shadow: 0 0 0 1.5px #000, inset 0 0 0 1px #000;
+      background: linear-gradient(var(--color) 0 100%), var(--check);
+      touch-action: none;
+    }
+
+    .handle {
+      width: 26px;
+      height: 26px;
+      margin: -13px 0 0 -13px;
+      cursor: grab;
+    }
+
+    .dot {
+      width: 16px;
+      height: 16px;
+      margin: -8px 0 0 -8px;
+      border-width: 2px;
+      cursor: ns-resize;
+    }
+
+    /* A larger area to grab */
+    .dot::after {
+      content: "";
+      position: absolute;
+      inset: -8px;
+    }
+
+    /* Undefined channels have no value of their own */
+    .dot.undefined {
+      background: var(--bg);
+      border-style: dotted;
+      border-color: var(--text);
+      box-shadow: none;
+    }
+
+    :is(.handle, .dot, #probe, #shape):focus-visible {
+      outline: 3px solid var(--text);
+      outline-offset: 3px;
+      z-index: 2;
+    }
+
+    #probe {
+      position: absolute;
+      left: 0;
+      top: -6px;
+      bottom: -6px;
+      width: 2px;
+      margin-left: -1px;
+      background: #fff;
+      box-shadow: 0 0 0 1px #000;
+      pointer-events: none;
+    }
+
+    #methods {
+      display: grid;
+      gap: 3px;
+    }
+
+    .method {
+      height: 28px;
+      padding: 0;
+      border: 0;
+      border-radius: 4px;
+      background: none;
+      text-align: left;
+      font: 13px/1 var(--mono);
+      color: var(--muted);
+    }
+
+    .method:hover, .method[aria-pressed="true"] {
+      color: var(--text);
+    }
+
+    .method[aria-pressed="true"] {
+      font-weight: 700;
+    }
+
+    .method span::before {
+      content: "";
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      margin-right: 7px;
+      border-radius: 50%;
+      border: 1px solid var(--muted);
+    }
+
+    .method[aria-pressed="true"] span::before {
+      background: var(--text);
+      border-color: var(--text);
+    }
+
+    .method div {
+      height: 22px;
+      background: var(--check);
+      transition: height 0.12s;
+    }
+
+    .method[aria-pressed="true"] div {
+      height: 28px;
+    }
+
+    /* Results */
+    .result {
+      display: grid;
+      grid-template-columns: 56px minmax(0, 1fr);
+      gap: 0 12px;
+      align-items: center;
+    }
+
+    .chip {
+      height: 44px;
+      border-radius: 6px;
+      background: linear-gradient(var(--color, transparent) 0 100%), var(--check);
+    }
+
+    .result output {
+      display: block;
+      overflow-wrap: anywhere;
+    }
+
+    /* Mixing */
+    #shape {
+      width: 100%;
+      aspect-ratio: 1;
+      cursor: crosshair;
+    }
+
+    #puck, #twin {
+      position: absolute;
+      left: 0;
+      top: 0;
+      border-radius: 50%;
+      pointer-events: none;
+      box-shadow: 0 0 0 1.5px #000, inset 0 0 0 1px #000;
+      border: 3px solid #fff;
+      background: linear-gradient(var(--color, transparent) 0 100%), var(--check);
+    }
+
+    #puck {
+      width: 30px;
+      height: 30px;
+      margin: -15px 0 0 -15px;
+    }
+
+    #twin {
+      width: 14px;
+      height: 14px;
+      margin: -7px 0 0 -7px;
+      border-width: 2px;
+      background: #fff;
+    }
+
+    #modes {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    #modes button {
+      display: grid;
+      gap: 5px;
+      height: auto;
+      padding: 5px 5px 7px;
+      font-size: 13px;
+    }
+
+    #modes button[aria-pressed="true"] {
+      border-color: var(--text);
+      box-shadow: inset 0 0 0 1px var(--text);
+      font-weight: 700;
+    }
+
+    #weights {
+      display: grid;
+      gap: 6px;
+    }
+
+    .weight {
+      display: grid;
+      grid-template-columns: 22px minmax(0, 1fr) 48px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .weight .chip {
+      height: 22px;
+      border-radius: 50%;
+    }
+
+    .weight output {
+      text-align: right;
+    }
+
+    #code {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+      gap: 16px 32px;
+    }
+
+    .snippet {
+      position: relative;
+      min-width: 0;
+    }
+
+    .snippet pre {
+      margin: 0;
+      height: 100%;
+      padding: 12px 84px 12px 14px;
+      background: var(--field);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .snippet button {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      height: 28px;
+      font-size: 13px;
+    }
+
+    footer {
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (max-width: 940px) {
+      fieldset {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      #mixing {
+        width: 100%;
+        max-width: 520px;
+        margin: 0 auto;
+      }
+    }
+
+    @media (max-width: 640px) {
+      :root {
+        --gutter: 74px;
+      }
+
+      header, main, footer {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      .tip {
+        padding-right: 16px;
+        font-size: 11px;
+      }
+
+      .method {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 4px;
+        height: auto;
+        padding: 4px 0;
+      }
+
+      /* Keep these in line with everything else */
+      .method div {
+        margin-left: var(--gutter);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .method div {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ColorAide Blends</h1>
+    <p class="hint">Interpolation travels through colors in order. Weighted mixing stirs them together all at once.</p>
+  </header>
+  <main>
+    <div id="status" role="status">Loading Python and ColorAide…</div>
+    <fieldset id="panel" disabled>
+      <div id="setup">
+        <div id="palette"></div>
+        <div id="settings">
+          <label>Palette <select id="preset"></select></label>
+          <label>Color space <select id="space"></select></label>
+          <label>Hue fix-up <select id="hue"></select></label>
+          <label>Easing <select id="ease"></select></label>
+          <label><span>Steps: <output id="steps-text"></output></span> <input id="steps" type="range" min="1" max="24" step="1"></label>
+          <label>Gamut mapping <select id="gmap"></select></label>
+        </div>
+        <div id="checks">
+          <label><input id="loop" type="checkbox"> Return to the first color</label>
+          <label><input id="premultiplied" type="checkbox"> Premultiplied alpha</label>
+          <label><input id="powerless" type="checkbox"> Powerless hues</label>
+          <label><input id="carryforward" type="checkbox"> Carry undefined channels forward</label>
+        </div>
+        <p id="lesson" class="note"></p>
+      </div>
+
+      <section id="path">
+        <h2>In order: interpolation</h2>
+        <div class="result">
+          <div class="chip" id="path-chip"></div>
+          <div><span class="note" id="path-note"></span><output id="path-text"></output></div>
+        </div>
+        <div id="track">
+          <div class="row">
+            <div class="note tip">Drag stops, or drag past a neighbor to swap</div>
+            <div id="ribbon" class="paint"><canvas></canvas><div id="handles"></div></div>
+          </div>
+          <div class="row">
+            <div id="names"></div>
+            <div id="plots" class="paint"><canvas></canvas><div id="dots"></div></div>
+          </div>
+          <div id="methods" role="group" aria-label="Interpolation method"></div>
+          <div id="probe" role="slider" tabindex="0" aria-label="Position in the interpolation" aria-valuemin="0" aria-valuemax="100"></div>
+        </div>
+        <p id="ghost-note" class="note"></p>
+      </section>
+
+      <section id="mixing">
+        <h2>All at once: weighted mixing</h2>
+        <div id="shape" class="paint" role="application" tabindex="0" aria-label="Mix. Use the arrow keys to move.">
+          <canvas></canvas><div id="twin"></div><div id="puck"></div>
+        </div>
+        <p id="seam" class="note"></p>
+        <div id="modes" role="group" aria-label="How to mix"></div>
+        <div><output id="mix-text"></output></div>
+        <div id="weights"></div>
+        <p id="reach" class="note"></p>
+      </section>
+
+      <div id="code">
+        <div class="snippet"><pre><code id="path-code"></code></pre><button type="button" data-copy="path-code">Copy</button></div>
+        <div class="snippet"><pre><code id="mix-code"></code></pre><button type="button" data-copy="mix-code">Copy</button></div>
+      </div>
+    </fieldset>
+  </main>
+  <footer>
+    Created with <a href="../demos/" target="_blank" rel="noopener">ColorAide</a>.
+    Copyright &copy; 2020 - 2026 <a href="https://github.com/facelessuser">Isaac Muse</a>
+  </footer>
+
+  <!--
+    All color math happens in Python, in a worker, so that dragging never waits on it.
+    Previews of the other methods, and the shape, are filled in progressively and are abandoned if something changes.
+  -->
+  <script type="text/plain" id="worker-python">
+import json
+import math
+from coloraide.everything import ColorAll as Color
+from coloraide import ease, ease_in, ease_out, ease_in_out, stop
+from coloraide.interpolate import carryforward_convert
+
+EASING = {'linear': None, 'ease': ease, 'ease_in': ease_in, 'ease_out': ease_out, 'ease_in_out': ease_in_out}
+MODES = ('weighted', 'spectral', 'average')
+
+job = {}
+
+
+def info():
+    """Describe what is available."""
+
+    return json.dumps({
+        'spaces': {
+            name: {
+                'polar': cs.is_polar(),
+                'channels': [
+                    {'name': str(c), 'low': c.low, 'high': c.high, 'hue': cs.is_polar() and i == cs.hue_index()}
+                    for i, c in enumerate(cs.channels)
+                ]
+            } for name, cs in sorted(Color.CS_MAP.items())
+        },
+        'methods': list(Color.INTERPOLATE_MAP),
+        'gmap': sorted([*Color.FIT_MAP, 'clip']),
+        'easing': list(EASING)
+    })
+
+
+def nullable(values):
+    """JSON has no concept of NaN."""
+
+    return [v if math.isfinite(v) else None for v in values]
+
+
+def parse(value):
+    """Colors are either text or, if a channel was dragged, raw coordinates."""
+
+    if isinstance(value, str):
+        return Color(value)
+    coords = [math.nan if v is None else v for v in value['coords']]
+    return Color(value['space'], coords[:-1], coords[-1])
+
+
+def paint(color):
+    """Get RGB for the canvas, alpha, and whether the color had to be gamut mapped."""
+
+    try:
+        c = color.convert(job['display'])
+        mapped = not c.in_gamut(tolerance=0.001)
+        c.fit(method=job['gmap'])
+        if job['display'] != job['canvas']:
+            c.convert(job['canvas'], in_place=True)
+        rgb = c[:-1]
+        rgb = [0.0 if math.isnan(v) else v for v in rgb]
+        if all(math.isfinite(v) for v in rgb):
+            a = c.alpha(nans=False)
+            return [*(min(1.0, max(0.0, v)) for v in rgb), min(1.0, max(0.0, a)), int(mapped)]
+    except (ValueError, ArithmeticError):
+        pass
+    # Results that a color space cannot resolve
+    return [0.5, 0.5, 0.5, 1.0, 1]
+
+
+def css(color):
+    """Get CSS for the display."""
+
+    r, g, b, a, _ = paint(color)
+    return f"color({job['canvas']} {r:.5f} {g:.5f} {b:.5f} / {a:.5f})"
+
+
+def resolve(color):
+    """Convert a color to the interpolation space in the same way that interpolation does."""
+
+    space = job['space']
+    cs = Color.CS_MAP[space]
+    hue = cs.hue_index() if cs.is_polar() else -1
+    c = color.clone()
+    if job['carryforward']:
+        carryforward_convert(c, space, hue, job['powerless'])
+    elif c.space() != space:
+        c.convert(space, in_place=True)
+    elif job['powerless'] and hue >= 0 and c.is_achromatic():
+        c[hue] = math.nan
+    return c
+
+
+def options(method):
+    """
+    Interpolation options.
+
+    Spectral methods always process colors in XYZ, so the color space only applies to the output.
+    """
+
+    spectral = method.startswith('spectral')
+    return {
+        'space': None if spectral else job['space'],
+        'out_space': job['space'],
+        'method': method,
+        'hue': job['hue'],
+        'premultiplied': job['premultiplied'],
+        'powerless': job['powerless'],
+        'carryforward': job['carryforward']
+    }
+
+
+def build(method):
+    """Create the interpolation."""
+
+    colors = [stop(c, s) for c, s in zip(job['parsed'], job['stops'])]
+    if job['loop']:
+        colors.append(stop(job['parsed'][0], 1.0))
+    args = {**options(method), 'progress': EASING[job['ease']]}
+    if job['steps'] > 1:
+        return Color.discrete(colors, steps=job['steps'], **args)
+    return Color.interpolate(colors, **args)
+
+
+def mix(mode, weights):
+    """Mix all of the colors."""
+
+    if mode == 'average':
+        return Color.average(
+            job['parsed'],
+            weights,
+            space=job['space'],
+            premultiplied=job['premultiplied'],
+            carryforward=job['carryforward']
+        )
+    return Color.weighted_mix(job['parsed'], weights, **options('linear' if mode == 'weighted' else 'spectral'))
+
+
+def configure(data):
+    """Take in what the page currently shows."""
+
+    msg = json.loads(data)
+    parsed = []
+    for i, c in enumerate(msg['colors']):
+        try:
+            parsed.append(parse(c))
+        except Exception as e:
+            return json.dumps({'invalid': i, 'message': str(e)})
+    job.update(msg)
+    job['parsed'] = parsed
+
+    return json.dumps({
+        'colors': [
+            {
+                'text': c.to_string(fit=False, none=True, color=c.space().startswith('--')),
+                'css': css(c),
+                'hex': c.convert('srgb').to_string(hex=True, fit='clip', alpha=False),
+                'coords': nullable(resolve(c)[:])
+            } for c in parsed
+        ]
+    })
+
+
+def path(method, count):
+    """
+    Sample an interpolation.
+
+    Each sample is the coordinates in the current color space (alpha is last) and what to paint.
+    """
+
+    i = build(method)
+    samples = []
+    for n in range(count):
+        c = i(n / (count - 1))
+        samples.append([nullable(c[:]), paint(c)])
+    return json.dumps(samples)
+
+
+def seam():
+    """Find the largest difference between interpolating and mixing the same amount of two neighbors."""
+
+    i = build(job['method'])
+    count = len(job['parsed'])
+    stops = [*job['stops'], *([1.0] if job['loop'] else [])]
+    worst = 0.0
+    for n in range(len(stops) - 1):
+        a, b = stops[n:n + 2]
+        if b - a < 1e-6:
+            continue
+        for k in range(1, 8):
+            weights = [0.0] * count
+            weights[n] = 1 - k / 8
+            weights[(n + 1) % count] = k / 8
+            d = i(a + (b - a) * k / 8).delta_e(mix(job['mode'], weights), method='ok')
+            if math.isfinite(d):
+                worst = max(worst, d)
+    return worst
+
+
+def text(color):
+    """Color as text."""
+
+    return color.to_string(fit=False, none=True)
+
+
+def results(position, weights):
+    """Resolve the exact colors that are selected."""
+
+    p = build(job['method'])(position)
+    w = json.loads(weights)
+    mixes = {}
+    for mode in MODES:
+        c = mix(mode, w)
+        mixes[mode] = {'css': css(c), 'text': text(c)}
+    return json.dumps({'path': {'css': css(p), 'text': text(p), 'coords': nullable(p[:])}, 'mixes': mixes})
+
+
+def swirl(mode, weights):
+    """Mix a list of weights for the shape."""
+
+    samples = []
+    for w in json.loads(weights):
+        try:
+            samples.append(paint(mix(mode, w)))
+        except (ValueError, ArithmeticError):
+            samples.append([0.5, 0.5, 0.5, 1.0, 1])
+    return json.dumps(samples)
+  </script>
+
+  <!-- Used by both the page and the worker -->
+  <script id="geometry">
+// The shape spans from -1 to 1 in both directions with y pointing down. Two colors get a bar instead of a polygon.
+const BAR = 0.42
+
+function corners(count) {
+  if (count === 2) {
+    return [[-1, 0], [1, 0]]
+  }
+  const turn = Math.PI * 2 / count
+  const start = -Math.PI / 2 - (count % 2 ? 0 : turn / 2)
+  return Array.from({length: count}, (_, i) => [Math.cos(start + turn * i), Math.sin(start + turn * i)])
+}
+
+// Move a point inside of the shape and return how far it had to move.
+function contain(verts, [x, y]) {
+  if (verts.length === 2) {
+    const p = [Math.min(1, Math.max(-1, x)), Math.min(BAR, Math.max(-BAR, y))]
+    return {point: p, moved: Math.hypot(p[0] - x, p[1] - y)}
+  }
+  let best = null
+  let outside = false
+  verts.forEach((a, i) => {
+    const b = verts[(i + 1) % verts.length]
+    const [dx, dy] = [b[0] - a[0], b[1] - a[1]]
+    if (dx * (y - a[1]) - dy * (x - a[0]) < 0) {
+      outside = true
+    }
+    const u = Math.min(1, Math.max(0, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy)))
+    const point = [a[0] + dx * u, a[1] + dy * u]
+    const moved = Math.hypot(point[0] - x, point[1] - y)
+    if (!best || moved < best.moved) {
+      best = {point, moved, edge: i, u}
+    }
+  })
+  return outside ? best : {point: [x, y], moved: 0}
+}
+
+// Wachspress coordinates: weights that reproduce the point when averaging the corners. Along an edge, only the two
+// colors of that edge have weight, which is exactly what interpolating between two colors does.
+function weigh(verts, [x, y]) {
+  if (verts.length === 2) {
+    return [(1 - x) / 2, (1 + x) / 2]
+  }
+  const n = verts.length
+  const areas = verts.map((a, i) => {
+    const b = verts[(i + 1) % n]
+    const area = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])
+    return area < 1e-9 ? 0 : area
+  })
+  const raw = verts.map((_, i) => areas.reduce((t, a, j) => j === i || j === (i + n - 1) % n ? t : t * a, 1))
+  const total = raw.reduce((t, w) => t + w, 0)
+  return raw.map(w => w / total)
+}
+  </script>
+
+  <script type="text/plain" id="worker-js">
+import {loadPyodide} from 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.mjs'
+
+const SIZE = 57
+const STEPS = [8, 4, 2, 1]
+let pending = null
+let wake = null
+let begin = null
+const started = new Promise(resolve => { begin = resolve })
+const channel = new MessageChannel()
+
+self.onmessage = e => {
+  if (e.data.init) {
+    begin(e.data.init)
+    return
+  }
+  pending = e.data
+  if (wake) {
+    wake()
+    wake = null
+  }
+}
+
+// Give messages a chance to arrive without the throttling of `setTimeout`
+const breathe = () => new Promise(resolve => {
+  channel.port1.onmessage = resolve
+  channel.port2.postMessage(0)
+})
+
+async function run() {
+  const init = await started
+  const pyodide = await loadPyodide({fullStdLib: false})
+  await pyodide.loadPackage(init.wheel)
+  pyodide.runPython(init.python)
+  const get = name => {
+    const f = pyodide.globals.get(name)
+    return (...args) => f(...args)
+  }
+  const [info, configure, path, seam, results, swirl] =
+    ['info', 'configure', 'path', 'seam', 'results', 'swirl'].map(get)
+  const about = JSON.parse(info())
+  self.postMessage({type: 'ready', ...about})
+
+  let main = ''
+  let seamKey = ''
+  let previews = {key: '', done: new Set()}
+  let shape = {key: '', pass: 0}
+
+  async function render(msg) {
+    const colors = JSON.parse(configure(JSON.stringify(msg)))
+    if ('invalid' in colors) {
+      self.postMessage({type: 'invalid', index: colors.invalid, message: colors.message, id: msg.id})
+      return
+    }
+    const {epoch, space, hue, premultiplied, powerless, carryforward, gmap, display} = msg
+    const shared = JSON.stringify([epoch, msg.colors, space, hue, premultiplied, powerless, carryforward, gmap, display])
+    const route = JSON.stringify([shared, msg.stops, msg.loop, msg.steps, msg.ease])
+
+    // What is being dragged comes first
+    const reply = {type: 'state', id: msg.id, epoch, method: msg.method, ...colors}
+    if (main !== route + msg.method) {
+      reply.samples = JSON.parse(path(msg.method, 257))
+      main = route + msg.method
+    }
+    Object.assign(reply, JSON.parse(results(msg.position, JSON.stringify(msg.weights))))
+    self.postMessage(reply)
+    await breathe()
+
+    const start = performance.now()
+    const interrupted = first => pending && (!first || performance.now() - start > 120)
+
+    if (shape.key !== shared + msg.mode) {
+      shape = {key: shared + msg.mode, pass: 0, data: new Float32Array(SIZE * SIZE * 4)}
+    }
+    if (previews.key !== route) {
+      previews = {key: route, done: new Set()}
+    }
+
+    const verts = corners(msg.colors.length)
+    const at = n => (n / (SIZE - 1) * 2 - 1) * 1.02
+
+    async function fill() {
+      const pass = shape.pass
+      const step = STEPS[pass]
+      const prev = pass ? STEPS[pass - 1] : 0
+      const reach = step * 2.04 / (SIZE - 1) * 1.5
+      for (let row = 0; row < SIZE; row += step) {
+        const spots = []
+        const weights = []
+        for (let col = 0; col < SIZE; col += step) {
+          const {point, moved} = contain(verts, [at(col), at(row)])
+          // Only visit what previous passes did not, unless it was too far outside of the shape to matter
+          if (moved < reach && (!prev || row % prev || col % prev)) {
+            spots.push((row * SIZE + col) * 4)
+            weights.push(weigh(verts, point))
+          }
+        }
+        if (spots.length) {
+          const mixed = JSON.parse(swirl(msg.mode, JSON.stringify(weights)))
+          spots.forEach((spot, n) => shape.data.set(mixed[n].slice(0, 4), spot))
+        }
+        await breathe()
+        if (interrupted(!pass)) {
+          return false
+        }
+      }
+      shape.pass++
+      self.postMessage({type: 'shape', epoch, step, size: SIZE, data: shape.data})
+      return true
+    }
+
+    if (!shape.pass && !await fill()) {
+      return
+    }
+    for (const method of about.methods) {
+      if (!previews.done.has(method)) {
+        self.postMessage({type: 'preview', epoch, method, samples: JSON.parse(path(method, 97))})
+        previews.done.add(method)
+        await breathe()
+        if (interrupted(true)) {
+          return
+        }
+      }
+    }
+    if (seamKey !== route + msg.method + msg.mode) {
+      self.postMessage({type: 'seam', epoch, value: seam()})
+      seamKey = route + msg.method + msg.mode
+      await breathe()
+    }
+    while (shape.pass < STEPS.length) {
+      if (interrupted() || !await fill()) {
+        return
+      }
+    }
+  }
+
+  while (true) {
+    if (!pending) {
+      await new Promise(resolve => { wake = resolve })
+    }
+    const msg = pending
+    pending = null
+    try {
+      await render(msg)
+    } catch (err) {
+      main = ''
+      self.postMessage({type: 'error', id: msg.id, message: String(err)})
+    }
+  }
+}
+
+run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
+  </script>
+
+  <script>
+(() => {
+    let package = 'coloraide-8.17.4-py3-none-any.whl'
+    package = new URL(`../playground/${package}`, window.location.href).href
+
+    const $ = id => document.getElementById(id)
+    const MAX = 8
+    const ROW = 104
+    const HUES = ['shorter', 'longer', 'increasing', 'decreasing', 'specified']
+    const MODES = {weighted: 'Weighted mix', spectral: 'Like paint', average: 'Average'}
+    const CHECKS = ['loop', 'premultiplied', 'powerless', 'carryforward']
+    const DEFAULTS = {
+      space: 'oklab', method: 'natural', hue: 'shorter', ease: 'linear', steps: 1, mode: 'weighted',
+      loop: false, premultiplied: true, powerless: false, carryforward: false
+    }
+
+    const PRESETS = {
+      'Crayons': {
+        colors: ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93'],
+        lesson: 'Compare how each method turns a corner. Linear changes direction abruptly at every color, while the splines bend through, or near, them.'
+      },
+      'Paint': {
+        colors: ['#002185', '#fcd200', '#ffffee'], method: 'spectral', mode: 'spectral',
+        lesson: 'Spectral mixing imitates how pigments absorb and scatter light, so blue and yellow make green. Switch to linear, and Weighted mix, to see light mix instead.'
+      },
+      'Plateaus': {
+        colors: ['#1d3557', '#a8dadc', '#a8dadc', '#e63946', '#e63946', '#f1faee'], method: 'natural',
+        lesson: 'Between two identical colors, natural and catrom overshoot and invent new ones. Monotone stays flat, and bspline only passes near the colors.'
+      },
+      'Fading out': {
+        colors: ['#e63946', 'rgb(255 214 10 / 0)', '#1d3557'], method: 'linear',
+        lesson: 'Turn off premultiplied alpha, and the transparent yellow bleeds into colors that it should barely affect.'
+      },
+      'Undefined channels': {
+        colors: ['oklch(0.4 0.15 20)', 'oklch(none 0.15 100)', 'oklch(none 0.15 180)', 'oklch(0.9 0.15 260)'],
+        space: 'oklch', method: 'continuous',
+        lesson: 'The two middle colors have no lightness of their own, which are the hollow dots. Continuous interpolates across the gap, while linear only borrows from a direct neighbor.'
+      },
+      'Around the wheel': {
+        colors: ['oklch(0.75 0.14 30)', 'oklch(0.75 0.14 90)'], space: 'oklch', method: 'linear', hue: 'longer',
+        lesson: 'In spaces with a hue, there is more than one way around. Try the other hue fix-ups, or a space without a hue.'
+      }
+    }
+
+    // Determine the display's gamut
+    let display = 'srgb'
+    if (CSS.supports('color: color(display-p3 1 0 0)')) {
+      if (window.matchMedia('(color-gamut: rec2020)').matches) {
+        display = 'rec2020'
+      } else if (window.matchMedia('(color-gamut: p3)').matches) {
+        display = 'display-p3'
+      }
+    }
+
+    // Canvas is limited to sRGB and Display P3
+    let canvasSpace = display === 'srgb' ? 'srgb' : 'display-p3'
+    const contexts = {}
+    const context = canvas => {
+      const ctx = canvas.getContext('2d', {colorSpace: canvasSpace})
+      if (!ctx.getContextAttributes || ctx.getContextAttributes().colorSpace !== canvasSpace) {
+        canvasSpace = 'srgb'
+      }
+      return ctx
+    }
+    for (const id of ['ribbon', 'plots', 'shape']) {
+      contexts[id] = context($(id).querySelector('canvas'))
+    }
+
+    const state = {...DEFAULTS, colors: [], stops: [], weights: [], position: 0.42, gmap: 'clip', preset: ''}
+    let about = null
+    let looks = []
+    let samples = []
+    let previews = {}
+    let result = null
+    let swirl = null
+    let ghost = ''
+    let ranges = []
+    let frozen = false
+    let msgId = 0
+    // Changes whenever everything that was sampled is thrown out
+    let epoch = 0
+    let frame = 0
+    let urlTimer = 0
+    // Something to say after recovering from a bad color
+    let notice = ''
+    // The colors that were last known to be good
+    let valid = []
+
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
+    const even = (count, loop) => Array.from({length: count}, (_, i) => i / (loop ? count : count - 1))
+    const channels = () => about.spaces[state.space].channels
+    const isEven = () => even(state.colors.length, state.loop).every((s, i) => Math.abs(s - state.stops[i]) < 5e-4)
+    const spectral = method => method.startsWith('spectral')
+    const format = v => v === null ? 'none' : Math.abs(v) < 1e-8 ? '0' : String(Number(v.toPrecision(4)))
+    const setColor = (el, css) => el.style.setProperty('--color', css)
+    const place = (el, x, y) => { el.style.transform = `translate(${x}px, ${y}px)` }
+
+    // ---- Worker ----
+
+    const source = new Blob([$('geometry').textContent, $('worker-js').textContent], {type: 'text/javascript'})
+    const worker = new Worker(URL.createObjectURL(source), {type: 'module'})
+    worker.postMessage({init: {wheel: package, python: $('worker-python').textContent}})
+
+    function send() {
+      const {preset, ...rest} = state
+      worker.postMessage({id: ++msgId, epoch, ...rest, display, canvas: canvasSpace})
+      code()
+      clearTimeout(urlTimer)
+      urlTimer = setTimeout(remember, 300)
+    }
+
+    worker.onerror = e => {
+      $('status').textContent = `The color engine could not start. ${e.message || 'Check your connection and reload.'}`
+    }
+
+    worker.onmessage = ({data}) => {
+      if (data.epoch !== undefined && data.epoch !== epoch) {
+        return
+      }
+      if (data.type === 'ready') {
+        setup(data)
+      } else if (data.type === 'failed') {
+        $('status').textContent = `ColorAide could not be loaded. Reload to try again. (${data.message.slice(0, 200)})`
+      } else if (data.type === 'error') {
+        if (data.id === msgId) {
+          $('status').textContent = `This combination could not be resolved. (${data.message.trim().split('\n').pop()})`
+        }
+      } else if (data.type === 'invalid') {
+        if (data.id === msgId) {
+          const input = $('palette').querySelectorAll('input[type="text"]')[data.index]
+          if (input) {
+            input.setAttribute('aria-invalid', 'true')
+          }
+          $('status').textContent = `Color ${data.index + 1} isn't a color that ColorAide understands.`
+          if (samples.length) {
+            state.colors = [...valid]
+          } else {
+            // There is nothing to fall back to, such as when the URL is bad
+            notice = $('status').textContent
+            state.colors[data.index] = '#808080'
+            send()
+          }
+        }
+      } else if (data.type === 'state') {
+        update(data)
+      } else if (data.type === 'preview') {
+        previews[data.method] = unwrap(data.samples, data.method)
+        strip(data.method)
+        schedule()
+      } else if (data.type === 'seam') {
+        const same = data.value < 0.001
+        $('seam').textContent = 'The rim is the interpolation, and the inside is the mix. ' + (same ?
+          'There is no seam, as mixing two neighbors is the same as interpolating between them.' :
+          `The seam is where they disagree, by as much as ${data.value.toFixed(3)} ΔEOK.`)
+      } else if (data.type === 'shape') {
+        swirl = texture(data)
+        schedule()
+      }
+    }
+
+    function unwrap(list, method) {
+      // Converting to a space with a hue, as spectral does, wraps the hue, but a curve should be continuous
+
+      const hue = channels().findIndex(c => c.hue)
+      if (hue >= 0 && spectral(method)) {
+        const turn = channels()[hue].high
+        let last = null
+        for (const [coords] of list) {
+          if (coords[hue] !== null) {
+            if (last !== null) {
+              coords[hue] += Math.round((last - coords[hue]) / turn) * turn
+            }
+            last = coords[hue]
+          }
+        }
+      }
+      return list
+    }
+
+    function update(data) {
+      if (data.samples) {
+        samples = unwrap(data.samples, data.method)
+      }
+      looks = data.colors
+      result = data
+      if (data.id === msgId) {
+        valid = [...state.colors]
+        $('status').textContent = notice
+        notice = ''
+      }
+      refresh()
+    }
+
+    // ---- State ----
+
+    function structure() {
+      // Rebuild everything that depends on how many colors and channels there are
+
+      const count = state.colors.length
+      $('palette').replaceChildren(...state.colors.map((_, i) => {
+        const row = document.createElement('div')
+        row.className = 'color'
+        row.innerHTML = `
+          <div class="well"><input type="color" aria-label="Pick color ${i + 1}"></div>
+          <input type="text" spellcheck="false" autocomplete="off" aria-label="Color ${i + 1}">
+          <button type="button" aria-label="Remove color ${i + 1}" title="Remove">×</button>`
+        const [pick, text] = row.querySelectorAll('input')
+        const button = row.querySelector('button')
+        pick.addEventListener('input', () => change(i, pick.value))
+        text.addEventListener('change', () => change(i, text.value))
+        button.disabled = count <= 2
+        button.addEventListener('click', () => resize(i))
+        return row
+      }))
+      if (count < MAX) {
+        const add = document.createElement('button')
+        add.type = 'button'
+        add.textContent = 'Add a color'
+        add.addEventListener('click', () => resize())
+        $('palette').append(add)
+      }
+
+      $('handles').replaceChildren(...state.colors.map((_, i) => {
+        const el = document.createElement('div')
+        el.className = 'handle'
+        slider(el, `Stop of color ${i + 1}`, 0, 100)
+        el.addEventListener('pointerdown', e => dragStop(e, i))
+        el.addEventListener('keydown', e => {
+          const step = arrows(e, 'ArrowLeft', 'ArrowRight')
+          if (step) {
+            const moved = moveStop(i, state.stops[i] + step * 0.01)
+            $('handles').children[moved].focus()
+          }
+        })
+        return el
+      }))
+
+      $('weights').replaceChildren(...state.colors.map((_, i) => {
+        const row = document.createElement('div')
+        row.className = 'weight'
+        row.innerHTML = `<div class="chip"></div>
+          <input type="range" min="0" max="1" step="0.01" aria-label="Weight of color ${i + 1}"><output></output>`
+        const input = row.querySelector('input')
+        input.addEventListener('input', () => {
+          state.weights[i] = Number(input.value)
+          send()
+          schedule()
+        })
+        return row
+      }))
+      $('reach').textContent = count > 3 ?
+        'A flat shape can only reach some mixes of more than three colors. The sliders can reach all of them.' : ''
+
+      const names = [...channels()]
+      $('names').replaceChildren(...names.map(c => {
+        const el = document.createElement('div')
+        el.innerHTML = '<b></b><span></span>'
+        el.firstChild.textContent = c.name
+        return el
+      }))
+      $('track').style.setProperty('--rows', names.length)
+      $('dots').replaceChildren(...names.flatMap((c, j) => state.colors.map((_, i) => {
+        const el = document.createElement('div')
+        el.className = 'dot'
+        slider(el, `${c.name} of color ${i + 1}`)
+        el.addEventListener('pointerdown', e => dragDot(e, i, j))
+        el.addEventListener('keydown', e => {
+          const step = arrows(e, 'ArrowDown', 'ArrowUp')
+          if (step && ranges[j]) {
+            const [low, high] = ranges[j]
+            setChannel(i, j, dotValue(i, j).value + step * (high - low) * 0.02)
+          }
+        })
+        return el
+      })))
+    }
+
+    function slider(el, label, min, max) {
+      el.tabIndex = 0
+      el.setAttribute('role', 'slider')
+      el.setAttribute('aria-label', label)
+      if (max !== undefined) {
+        el.setAttribute('aria-valuemin', min)
+        el.setAttribute('aria-valuemax', max)
+      }
+    }
+
+    function arrows(e, less, more) {
+      const step = e.key === less ? -1 : e.key === more ? 1 : 0
+      if (step) {
+        e.preventDefault()
+      }
+      return step * (e.shiftKey ? 5 : 1)
+    }
+
+    function reset() {
+      // The number of colors, or the channels, have changed so nothing on hand applies any more
+
+      epoch++
+      samples = []
+      previews = {}
+      looks = []
+      result = null
+      swirl = null
+      ranges = []
+      structure()
+      send()
+      schedule()
+    }
+
+    function change(i, value) {
+      state.colors[i] = value
+      send()
+    }
+
+    function resize(remove) {
+      const was = isEven()
+      if (remove === undefined) {
+        // Continue with what is currently mixed as that is a color of interest
+        state.colors.push(result ? result.mixes[state.mode].text : '#808080')
+        state.weights.push(Math.max(...state.weights) / 2)
+        if (!was) {
+          if (state.loop) {
+            state.stops.push((state.stops[state.stops.length - 1] + 1) / 2)
+          } else {
+            const last = state.stops.length
+            state.stops = [...state.stops.map(s => s * (last - 1) / last), 1]
+          }
+        }
+      } else {
+        for (const list of [state.colors, state.weights, state.stops]) {
+          list.splice(remove, 1)
+        }
+        if (!state.weights.some(w => w > 0)) {
+          state.weights.fill(1)
+        }
+      }
+      if (was) {
+        state.stops = even(state.colors.length, state.loop)
+      }
+      valid = [...state.colors]
+      reset()
+    }
+
+    function moveStop(i, value) {
+      // Move a stop. If it passes a neighbor, they trade places in the order. Returns the new position in the order.
+
+      value = clamp(value, 0, 1)
+      const {stops, colors, weights} = state
+      stops[i] = value
+      const swap = (a, b) => {
+        for (const list of [stops, colors, weights, looks]) {
+          [list[a], list[b]] = [list[b], list[a]]
+        }
+      }
+      while (i > 0 && stops[i - 1] > value) {
+        swap(i, i - 1)
+        i--
+      }
+      while (i < stops.length - 1 && stops[i + 1] < value) {
+        swap(i, i + 1)
+        i++
+      }
+      send()
+      schedule()
+      return i
+    }
+
+    function dotValue(i, j) {
+      // The value of a channel. Hues are shown on whatever turn the curve is on.
+
+      const own = looks[i].coords[j]
+      const near = samples[Math.round(state.stops[i] * (samples.length - 1))][0][j]
+      if (own === null) {
+        return {value: near ?? 0, turns: 0, undefined: true}
+      }
+      const c = channels()[j]
+      const turns = c.hue && near !== null ? Math.round((near - own) / c.high) : 0
+      return {value: own + turns * c.high, turns, undefined: false}
+    }
+
+    function setChannel(i, j, value, turns = null) {
+      const c = channels()[j]
+      const coords = [...looks[i].coords]
+      if (c.name === 'alpha') {
+        value = clamp(value, 0, 1)
+      }
+      coords[j] = value - (turns ?? dotValue(i, j).turns) * (c.hue ? c.high : 0)
+      looks[i].coords = coords
+      change(i, {space: state.space, coords})
+      schedule()
+    }
+
+    // ---- Dragging ----
+
+    function drag(e, move, done) {
+      if (e.button) {
+        return
+      }
+      e.preventDefault()
+      e.stopPropagation()
+      const el = e.currentTarget
+      el.focus({preventScroll: true})
+      const stop = () => {
+        window.removeEventListener('pointermove', onmove)
+        window.removeEventListener('pointerup', stop)
+        window.removeEventListener('pointercancel', stop)
+        if (done) {
+          done()
+        }
+      }
+      const onmove = ev => {
+        if (ev.pointerId === e.pointerId) {
+          move(ev)
+        }
+      }
+      window.addEventListener('pointermove', onmove)
+      window.addEventListener('pointerup', stop)
+      window.addEventListener('pointercancel', stop)
+    }
+
+    const across = (e, id) => {
+      const box = $(id).getBoundingClientRect()
+      return (e.clientX - box.left) / box.width
+    }
+
+    function dragStop(e, i) {
+      const offset = across(e, 'ribbon') - state.stops[i]
+      drag(e, ev => {
+        i = moveStop(i, Math.round((across(ev, 'ribbon') - offset) * 1000) / 1000)
+      })
+    }
+
+    function dragDot(e, i, j) {
+      if (!ranges[j] || !samples.length) {
+        return
+      }
+      // Hold the scale still, otherwise it runs away from the pointer
+      frozen = true
+      const {value, turns} = dotValue(i, j)
+      const [low, high] = ranges[j]
+      const y = e.clientY
+      const scale = (high - low) / (ROW - PAD * 2)
+      drag(e, ev => {
+        setChannel(i, j, clamp(value - (ev.clientY - y) * scale, low, high), turns)
+      }, () => {
+        frozen = false
+        schedule()
+      })
+    }
+
+    function probe(position) {
+      state.position = clamp(Math.round(position * 1000) / 1000, 0, 1)
+      send()
+      schedule()
+    }
+
+    for (const id of ['ribbon', 'plots']) {
+      $(id).addEventListener('pointerdown', e => {
+        const move = ev => probe(across(ev, id))
+        if (!e.button) {
+          move(e)
+          drag(e, move)
+          $('probe').focus({preventScroll: true})
+        }
+      })
+    }
+
+    $('probe').addEventListener('keydown', e => {
+      const step = arrows(e, 'ArrowLeft', 'ArrowRight')
+      if (step) {
+        probe(state.position + step * 0.01)
+      }
+    })
+
+    const INSET = 0.86
+
+    function puckPoint() {
+      // Averaging the corners with the weights provides the point as that is how the weights are defined
+
+      const verts = corners(state.colors.length)
+      const total = state.weights.reduce((t, w) => t + w, 0) || 1
+      return [0, 1].map(n => verts.reduce((t, v, i) => t + v[n] * state.weights[i], 0) / total)
+    }
+
+    function stir(point) {
+      const verts = corners(state.colors.length)
+      state.weights = weigh(verts, contain(verts, point).point)
+      send()
+      schedule()
+    }
+
+    $('shape').addEventListener('pointerdown', e => {
+      const spot = ev => {
+        const box = $('shape').getBoundingClientRect()
+        return [
+          ((ev.clientX - box.left) / box.width * 2 - 1) / INSET,
+          ((ev.clientY - box.top) / box.height * 2 - 1) / INSET
+        ]
+      }
+      if (e.button) {
+        return
+      }
+      // Grabbing the rim moves along the interpolation instead
+      const verts = corners(state.colors.length)
+      const along = point => {
+        const {edge, u} = verts.length > 2 ? contain(verts, point) :
+          {edge: point[1] > 0 && state.loop ? 1 : 0, u: clamp((point[0] + 1) / 2, 0, 1)}
+        const stops = [...state.stops, 1]
+        if (edge !== undefined && (state.loop || edge < verts.length - 1)) {
+          const back = verts.length === 2 && edge === 1
+          probe(stops[edge] + (stops[edge + 1] - stops[edge]) * (back ? 1 - u : u))
+        }
+      }
+      const first = spot(e)
+      const onRim = contain(verts, first).moved > 0.004
+      const move = onRim ? ev => along(spot(ev)) : ev => stir(spot(ev))
+      move(e)
+      drag(e, move)
+    })
+
+    $('shape').addEventListener('keydown', e => {
+      const x = arrows(e, 'ArrowLeft', 'ArrowRight')
+      const y = arrows(e, 'ArrowUp', 'ArrowDown')
+      if (x || y) {
+        const p = puckPoint()
+        stir([p[0] + x * 0.02, p[1] + y * 0.02])
+      }
+    })
+
+    // ---- Drawing ----
+
+    const PAD = 14
+
+    function schedule() {
+      if (!frame) {
+        frame = requestAnimationFrame(() => {
+          frame = 0
+          draw()
+        })
+      }
+    }
+
+    function fit(id) {
+      const ctx = contexts[id]
+      const canvas = ctx.canvas
+      const [w, h] = [canvas.clientWidth, canvas.clientHeight]
+      const ratio = window.devicePixelRatio || 1
+      if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
+        canvas.width = Math.round(w * ratio)
+        canvas.height = Math.round(h * ratio)
+      }
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+      ctx.clearRect(0, 0, w, h)
+      return [ctx, w, h]
+    }
+
+    const rgba = ([r, g, b, a]) => `color(${canvasSpace} ${r} ${g} ${b} / ${a})`
+
+    function gradient(ctx, [x0, y0], [x1, y1], list, from = 0, to = 1) {
+      // Turn part of an interpolation into a gradient
+
+      const fill = ctx.createLinearGradient(x0, y0, x1, y1)
+      const last = list.length - 1
+      const span = to - from || 1e-9
+      const add = (t, paint) => fill.addColorStop(clamp((t - from) / span, 0, 1), rgba(paint))
+      const [a, b] = [Math.floor(from * last), Math.ceil(to * last)]
+      for (let n = a; n <= b; n++) {
+        if (state.steps > 1) {
+          add((n - 0.5) / last, list[n][1])
+          add((n + 0.5) / last, list[n][1])
+        } else {
+          add(n / last, list[n][1])
+        }
+      }
+      return fill
+    }
+
+    function strip(method) {
+      const canvas = document.querySelector(`[data-method="${method}"] canvas`)
+      const list = previews[method]
+      const ctx = context(canvas)
+      canvas.width = 640
+      canvas.height = 1
+      ctx.fillStyle = gradient(ctx, [0, 0], [640, 0], list)
+      ctx.fillRect(0, 0, 640, 1)
+    }
+
+    function texture({step, size, data}) {
+      // Create an image from the samples. Scaling it up smoothly fills in what is between them.
+
+      const n = Math.floor((size - 1) / step) + 1
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = n
+      const ctx = context(canvas)
+      const image = ctx.createImageData(n, n, {colorSpace: canvasSpace})
+      for (let row = 0; row < n; row++) {
+        for (let col = 0; col < n; col++) {
+          const from = (row * size + col) * step * 4
+          for (let k = 0; k < 4; k++) {
+            image.data[(row * n + col) * 4 + k] = data[from + k] * 255
+          }
+        }
+      }
+      ctx.putImageData(image, 0, 0)
+      return {canvas, n}
+    }
+
+    function scales() {
+      // Find a range for each channel that shows all of the colors and curves
+
+      const compare = previews.linear || []
+      return channels().map((c, j) => {
+        if (c.name === 'alpha') {
+          return [-0.05, 1.05]
+        }
+        const values = [...samples, ...compare].map(s => s[0][j]).filter(v => v !== null)
+        looks.forEach((_, i) => values.push(dotValue(i, j).value))
+        let low = Math.min(...values)
+        let high = Math.max(...values)
+        const least = (c.high - c.low) * 0.12
+        if (high - low < least) {
+          const mid = (high + low) / 2
+          low = mid - least / 2
+          high = mid + least / 2
+        }
+        const extra = (high - low) * 0.12
+        return [low - extra, high + extra]
+      })
+    }
+
+    function trace(ctx, list, j, w, y) {
+      ctx.beginPath()
+      let down = false
+      list.forEach(([coords], n) => {
+        const v = coords[j]
+        if (v === null) {
+          down = false
+          return
+        }
+        const x = n / (list.length - 1) * w
+        if (down && state.steps > 1) {
+          const half = 0.5 / (list.length - 1) * w
+          ctx.lineTo(x - half, y(list[n - 1][0][j]))
+          ctx.lineTo(x - half, y(v))
+        }
+        ctx[down ? 'lineTo' : 'moveTo'](x, y(v))
+        down = true
+      })
+    }
+
+    function drawRibbon() {
+      const [ctx, w, h] = fit('ribbon')
+      ctx.fillStyle = gradient(ctx, [0, 0], [w, 0], samples)
+      ctx.fillRect(0, 0, w, h)
+
+      // Mark what had to be gamut mapped along the bottom
+      ctx.lineWidth = 2
+      const last = samples.length - 1
+      samples.forEach(([, paint], n) => {
+        if (paint[4]) {
+          ctx.fillStyle = '#000'
+          ctx.fillRect((n - 0.5) / last * w, h - 5, w / last + 0.5, 5)
+          ctx.fillStyle = '#fff'
+          ctx.fillRect((n - 0.5) / last * w, h - 3.5, w / last + 0.5, 2)
+        }
+      })
+      ;[...$('handles').children].forEach((el, i) => {
+        place(el, state.stops[i] * w, h / 2)
+        setColor(el, looks[i].css)
+        el.setAttribute('aria-valuenow', Math.round(state.stops[i] * 100))
+      })
+    }
+
+    function drawPlots() {
+      const [ctx, w] = fit('plots')
+      const style = getComputedStyle(document.body)
+      const line = style.color
+      if (!frozen || ranges.length !== channels().length) {
+        ranges = scales()
+      }
+      const paint = gradient(ctx, [0, 0], [w, 0], samples)
+      const other = ghost || (state.method !== 'linear' ? 'linear' : '')
+      channels().forEach((c, j) => {
+        const [low, high] = ranges[j]
+        const top = j * ROW
+        const y = v => top + ROW - PAD - (v - low) / (high - low) * (ROW - PAD * 2)
+        ctx.save()
+        ctx.beginPath()
+        ctx.rect(0, top + 4, w, ROW - 8)
+        ctx.clip()
+
+        // Fill below the curve with the interpolation itself
+        ctx.globalAlpha = 0.9
+        ctx.fillStyle = paint
+        const last = samples.length - 1
+        ctx.beginPath()
+        ctx.moveTo(0, top + ROW)
+        samples.forEach(([coords], n) => {
+          const v = coords[j] === null ? top + ROW : y(coords[j])
+          const half = state.steps > 1 ? 0.5 : 0
+          ctx.lineTo((n - half) / last * w, v)
+          ctx.lineTo((n + half) / last * w, v)
+        })
+        ctx.lineTo(w, top + ROW)
+        ctx.fill()
+        ctx.globalAlpha = 1
+
+        trace(ctx, samples, j, w, y)
+        ctx.strokeStyle = line
+        ctx.lineWidth = 2
+        ctx.stroke()
+
+        if (other && other !== state.method && previews[other]) {
+          trace(ctx, previews[other], j, w, y)
+          ctx.setLineDash([5, 4])
+          ctx.strokeStyle = '#000'
+          ctx.lineWidth = 3.5
+          ctx.stroke()
+          ctx.strokeStyle = '#fff'
+          ctx.lineWidth = 1.5
+          ctx.stroke()
+          ctx.setLineDash([])
+        }
+        ctx.restore()
+
+        looks.forEach((look, i) => {
+          const el = $('dots').children[j * looks.length + i]
+          const dot = dotValue(i, j)
+          place(el, state.stops[i] * w, y(clamp(dot.value, low, high)))
+          setColor(el, look.css)
+          el.classList.toggle('undefined', dot.undefined)
+          el.setAttribute('aria-valuemin', format(low))
+          el.setAttribute('aria-valuemax', format(high))
+          el.setAttribute('aria-valuenow', format(dot.value))
+          el.setAttribute('aria-valuetext', dot.undefined ? 'undefined' : format(looks[i].coords[j]))
+        })
+        $('names').children[j].lastChild.textContent = result ? format(result.path.coords[j]) : ''
+      })
+      const shown = other && other !== state.method ? other : ''
+      $('ghost-note').textContent = `The filled curves are ${state.method}` + (shown ?
+        `, and the dashed lines are ${shown}. Point at another method to compare it.` :
+        '. Point at another method to compare it.') +
+        (samples.some(s => s[1][4]) ? ' The line along the bottom of the gradient marks colors outside of your display\'s gamut.' : '')
+    }
+
+    function edgeOf(position) {
+      // Find the edge of the shape that a position in the interpolation belongs to
+
+      const stops = state.loop ? [...state.stops, 1] : state.stops
+      for (let i = 0; i < stops.length - 1; i++) {
+        if (position <= stops[i + 1] || i === stops.length - 2) {
+          return [i, clamp((position - stops[i]) / (stops[i + 1] - stops[i] || 1), 0, 1)]
+        }
+      }
+    }
+
+    function drawShape() {
+      const [ctx, w] = fit('shape')
+      const count = state.colors.length
+      const verts = corners(count)
+      const scale = w / 2 * INSET
+      const px = ([x, y]) => [w / 2 + x * scale, w / 2 + y * scale]
+      const rim = 0.115
+
+      // The inside and outside of each edge of the rim
+      const edges = verts.map((a, i) => {
+        const b = verts[(i + 1) % count]
+        if (count === 2) {
+          const side = i ? 1 : -1
+          return [[a[0], BAR * side], [b[0], BAR * side], [b[0], (BAR + rim) * side], [a[0], (BAR + rim) * side]]
+        }
+        const grow = v => v.map(n => n * (1 + rim / Math.cos(Math.PI / count)))
+        return [a, b, grow(b), grow(a)]
+      }).map(edge => edge.map(px))
+      const outline = points => {
+        ctx.beginPath()
+        points.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](...p))
+        ctx.closePath()
+      }
+
+      const inside = count === 2 ? [[-1, -BAR], [1, -BAR], [1, BAR], [-1, BAR]].map(px) : verts.map(px)
+      const checker = shape => {
+        ctx.save()
+        outline(shape)
+        ctx.clip()
+        ctx.fillStyle = '#fff'
+        ctx.fillRect(0, 0, w, w)
+        ctx.fillStyle = '#c8c8c8'
+        for (let y = 0; y < w; y += 8) {
+          for (let x = y / 8 % 2 * 8; x < w; x += 16) {
+            ctx.fillRect(x, y, 8, 8)
+          }
+        }
+      }
+
+      const used = state.loop ? count : count - 1
+      edges.slice(0, used).forEach((edge, i) => {
+        checker(edge)
+        const to = i === state.stops.length - 1 ? 1 : state.stops[i + 1]
+        ctx.fillStyle = gradient(ctx, edge[0], edge[1], samples, state.stops[i], to)
+        ctx.fillRect(0, 0, w, w)
+        ctx.restore()
+      })
+
+      if (swirl) {
+        checker(inside)
+        const cell = 2.04 / (swirl.n - 1) * scale
+        const start = w / 2 - 1.02 * scale - cell / 2
+        ctx.imageSmoothingEnabled = true
+        ctx.drawImage(swirl.canvas, start, start, cell * swirl.n, cell * swirl.n)
+        ctx.restore()
+      }
+
+      const [edge, u] = edgeOf(state.position)
+      const [a, b, c, d] = edges[edge]
+      const mid = [0, 1].map(n => ((a[n] + d[n]) * (1 - u) + (b[n] + c[n]) * u) / 2)
+      place($('twin'), ...mid)
+      place($('puck'), ...px(puckPoint()))
+    }
+
+    function draw() {
+      if (!samples.length || looks.length !== state.colors.length) {
+        return
+      }
+      drawRibbon()
+      drawPlots()
+      drawShape()
+      const box = $('track').getBoundingClientRect()
+      const ribbon = $('ribbon').getBoundingClientRect()
+      $('probe').style.transform = `translateX(${ribbon.left - box.left + state.position * ribbon.width}px)`
+      $('probe').setAttribute('aria-valuenow', Math.round(state.position * 100))
+
+      const total = state.weights.reduce((t, w) => t + w, 0)
+      ;[...$('weights').children].forEach((row, i) => {
+        const input = row.querySelector('input')
+        input.value = state.weights[i]
+        row.querySelector('output').textContent = `${total ? Math.round(state.weights[i] / total * 100) : 0}%`
+        setColor(row.firstChild, looks[i].css)
+      })
+    }
+
+    function refresh() {
+      // Show what the worker resolved
+
+      ;[...$('palette').querySelectorAll('.color')].forEach((row, i) => {
+        const [pick, text] = row.querySelectorAll('input')
+        setColor(row.querySelector('.well'), looks[i].css)
+        if (document.activeElement !== pick) {
+          pick.value = looks[i].hex
+        }
+        if (document.activeElement !== text || typeof state.colors[i] !== 'string') {
+          text.value = typeof state.colors[i] === 'string' ? state.colors[i] : looks[i].text
+        }
+        if (result.id === msgId) {
+          text.removeAttribute('aria-invalid')
+        }
+      })
+      setColor($('path-chip'), result.path.css)
+      $('path-note').textContent = `${(state.position * 100).toFixed(1)}% of the way`
+      $('path-text').textContent = result.path.text
+      for (const button of $('modes').children) {
+        setColor(button.firstChild, result.mixes[button.dataset.mode].css)
+      }
+      const mixed = result.mixes[state.mode]
+      setColor($('puck'), mixed.css)
+      $('mix-text').textContent = state.weights.some(w => w > 0) ? mixed.text : 'There is nothing to mix, all weights are zero.'
+      code()
+      schedule()
+    }
+
+    // ---- Code ----
+
+    function code() {
+      const py = v => typeof v === 'boolean' ? (v ? 'True' : 'False') : `'${v}'`
+      const texts = state.colors.map((c, i) => py(typeof c === 'string' ? c.replace(/['\\]/g, '\\$&') : looks[i] ? looks[i].text : ''))
+      const num = v => String(Number(v.toFixed(3)))
+      const options = method => {
+        // Spectral is always processed in XYZ, so only the output is affected by the space
+        const args = [`${spectral(method) ? 'out_space' : 'space'}=${py(state.space)}`, `method=${py(method)}`]
+        const polar = about.spaces[state.space].polar
+        if (state.hue !== 'shorter' && polar && !spectral(method)) {
+          args.push(`hue=${py(state.hue)}`)
+        }
+        for (const [name, normal] of [['premultiplied', true], ['powerless', false], ['carryforward', false]]) {
+          if (state[name] !== normal) {
+            args.push(`${name}=${py(state[name])}`)
+          }
+        }
+        return args
+      }
+      const write = (call, args, end, extra = '') => {
+        const more = extra ? `\n${extra}` : ''
+        return `from coloraide.everything import ColorAll as Color${more}\n\n${call}(\n    ${args.join(',\n    ')}\n)${end}`
+      }
+
+      let colors = texts
+      const used = []
+      if (!isEven()) {
+        used.push('stop')
+        colors = texts.map((c, i) => `stop(${c}, ${num(state.stops[i])})`)
+      }
+      if (state.loop) {
+        colors = [...colors, used.length ? `stop(${texts[0]}, 1)` : texts[0]]
+      }
+      const args = [`[${colors.join(', ')}]`, ...options(state.method)]
+      if (state.ease !== 'linear') {
+        used.push(state.ease)
+        args.push(`progress=${state.ease}`)
+      }
+      if (state.steps > 1) {
+        args.push(`steps=${state.steps}`)
+      }
+      $('path-code').textContent = write(
+        `Color.${state.steps > 1 ? 'discrete' : 'interpolate'}`, args, `(${num(state.position)})`,
+        used.length ? `from coloraide import ${used.join(', ')}` : ''
+      )
+
+      const weights = `[${state.weights.map(num).join(', ')}]`
+      if (state.mode === 'average') {
+        const rest = options('linear').filter(a => !/^(method|hue|powerless)/.test(a))
+        $('mix-code').textContent = write('Color.average', [`[${texts.join(', ')}]`, weights, ...rest], '')
+      } else {
+        const rest = options(state.mode === 'spectral' ? 'spectral' : 'linear')
+        $('mix-code').textContent = write('Color.weighted_mix', [`[${texts.join(', ')}]`, weights, ...rest], '')
+      }
+    }
+
+    function remember() {
+      const params = new URLSearchParams()
+      state.colors.forEach((c, i) => params.append('c', typeof c === 'string' ? c : looks[i] ? looks[i].text : ''))
+      if (!isEven()) {
+        params.set('stops', state.stops.map(s => Number(s.toFixed(3))).join(' '))
+      }
+      params.set('weights', state.weights.map(w => Number(w.toFixed(3))).join(' '))
+      params.set('at', state.position)
+      for (const [name, value] of Object.entries({...DEFAULTS, gmap: 'clip'})) {
+        if (state[name] !== value) {
+          params.set(name, state[name])
+        }
+      }
+      window.history.replaceState(null, '', `?${params}`)
+    }
+
+    // ---- Controls ----
+
+    function sync() {
+      // Update controls with the state
+
+      for (const id of ['space', 'hue', 'ease', 'steps', 'gmap', 'preset']) {
+        $(id).value = state[id]
+      }
+      for (const id of CHECKS) {
+        $(id).checked = state[id]
+      }
+      $('hue').disabled = !about.spaces[state.space].polar
+      $('steps-text').textContent = state.steps > 1 ? state.steps : 'smooth'
+      $('lesson').textContent = state.preset ? PRESETS[state.preset].lesson : ''
+      for (const el of document.querySelectorAll('.method')) {
+        el.setAttribute('aria-pressed', el.dataset.method === state.method)
+      }
+      for (const el of $('modes').children) {
+        el.setAttribute('aria-pressed', el.dataset.mode === state.mode)
+      }
+    }
+
+    function load(name) {
+      const {lesson, ...preset} = PRESETS[name]
+      Object.assign(state, DEFAULTS, structuredClone(preset), {preset: name})
+      state.stops = even(state.colors.length, state.loop)
+      state.weights = state.colors.map(() => 1 / state.colors.length)
+      valid = [...state.colors]
+      sync()
+      reset()
+    }
+
+    function restore() {
+      // Pick up where the URL left off, ignoring anything that doesn't make sense
+
+      const params = new URLSearchParams(window.location.search)
+      const colors = params.getAll('c').slice(0, MAX)
+      if (colors.length < 2) {
+        load('Crayons')
+        return
+      }
+      const count = colors.length
+      const numbers = name => {
+        const list = (params.get(name) || '').split(' ').map(Number)
+        return list.length === count && params.get(name) && list.every(n => n >= 0 && n <= 1) ? list : null
+      }
+      const options = {
+        space: Object.keys(about.spaces), method: about.methods, hue: HUES, ease: about.easing,
+        mode: Object.keys(MODES), gmap: about.gmap
+      }
+      for (const [name, list] of Object.entries(options)) {
+        if (list.includes(params.get(name))) {
+          state[name] = params.get(name)
+        }
+      }
+      for (const name of CHECKS) {
+        if (params.has(name)) {
+          state[name] = params.get(name) === 'true'
+        }
+      }
+      state.steps = clamp(Math.round(Number(params.get('steps'))) || 1, 1, 24)
+      if (params.has('at')) {
+        state.position = clamp(Number(params.get('at')) || 0, 0, 1)
+      }
+      state.colors = colors
+      const stops = numbers('stops')
+      state.stops = stops && stops.every((s, i) => !i || s >= stops[i - 1]) ? stops : even(count, state.loop)
+      const weights = numbers('weights')
+      state.weights = weights && weights.some(w => w > 0) ? weights : colors.map(() => 1 / count)
+      sync()
+      reset()
+    }
+
+    function setup(data) {
+      about = data
+      const fill = (id, values) => $(id).replaceChildren(...values.map(v => new Option(v, v)))
+      fill('space', Object.keys(about.spaces))
+      fill('hue', HUES)
+      fill('gmap', about.gmap)
+      $('ease').replaceChildren(...about.easing.map(v => new Option(v.replaceAll('_', ' '), v)))
+      const custom = new Option('custom', '')
+      custom.hidden = true
+      $('preset').replaceChildren(custom, ...Object.keys(PRESETS).map(v => new Option(v, v)))
+
+      $('methods').replaceChildren(...about.methods.map(name => {
+        const el = document.createElement('button')
+        el.type = 'button'
+        el.className = 'method row'
+        el.dataset.method = name
+        el.innerHTML = '<span></span><div><canvas></canvas></div>'
+        el.firstChild.textContent = name
+        el.addEventListener('click', () => {
+          state.method = name
+          sync()
+          send()
+        })
+        const point = value => () => {
+          ghost = value
+          schedule()
+        }
+        el.addEventListener('pointerenter', point(name))
+        el.addEventListener('pointerleave', point(''))
+        el.addEventListener('focus', point(name))
+        el.addEventListener('blur', point(''))
+        return el
+      }))
+
+      $('modes').replaceChildren(...Object.entries(MODES).map(([mode, label]) => {
+        const el = document.createElement('button')
+        el.type = 'button'
+        el.dataset.mode = mode
+        el.innerHTML = '<div class="chip"></div><span></span>'
+        el.lastChild.textContent = label
+        el.addEventListener('click', () => {
+          state.mode = mode
+          sync()
+          send()
+        })
+        return el
+      }))
+
+      $('preset').addEventListener('change', () => load($('preset').value))
+      $('space').addEventListener('change', () => {
+        state.space = $('space').value
+        sync()
+        reset()
+      })
+      for (const id of ['hue', 'ease', 'gmap']) {
+        $(id).addEventListener('change', () => {
+          state[id] = $(id).value
+          send()
+        })
+      }
+      $('steps').addEventListener('input', () => {
+        state.steps = Number($('steps').value)
+        sync()
+        send()
+      })
+      for (const id of CHECKS) {
+        $(id).addEventListener('change', () => {
+          const count = state.colors.length
+          state[id] = $(id).checked
+          if (id === 'loop') {
+            // Make room for, or take back the room from, the return trip
+            const last = state.stops[count - 1] || 1
+            const factor = state.loop ? (count - 1) / count : 1 / last
+            state.stops = state.stops.map(s => s * factor)
+          }
+          send()
+        })
+      }
+      for (const button of document.querySelectorAll('[data-copy]')) {
+        button.addEventListener('click', async () => {
+          let label = 'Copied'
+          try {
+            await navigator.clipboard.writeText($(button.dataset.copy).textContent)
+          } catch (err) {
+            label = 'Failed'
+          }
+          button.textContent = label
+          setTimeout(() => { button.textContent = 'Copy' }, 1200)
+        })
+      }
+
+      $('panel').disabled = false
+      $('status').textContent = ''
+      restore()
+      new ResizeObserver(schedule).observe($('panel'))
+    }
+
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', schedule)
+})()
+  </script>
+</body>
+</html>

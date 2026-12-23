@@ -1,0 +1,2089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ColorAide Layers</title>
+  <style>
+    /* The interface is strictly achromatic so that it doesn't bias how the colors are perceived. */
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#d6d6d6, #242424);
+      --raised: light-dark(#e6e6e6, #303030);
+      --field: light-dark(#f6f6f6, #1a1a1a);
+      --line: light-dark(#a8a8a8, #505050);
+      --text: light-dark(#161616, #f0f0f0);
+      --muted: light-dark(#4c4c4c, #b4b4b4);
+      --check: repeating-conic-gradient(#c8c8c8 0 25%, #fff 0 50%) 0 0 / 16px 16px;
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Roboto Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.45 "Helvetica Neue", Helvetica, "Segoe UI", Arial, sans-serif;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    header, main, footer {
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 16px 24px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 24px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    p {
+      margin: 0;
+    }
+
+    .hint, .note {
+      color: var(--muted);
+    }
+
+    .note {
+      font-size: 13px;
+    }
+
+    main {
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+
+    fieldset {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 500px;
+      gap: 24px 32px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      min-width: 0;
+    }
+
+    fieldset:disabled {
+      opacity: 0.45;
+    }
+
+    #status:empty {
+      display: none;
+    }
+
+    #status {
+      margin-bottom: 16px;
+      padding: 8px 14px;
+      background: var(--field);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+
+    label {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    input, select, button {
+      min-width: 0;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+      color: var(--text);
+      font: inherit;
+    }
+
+    input[type="text"], output, code {
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    input[type="range"], input[type="checkbox"] {
+      height: auto;
+      padding: 0;
+      accent-color: var(--text);
+    }
+
+    button {
+      cursor: pointer;
+      background: var(--raised);
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    :is(input, select, button, .pin, #stage):focus-visible {
+      outline: 2px solid var(--text);
+      outline-offset: 2px;
+    }
+
+    input[aria-invalid="true"] {
+      border: 2px dashed var(--text);
+    }
+
+    section {
+      display: grid;
+      gap: 12px;
+      align-content: start;
+      min-width: 0;
+    }
+
+    .wide {
+      grid-column: 1 / -1;
+    }
+
+    #settings {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    #settings > label:not(.check) {
+      display: grid;
+      gap: 4px;
+    }
+
+    .check {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 34px;
+      color: var(--text);
+    }
+
+    .well {
+      position: relative;
+      display: block;
+      height: 34px;
+      border: 1px solid var(--line);
+      background: linear-gradient(var(--color, transparent) 0 100%), var(--check);
+      overflow: hidden;
+    }
+
+    .well:focus-within {
+      outline: 2px solid var(--text);
+      outline-offset: 1px;
+    }
+
+    .well input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .color {
+      display: grid;
+      grid-template-columns: 40px minmax(0, 1fr);
+    }
+
+    .color .well {
+      border-radius: 6px 0 0 6px;
+    }
+
+    .color input[type="text"] {
+      border-left: 0;
+      border-radius: 0 6px 6px 0;
+    }
+
+    /* The stage */
+    #stage {
+      position: relative;
+      aspect-ratio: 3 / 2;
+      border-radius: 6px;
+      background: var(--check);
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: grab;
+    }
+
+    #stage:active {
+      cursor: grabbing;
+    }
+
+    #stage canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .pin, #knob, .tag {
+      position: absolute;
+      left: 0;
+      top: 0;
+    }
+
+    .pin {
+      width: 28px;
+      height: 28px;
+      margin: -14px 0 0 -14px;
+      border: 3px solid #fff;
+      border-radius: 50%;
+      box-shadow: 0 0 0 1.5px #000, inset 0 0 0 1.5px #000;
+      cursor: move;
+    }
+
+    .pin::after {
+      content: "";
+      position: absolute;
+      inset: 9px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 0 1px #000;
+    }
+
+    #knob {
+      width: 14px;
+      height: 14px;
+      margin: -7px 0 0 -7px;
+      border: 1.5px solid #000;
+      border-radius: 3px;
+      background: #fff;
+      cursor: nwse-resize;
+    }
+
+    /* A larger area to grab */
+    #knob::after {
+      content: "";
+      position: absolute;
+      inset: -9px;
+    }
+
+    .tag {
+      margin: -11px 0 0 -11px;
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
+      background: #000;
+      color: #fff;
+      font: 700 13px/22px var(--mono);
+      text-align: center;
+      pointer-events: none;
+      opacity: 0.55;
+    }
+
+    .tag.selected {
+      opacity: 1;
+    }
+
+    /* The stack */
+    #stack {
+      display: grid;
+      gap: 6px;
+    }
+
+    .layer {
+      display: grid;
+      grid-template-columns: 26px minmax(0, 1fr) 74px;
+      gap: 6px 10px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--raised);
+      cursor: pointer;
+    }
+
+    .layer.selected {
+      border-color: var(--text);
+      box-shadow: inset 0 0 0 1px var(--text);
+    }
+
+    .layer.absent .name, .layer.absent .so-far {
+      opacity: 0.4;
+    }
+
+    .name {
+      padding: 0;
+      width: 26px;
+      height: 34px;
+      border: 0;
+      background: none;
+      font: 700 16px/1 var(--mono);
+    }
+
+    .fields {
+      display: grid;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .options {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .options input {
+      flex: 1;
+    }
+
+    .options output {
+      width: 38px;
+      text-align: right;
+    }
+
+    .options button {
+      width: 28px;
+      height: 26px;
+      padding: 0;
+      line-height: 1;
+    }
+
+    .options select {
+      height: 26px;
+      width: 84px;
+      padding: 0 4px;
+      font-size: 13px;
+    }
+
+    .how {
+      font: 13px/1.4 var(--mono);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .so-far {
+      align-self: stretch;
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) auto;
+      gap: 3px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .chip {
+      min-height: 24px;
+      border-radius: 5px;
+      background: linear-gradient(var(--color, transparent) 0 100%), var(--check);
+    }
+
+    #paper {
+      cursor: default;
+    }
+
+    #paper .name {
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+    }
+
+    #total {
+      display: grid;
+      grid-template-columns: 74px minmax(0, 1fr);
+      gap: 12px;
+      align-items: center;
+    }
+
+    #total .chip {
+      height: 48px;
+    }
+
+    #total output {
+      display: block;
+      overflow-wrap: anywhere;
+    }
+
+    /* Live previews */
+    .tiles {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .tiles button {
+      display: grid;
+      gap: 4px;
+      height: auto;
+      padding: 4px 4px 6px;
+      font: 12px/1.2 var(--mono);
+      overflow-wrap: anywhere;
+    }
+
+    .tiles canvas {
+      display: block;
+      width: 100%;
+      aspect-ratio: 3 / 2;
+      border-radius: 3px;
+      background: var(--check);
+      background-size: 10px 10px;
+    }
+
+    .tiles button[aria-pressed="true"] {
+      border-color: var(--text);
+      box-shadow: inset 0 0 0 1px var(--text);
+      font-weight: 700;
+    }
+
+    .title .check {
+      margin-left: auto;
+      min-height: 0;
+    }
+
+    .title {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 2px 14px;
+    }
+
+    .what {
+      margin: 2px 0 10px;
+    }
+
+    /* The math */
+    #curves {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    #curves figure {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 4px;
+      margin: 0;
+      min-width: 0;
+    }
+
+    #curves figure > :nth-child(n + 3) {
+      grid-column: 2;
+    }
+
+    .axis {
+      font-size: 12px;
+      line-height: 1.2;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .axis.up {
+      writing-mode: vertical-rl;
+      rotate: 180deg;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 18px;
+      margin: 12px 0 0;
+      padding: 0;
+      list-style: none;
+      font-size: 13px;
+    }
+
+    .legend li {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend svg {
+      flex: none;
+      width: 28px;
+      height: 16px;
+      fill: none;
+      stroke: currentcolor;
+      stroke-width: 2;
+    }
+
+    #curves canvas {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1.25;
+      background: var(--field);
+      border-radius: 4px;
+    }
+
+    figcaption {
+      margin-top: 4px;
+      font: 12px/1.4 var(--mono);
+    }
+
+    .bar {
+      display: flex;
+      height: 40px;
+      border-radius: 6px;
+      background: var(--check);
+      overflow: hidden;
+    }
+
+    .bar div {
+      width: calc(var(--share) * 100%);
+      background: linear-gradient(var(--color) 0 100%);
+      box-shadow: inset -1.5px 0 0 #000;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 5px 0;
+      border-bottom: 1px solid var(--line);
+      text-align: right;
+      font-weight: 400;
+    }
+
+    td {
+      font-family: var(--mono);
+    }
+
+    th {
+      color: var(--muted);
+    }
+
+    :is(th, td):first-child {
+      text-align: left;
+    }
+
+    .snippet {
+      position: relative;
+    }
+
+    .snippet pre {
+      margin: 0;
+      padding: 12px 84px 12px 14px;
+      background: var(--field);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .snippet button {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      height: 28px;
+      font-size: 13px;
+    }
+
+    footer {
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (max-width: 1060px) {
+      fieldset {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 760px) {
+      .tiles {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      header, main, footer {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .tiles {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .options {
+        flex-wrap: wrap;
+      }
+
+      .options input {
+        flex: 1 1 calc(100% - 60px);
+      }
+
+      .layer {
+        grid-template-columns: 22px minmax(0, 1fr) 56px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ColorAide Layers</h1>
+    <p class="hint">Drag the shapes around. The pin shows how the colors beneath it are put together.</p>
+  </header>
+  <main>
+    <div id="status" role="status">Loading Python and ColorAide…</div>
+    <fieldset id="panel" disabled>
+      <section class="wide">
+        <div id="settings">
+          <label>Scene <select id="scene"></select></label>
+          <label>Composite in <select id="space"></select></label>
+          <label class="check"><input id="isolate" type="checkbox"> Isolate layers from the paper</label>
+          <button id="add" type="button">Add a layer</button>
+        </div>
+        <p id="lesson" class="note"></p>
+      </section>
+
+      <section>
+        <div id="stage" role="application" tabindex="0" aria-label="Layers. Arrow keys move the selected layer.">
+          <canvas></canvas>
+          <div id="tags"></div>
+          <div id="knob"></div>
+          <div class="pin" id="pin" tabindex="0" role="application" aria-label="Pin. Arrow keys move it."></div>
+        </div>
+        <div id="total">
+          <div class="chip" id="total-chip"></div>
+          <div><span class="note" id="total-note"></span><output id="total-text"></output></div>
+        </div>
+      </section>
+
+      <section>
+        <h2>The stack, from top to bottom</h2>
+        <div id="stack"></div>
+        <div class="layer" id="paper">
+          <span class="name" aria-hidden="true">▭</span>
+          <div class="fields">
+            <div class="color">
+              <div class="well"><input type="color" aria-label="Pick the paper color"></div>
+              <input type="text" spellcheck="false" autocomplete="off" aria-label="Paper color">
+            </div>
+            <div class="note">The paper. It can be transparent.</div>
+          </div>
+          <div class="so-far"><div class="chip"></div><span>paper</span></div>
+        </div>
+      </section>
+
+      <section class="wide">
+        <div class="title"><h2 id="blend-title"></h2><p class="note" id="blend-note"></p>
+          <label class="check"><input id="every-blend" type="checkbox"> Change every layer</label></div>
+        <p class="note what" id="blend-what"></p>
+        <div class="tiles" id="blends"></div>
+      </section>
+
+      <section class="wide">
+        <div class="title"><h2 id="operator-title"></h2><p class="note" id="operator-note"></p>
+          <label class="check"><input id="every-operator" type="checkbox"> Change every layer</label></div>
+        <p class="note what" id="operator-what"></p>
+        <div class="tiles" id="operators"></div>
+      </section>
+
+      <section>
+        <h2>Blending at the pin</h2>
+        <div id="curves"></div>
+        <ul class="legend">
+          <li><svg viewBox="0 0 28 16" aria-hidden="true"><path d="M1 8h26"/></svg><span id="curve-key"></span></li>
+          <li><svg viewBox="0 0 28 16" aria-hidden="true"><path d="M1 8h26" stroke-dasharray="4 5"/></svg>No change</li>
+          <li><svg viewBox="0 0 28 16" aria-hidden="true"><circle cx="14" cy="8" r="5.5"/></svg>The color at the pin</li>
+        </ul>
+        <p class="note" id="curve-note"></p>
+      </section>
+
+      <section>
+        <h2>Alpha compositing at the pin</h2>
+        <div class="bar" id="bar"></div>
+        <table>
+          <thead><tr><th></th><th>Alpha</th><th>Kept by operator</th><th>Contributes</th></tr></thead>
+          <tbody id="shares"></tbody>
+        </table>
+        <p class="note" id="share-note"></p>
+      </section>
+
+      <div class="snippet wide"><pre><code id="code"></code></pre><button id="copy" type="button">Copy</button></div>
+    </fieldset>
+  </main>
+  <footer>
+    Created with <a href="../demos/" target="_blank" rel="noopener">ColorAide</a>.
+    Copyright &copy; 2020 - 2026 <a href="https://github.com/facelessuser">Isaac Muse</a>
+  </footer>
+
+  <!--
+    Layers are flat colors, so a scene only has as many colors as there are combinations of overlapping layers. Python
+    resolves every combination exactly, in a worker, and WebGL only has to decide which one a pixel belongs to.
+  -->
+  <script type="text/plain" id="worker-python">
+import json
+import math
+from coloraide.everything import ColorAll as Color
+from coloraide.spaces import RGBish
+from coloraide.compositing import blend_modes, porter_duff
+
+BLENDS = list(blend_modes.SUPPORTED)
+OPERATORS = list(porter_duff.SUPPORTED)
+SAMPLES = 49
+
+job = {}
+
+
+def info():
+    """Describe what is available."""
+
+    return json.dumps({
+        'spaces': sorted(name for name, cs in Color.CS_MAP.items() if isinstance(cs, RGBish)),
+        'blends': BLENDS,
+        'operators': OPERATORS
+    })
+
+
+def paint(color):
+    """Get RGB and alpha for the canvas."""
+
+    c = color.convert(job['display']).fit(method='clip')
+    if job['display'] != job['canvas']:
+        c.convert(job['canvas'], in_place=True)
+    values = [*c.coords(nans=False), c.alpha(nans=False)]
+    return [min(1.0, max(0.0, v)) if math.isfinite(v) else 0.0 for v in values]
+
+
+def css(rgba):
+    """Get CSS for a canvas color."""
+
+    r, g, b, a = rgba
+    return f"color({job['canvas']} {r:.5f} {g:.5f} {b:.5f} / {a:.5f})"
+
+
+def text(color):
+    """Color as text."""
+
+    return color.to_string(fit=False, none=True)
+
+
+def layer(source, backdrop, blend, operator):
+    """Composite one layer. The parameters are what the page is all about."""
+
+    try:
+        return Color.layer([source, backdrop], blend=blend, operator=operator, space=job['space'])
+    except ZeroDivisionError:
+        # ColorAide 8.17.4 can't clip grays that are out of range, which `lighter` can create, when blending with
+        # modes such as `hue`. The result would be the gray itself, which comes from the color that provides the luminosity.
+        gray = source if blend == 'luminosity' else backdrop.clone().set('alpha', source.alpha())
+        return Color.layer([gray, backdrop], operator=operator, space=job['space'])
+
+
+def spread(states, index, blend, operator):
+    """
+    Add a layer to every combination of the layers beneath it.
+
+    Combinations are bit masks. Even where a layer is absent, some operators will still affect what is beneath it.
+    """
+
+    color = job['colors'][index]
+    result = {}
+    for mask, state in states.items():
+        result[mask] = layer(job['empty'], state, blend, operator)
+        result[mask | (1 << index)] = layer(color, state, blend, operator)
+    return result
+
+
+def begin():
+    """
+    Get the combinations at the very bottom and the first layer to composite on them.
+
+    If there is nothing beneath the layers, the bottom layer is the backdrop, just as the last color in `Color.layer()`
+    is. It isn't composited on anything, so its blend mode and operator don't apply.
+    """
+
+    last = len(job['colors']) - 1
+    if job['based']:
+        base = Color.layer([job['colors'][last]], space=job['space'])
+        return {0: job['empty'], 1 << last: base}, last - 1
+    return {0: job['paper_color']}, last
+
+
+def finish(states):
+    """Get what to paint for every combination."""
+
+    paper = job['paper_color']
+    if job['isolate']:
+        states = {m: layer(c, paper, 'normal', 'source-over') for m, c in states.items()}
+    return [paint(states[m]) for m in range(len(states))]
+
+
+def configure(data):
+    """Take in what the page currently shows and resolve it."""
+
+    msg = json.loads(data)
+    parsed = []
+    for i, l in enumerate([*msg['layers'], {'color': msg['paper'], 'alpha': None}]):
+        try:
+            c = Color(l['color'])
+            if l['alpha'] is not None:
+                c['alpha'] = l['alpha']
+            parsed.append(c)
+        except Exception as e:
+            return json.dumps({'invalid': i, 'message': str(e)})
+    job.update(msg)
+    space = job['space']
+    colors = [c.convert(space) for c in parsed]
+    job['paper_color'] = colors.pop()
+    job['colors'] = colors
+    job['empty'] = Color('transparent').convert(space)
+    job['based'] = job['isolate'] or job['paper_color'].alpha() == 0
+
+    # Keep the state beneath every layer as the previews start from there
+    job['beneath'] = {}
+    states, top = begin()
+    for i in range(top, -1, -1):
+        job['beneath'][i] = states
+        states = spread(states, i, job['layers'][i]['blend'], job['layers'][i]['operator'])
+
+    return json.dumps({
+        'colors': [
+            {
+                'text': text(c),
+                'css': css(paint(c)),
+                'hex': c.convert('srgb').to_string(hex=True, fit='clip', alpha=False),
+                'alpha': c.alpha(nans=False)
+            } for c in parsed
+        ],
+        'based': job['based'],
+        'regions': finish(states)
+    })
+
+
+def preview(kind, name):
+    """Resolve every combination as if the selected layer, or every layer, used something else."""
+
+    every = kind in job['every']
+    states, index = begin()
+    if not every:
+        index = min(index, job['selected'])
+        states = job['beneath'].get(index, states)
+    for i in range(index, -1, -1):
+        l = dict(job['layers'][i])
+        if every or i == job['selected']:
+            l[kind] = name
+        states = spread(states, i, l['blend'], l['operator'])
+    return json.dumps(finish(states))
+
+
+def explain(mask):
+    """Follow the stack at the pin, and look closer at the selected layer."""
+
+    job['mask'] = mask
+    space = job['space']
+    steps = []
+    states, top = begin()
+    state = states[0]
+    detail = None
+    for i in reversed(range(len(job['colors']))):
+        l = job['layers'][i]
+        if i > top:
+            # On nothing, the bottom layer is left as is
+            l = {'blend': 'normal', 'operator': 'source-over'}
+        present = bool(mask & (1 << i))
+        source = job['colors'][i] if present else job['empty']
+        backdrop = state
+        state = layer(source, backdrop, l['blend'], l['operator'])
+        steps.append({'css': css(paint(state)), 'text': text(state)})
+        if i == job['selected']:
+            detail = examine(source, backdrop, l, state, present)
+    total = state
+    if job['isolate']:
+        total = layer(state, job['paper_color'], 'normal', 'source-over')
+    return json.dumps({
+        'mask': mask,
+        'steps': steps[::-1],
+        'total': {'css': css(paint(total)), 'text': text(total)},
+        'detail': detail
+    })
+
+
+def examine(source, backdrop, l, result, present):
+    """Take apart what a layer does to its backdrop."""
+
+    names = [str(c) for c in Color.CS_MAP[job['space']].channels[:-1]]
+
+    # Blending on its own: both are opaque so that alpha doesn't have a say
+    cs = job['colors'][job['selected']].clone().set('alpha', 1)
+    cb = backdrop.clone().set('alpha', 1)
+    here = layer(cs, cb, l['blend'], 'source-over')
+    curves = []
+    for j, name in enumerate(names):
+        points = []
+        for n in range(SAMPLES):
+            c = cb.clone()
+            c[j] = n / (SAMPLES - 1)
+            r = layer(cs, c, l['blend'], 'source-over')
+            points.append([r[j], css(paint(r))])
+        curves.append({'name': name, 'points': points, 'source': cs[j], 'backdrop': cb[j], 'result': here[j]})
+
+    # What the operator keeps of each
+    asrc, adst = source.alpha(), backdrop.alpha()
+    op = porter_duff.compositor(l['operator'])(adst, asrc)
+    blended = [
+        b if asrc and adst else s for b, s in zip(
+            [(1 - adst) * s + adst * b for s, b in zip(cs[:-1], here[:-1])], cs[:-1]
+        )
+    ]
+    return {
+        'present': present,
+        'curves': curves,
+        'source': {'alpha': asrc, 'kept': op.fa(), 'css': css(paint(Color(job['space'], blended)))},
+        'backdrop': {'alpha': adst, 'kept': op.fb(), 'css': css(paint(cb))},
+        'result': {'alpha': result.alpha(), 'text': text(result)}
+    }
+  </script>
+
+  <script type="text/plain" id="worker-js">
+import {loadPyodide} from 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.mjs'
+
+let pending = null
+let wake = null
+let begin = null
+const started = new Promise(resolve => { begin = resolve })
+const channel = new MessageChannel()
+
+self.onmessage = e => {
+  if (e.data.init) {
+    begin(e.data.init)
+    return
+  }
+  pending = e.data
+  if (wake) {
+    wake()
+    wake = null
+  }
+}
+
+// Give messages a chance to arrive without the throttling of `setTimeout`
+const breathe = () => new Promise(resolve => {
+  channel.port1.onmessage = resolve
+  channel.port2.postMessage(0)
+})
+
+async function run() {
+  const init = await started
+  const pyodide = await loadPyodide({fullStdLib: false})
+  await pyodide.loadPackage(init.wheel)
+  pyodide.runPython(init.python)
+  const [info, configure, preview, explain] =
+    ['info', 'configure', 'preview', 'explain'].map(n => pyodide.globals.get(n))
+  const about = JSON.parse(info())
+  self.postMessage({type: 'ready', ...about})
+  const previews = [
+    ...about.blends.map(name => ['blend', name]),
+    ...about.operators.map(name => ['operator', name])
+  ]
+
+  let key = ''
+  let done = 0
+
+  async function render({mask, id, ...scene}) {
+    const now = JSON.stringify(scene)
+    if (now !== key) {
+      key = ''
+      const reply = JSON.parse(configure(now))
+      if ('invalid' in reply) {
+        self.postMessage({type: 'invalid', id, index: reply.invalid})
+        return
+      }
+      key = now
+      done = 0
+      self.postMessage({type: 'scene', id, epoch: scene.epoch, ...reply})
+    }
+    self.postMessage({type: 'pin', id, epoch: scene.epoch, selected: scene.selected, ...JSON.parse(explain(mask))})
+
+    // Previews continue where they left off, and always make some progress so that they don't stall while dragging
+    const start = performance.now()
+    while (done < previews.length) {
+      const [kind, name] = previews[done]
+      self.postMessage({type: 'preview', epoch: scene.epoch, kind, name, regions: JSON.parse(preview(kind, name))})
+      done++
+      await breathe()
+      if (pending && performance.now() - start > 60) {
+        return
+      }
+    }
+  }
+
+  while (true) {
+    if (!pending) {
+      await new Promise(resolve => { wake = resolve })
+    }
+    const msg = pending
+    pending = null
+    try {
+      await render(msg)
+    } catch (err) {
+      key = ''
+      self.postMessage({type: 'error', id: msg.id, message: String(err)})
+    }
+  }
+}
+
+run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
+  </script>
+
+  <script type="text/plain" id="fragment">#version 300 es
+precision highp float;
+uniform vec2 size;
+// The center, radius, and kind of each layer
+uniform vec4 shapes[5];
+uniform int count;
+// Every combination of layers. Colors are premultiplied.
+uniform vec4 colors[32];
+out vec4 result;
+
+bool inside(vec4 s, vec2 p) {
+  vec2 d = abs(p - s.xy);
+  float l = length(d);
+  if (s.w < 0.5) {
+    return l <= s.z;
+  }
+  if (s.w < 1.5) {
+    return max(d.x, d.y) <= s.z * 0.86;
+  }
+  return l <= s.z && l >= s.z * 0.55;
+}
+
+void main() {
+  vec4 total = vec4(0.0);
+  for (int y = 0; y < 4; y++) {
+    for (int x = 0; x < 4; x++) {
+      vec2 p = gl_FragCoord.xy - 0.5 + (vec2(x, y) + 0.5) / 4.0;
+      p = vec2(p.x, size.y - p.y) / size.y;
+      int mask = 0;
+      for (int i = 0; i < count; i++) {
+        if (inside(shapes[i], p)) {
+          mask |= 1 << i;
+        }
+      }
+      total += colors[mask];
+    }
+  }
+  result = total / 16.0;
+}
+  </script>
+
+  <script>
+(() => {
+    let package = 'coloraide-8.17.4-py3-none-any.whl'
+    package = new URL(`../playground/${package}`, window.location.href).href
+
+    const $ = id => document.getElementById(id)
+    const MAX = 5
+    const WIDTH = 1.5
+    const SHAPES = ['circle', 'square', 'ring']
+
+    const BLENDS = {
+      'normal': 'Uses the layer\'s color and ignores what is beneath it.',
+      'multiply': 'Multiplies the colors, so it can only darken, like ink. White does nothing.',
+      'screen': 'Multiplies the complements, so it can only lighten, like projectors. Black does nothing.',
+      'darken': 'Keeps the darker value of each channel.',
+      'lighten': 'Keeps the lighter value of each channel.',
+      'color-dodge': 'Brightens what is beneath to reflect the layer. Black does nothing.',
+      'color-burn': 'Darkens what is beneath to reflect the layer. White does nothing.',
+      'overlay': 'Multiplies or screens depending on what is beneath, which preserves its highlights and shadows.',
+      'difference': 'Subtracts the darker from the lighter. White inverts, and black does nothing.',
+      'exclusion': 'Like difference, but with less contrast.',
+      'hard-light': 'Multiplies or screens depending on the layer, like a harsh spotlight.',
+      'soft-light': 'Darkens or lightens depending on the layer, like a diffused spotlight.',
+      'hue': 'The hue of the layer with the saturation and luminosity of what is beneath.',
+      'saturation': 'The saturation of the layer with the hue and luminosity of what is beneath.',
+      'luminosity': 'The luminosity of the layer with the hue and saturation of what is beneath.',
+      'color': 'The hue and saturation of the layer with the luminosity of what is beneath.'
+    }
+
+    const OPERATORS = {
+      'clear': 'Removes everything.',
+      'copy': 'Keeps only the layer.',
+      'destination': 'Keeps only what is beneath.',
+      'source-over': 'Places the layer over what is beneath. This is ordinary transparency.',
+      'destination-over': 'Slips the layer behind what is beneath.',
+      'source-in': 'Keeps the layer, but only where something is beneath it.',
+      'destination-in': 'Keeps what is beneath, but only where it is covered by the layer.',
+      'source-out': 'Keeps the layer, but only where nothing is beneath it.',
+      'destination-out': 'Punches the layer out of what is beneath.',
+      'source-atop': 'Paints the layer only onto what is beneath.',
+      'destination-atop': 'Keeps what is beneath where it is covered by the layer, with the layer behind it.',
+      'xor': 'Keeps both, except for where they overlap.',
+      'lighter': 'Adds both together.',
+      'plus-darker': 'The inverse of plus-lighter. Experimental.',
+      'plus-lighter': 'Adds both together, and limits the result to 1. Experimental.'
+    }
+
+    const circle = (color, x, y, r = 0.3, more = {}) => ({
+      color, alpha: null, x, y, r, shape: 'circle', blend: 'normal', operator: 'source-over', ...more
+    })
+    const trio = (colors, more) => [
+      circle(colors[0], 0.75, 0.35, 0.3, more), circle(colors[1], 0.58, 0.64, 0.3, more), circle(colors[2], 0.92, 0.64, 0.3, more)
+    ]
+    const INKS = ['#07c7ed', '#fc3d99', '#f5d311']
+
+    const SCENES = {
+      // The first scene is the default
+      'Ink on film': {
+        paper: 'transparent', layers: trio(INKS, {blend: 'multiply'}),
+        lesson: 'Overlapping inks on a clear film. Blend modes only change where layers overlap, while operators decide which parts of the layers are kept at all.'
+      },
+      'Ink on paper': {
+        paper: 'white', layers: trio(INKS, {blend: 'multiply'}),
+        lesson: 'Every ink absorbs some of the light, so overlapping inks only get darker. Pick another blend mode below to compare.'
+      },
+      'Stage lights': {
+        paper: 'black', layers: trio(['#ff3b30', '#34c759', '#3478f6'], {blend: 'screen'}),
+        lesson: 'Screen adds light, so overlaps only get brighter. Compositing in a linear space, such as srgb-linear, is closer to how real lights add up.'
+      },
+      'Tinted glass': {
+        paper: 'white', layers: trio(INKS.map(c => `${c}80`)),
+        lesson: 'Plain transparency: every layer is at 50%. Order matters, so move a layer up or down and watch the center.'
+      },
+      'Stencil': {
+        paper: 'transparent', selected: 0, pin: [1, 0.45],
+        layers: [
+          circle('black', 0.75, 0.5, 0.36, {operator: 'destination-in', shape: 'ring'}),
+          circle('#fc3d99', 0.95, 0.4, 0.32),
+          circle('#07c7ed', 0.55, 0.6, 0.32)
+        ],
+        lesson: 'With destination-in, only the coverage of the top layer matters and not its color, so it acts as a mask. Drag it around, or lower its alpha.'
+      },
+      'Paint inside the lines': {
+        paper: 'white', isolate: true, selected: 0,
+        layers: [
+          circle('#f5d311', 0.98, 0.36, 0.3, {operator: 'source-atop'}),
+          circle('#e4572e', 0.5, 0.62, 0.26, {operator: 'source-atop'}),
+          circle('#1b4965', 0.75, 0.5, 0.34, {shape: 'square'})
+        ],
+        lesson: 'With source-atop, layers only paint onto what is already there. It only works if they are isolated, as the paper would otherwise count as something to paint on.'
+      },
+      'Recolor': {
+        paper: '#d9d9d9', selected: 0,
+        layers: [
+          circle('#e4572e', 0.75, 0.5, 0.36, {blend: 'color', shape: 'square'}),
+          circle('#404040', 0.5, 0.5, 0.28), circle('#8c8c8c', 1, 0.5, 0.28)
+        ],
+        lesson: 'Color takes the luminosity from what is beneath, so grays are tinted but keep how light they are. Hue, saturation, color, and luminosity look at all of the channels at once.'
+      },
+      'Negative': {
+        paper: '#1b4965', selected: 0,
+        layers: [
+          circle('white', 0.75, 0.5, 0.3, {blend: 'difference'}),
+          circle('#f5d311', 0.5, 0.42, 0.28), circle('#fc3d99', 1, 0.6, 0.28)
+        ],
+        lesson: 'The difference from white is an inversion. Swap white for black and nothing happens.'
+      }
+    }
+
+    // Determine the display's gamut
+    let display = 'srgb'
+    if (CSS.supports('color: color(display-p3 1 0 0)')) {
+      if (window.matchMedia('(color-gamut: rec2020)').matches) {
+        display = 'rec2020'
+      } else if (window.matchMedia('(color-gamut: p3)').matches) {
+        display = 'display-p3'
+      }
+    }
+
+    // Canvas is limited to sRGB and Display P3
+    let canvasSpace = display === 'srgb' ? 'srgb' : 'display-p3'
+    const surface = document.createElement('canvas')
+    const gl = surface.getContext('webgl2', {premultipliedAlpha: true, antialias: false})
+    if (gl) {
+      if ('drawingBufferColorSpace' in gl) {
+        gl.drawingBufferColorSpace = canvasSpace
+      } else {
+        canvasSpace = 'srgb'
+      }
+    }
+
+    const state = {
+      layers: [], paper: 'white', space: 'srgb', isolate: false, selected: 0, pin: [0.75, 0.55], scene: '',
+      // What changes every layer when picked instead of only the selected one
+      every: ['blend', 'operator']
+    }
+    let about = null
+    let scene = null
+    let pinned = null
+    let previews = {}
+    // The colors that were last known to be good
+    let valid = null
+    let notice = ''
+    let letters = 0
+    let msgId = 0
+    let sent = 0
+    // Changes whenever layers are added, removed, or reordered, as combinations then mean something else
+    let epoch = 0
+    let frame = 0
+    let urlTimer = 0
+
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
+    const selected = () => state.layers[state.selected]
+    // With nothing beneath the layers, the bottom layer is the base, so its blend mode and operator don't apply
+    const based = () => scene ? scene.based : state.isolate || state.paper === 'transparent'
+    const uniform = kind => {
+      const count = Math.max(1, state.layers.length - (based() ? 1 : 0))
+      return state.layers.slice(0, count).every(l => l[kind] === state.layers[0][kind])
+    }
+    const KINDS = ['blend', 'operator']
+    const setColor = (el, css) => el.style.setProperty('--color', css)
+    const place = (el, x, y) => { el.style.transform = `translate(${x}px, ${y}px)` }
+    const percent = v => `${Math.round(v * 100)}%`
+    const format = v => Math.abs(v) < 1e-8 ? '0' : String(Number(v.toPrecision(4)))
+
+    // The same test as in the shader
+    function inside({x, y, r, shape}, [px, py]) {
+      const [dx, dy] = [Math.abs(px - x), Math.abs(py - y)]
+      const l = Math.hypot(dx, dy)
+      return shape === 'circle' ? l <= r : shape === 'square' ? Math.max(dx, dy) <= r * 0.86 : l <= r && l >= r * 0.55
+    }
+
+    const maskAt = point => state.layers.reduce((m, l, i) => inside(l, point) ? m | 1 << i : m, 0)
+
+    // ---- Worker ----
+
+    const source = new Blob([$('worker-js').textContent], {type: 'text/javascript'})
+    const worker = new Worker(URL.createObjectURL(source), {type: 'module'})
+    worker.postMessage({init: {wheel: package, python: $('worker-python').textContent}})
+
+    function send() {
+      // Where the shapes are doesn't affect their colors, so only what is under the pin has to be known
+
+      const {paper, space, isolate, selected, every} = state
+      const layers = state.layers.map(({color, alpha, blend, operator}) => ({color, alpha, blend, operator}))
+      sent = maskAt(state.pin)
+      worker.postMessage({
+        id: ++msgId, epoch, layers, paper, space, isolate, selected, every, display, canvas: canvasSpace, mask: sent
+      })
+      clearTimeout(urlTimer)
+      urlTimer = setTimeout(remember, 300)
+    }
+
+    function moved() {
+      // Something moved, so only bother the worker if the pin is on different layers
+
+      if (maskAt(state.pin) !== sent) {
+        send()
+      } else {
+        clearTimeout(urlTimer)
+        urlTimer = setTimeout(remember, 300)
+      }
+      schedule()
+    }
+
+    worker.onerror = e => {
+      $('status').textContent = `The color engine could not start. ${e.message || 'Check your connection and reload.'}`
+    }
+
+    worker.onmessage = ({data}) => {
+      if (data.epoch !== undefined && data.epoch !== epoch) {
+        return
+      }
+      if (data.type === 'ready') {
+        setup(data)
+      } else if (data.type === 'failed') {
+        $('status').textContent = `ColorAide could not be loaded. Reload to try again. (${data.message.slice(0, 200)})`
+      } else if (data.type === 'error') {
+        $('status').textContent = `This could not be resolved. (${data.message.trim().split('\n').pop()})`
+      } else if (data.type === 'invalid') {
+        if (data.id === msgId) {
+          invalid(data.index)
+        }
+      } else if (data.type === 'scene') {
+        scene = data
+        if (data.id === msgId) {
+          valid = snapshot()
+          $('status').textContent = notice
+          notice = ''
+        }
+        sync()
+        refresh()
+        schedule()
+      } else if (data.type === 'pin') {
+        if (data.selected === state.selected) {
+          pinned = data
+          explain()
+        }
+      } else if (data.type === 'preview') {
+        previews[`${data.kind}/${data.name}`] = premultiply(data.regions)
+        schedule()
+      }
+    }
+
+    const snapshot = () => ({paper: state.paper, colors: state.layers.map(({color, alpha}) => ({color, alpha}))})
+
+    function invalid(index) {
+      const isPaper = index === state.layers.length
+      const name = isPaper ? 'The paper' : `Layer ${state.layers[index].name}`
+      const row = isPaper ? $('paper') : $('stack').children[index]
+      row.querySelector('input[type="text"]').setAttribute('aria-invalid', 'true')
+      $('status').textContent = `${name} isn't a color that ColorAide understands.`
+      if (valid) {
+        // Hold on to the last good colors
+        state.paper = valid.paper
+        state.layers.forEach((l, i) => Object.assign(l, valid.colors[i]))
+      } else {
+        // There is nothing to fall back to, such as when the URL is bad
+        notice = $('status').textContent
+        if (isPaper) {
+          state.paper = 'white'
+        } else {
+          state.layers[index].color = '#808080'
+        }
+        send()
+      }
+    }
+
+    // ---- WebGL ----
+
+    const uniforms = {}
+
+    function compile() {
+      const program = gl.createProgram()
+      const vertex = `#version 300 es
+void main() {
+  gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4.0 - 1.0, 0.0, 1.0);
+}`
+      for (const [type, code] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, $('fragment').textContent]]) {
+        const shader = gl.createShader(type)
+        gl.shaderSource(shader, code)
+        gl.compileShader(shader)
+        gl.attachShader(program, shader)
+      }
+      gl.linkProgram(program)
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        throw new Error('The shader could not be compiled')
+      }
+      gl.useProgram(program)
+      gl.bindVertexArray(gl.createVertexArray())
+      for (const name of ['size', 'shapes', 'count', 'colors']) {
+        uniforms[name] = gl.getUniformLocation(program, name)
+      }
+    }
+
+    const premultiply = regions => {
+      const list = new Float32Array(32 * 4)
+      regions.forEach(([r, g, b, a], i) => list.set([r * a, g * a, b * a, a], i * 4))
+      return list
+    }
+
+    function paint(canvas, colors) {
+      // Draw the scene with a set of colors
+
+      const ratio = window.devicePixelRatio || 1
+      const [w, h] = [Math.round(canvas.clientWidth * ratio), Math.round(canvas.clientHeight * ratio)]
+      if (!w || !h) {
+        return null
+      }
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w
+        canvas.height = h
+      }
+      if (surface.width < w || surface.height < h) {
+        surface.width = Math.max(surface.width, w)
+        surface.height = Math.max(surface.height, h)
+      }
+      gl.viewport(0, 0, w, h)
+      gl.uniform2f(uniforms.size, w, h)
+      gl.uniform4fv(uniforms.colors, colors)
+      gl.drawArrays(gl.TRIANGLES, 0, 3)
+      const ctx = canvas.getContext('2d', {colorSpace: canvasSpace})
+      ctx.setTransform(1, 0, 0, 1, 0, 0)
+      ctx.clearRect(0, 0, w, h)
+      ctx.drawImage(surface, 0, surface.height - h, w, h, 0, 0, w, h)
+      return ctx
+    }
+
+    // ---- Drawing ----
+
+    function schedule() {
+      if (!frame) {
+        frame = requestAnimationFrame(() => {
+          frame = 0
+          draw()
+        })
+      }
+    }
+
+    function outline(ctx, {x, y, r, shape}, h) {
+      ctx.beginPath()
+      if (shape === 'square') {
+        ctx.rect((x - r * 0.86) * h, (y - r * 0.86) * h, r * 1.72 * h, r * 1.72 * h)
+        return
+      }
+      ctx.arc(x * h, y * h, r * h, 0, Math.PI * 2)
+      if (shape === 'ring') {
+        ctx.moveTo((x + r * 0.55) * h, y * h)
+        ctx.arc(x * h, y * h, r * 0.55 * h, 0, Math.PI * 2)
+      }
+    }
+
+    function draw() {
+      if (!scene) {
+        return
+      }
+      gl.uniform1i(uniforms.count, state.layers.length)
+      gl.uniform4fv(uniforms.shapes, new Float32Array(Array.from({length: MAX}, (_, i) => {
+        const l = state.layers[i]
+        return l ? [l.x, l.y, l.r, SHAPES.indexOf(l.shape)] : [0, 0, 0, 0]
+      }).flat()))
+
+      const canvas = $('stage').querySelector('canvas')
+      const ctx = paint(canvas, premultiply(scene.regions))
+      const box = canvas.clientHeight
+      const layer = selected()
+      if (ctx) {
+        const h = canvas.height
+        const ratio = h / box
+        for (const [color, width] of [['#000', 3], ['#fff', 1.2]]) {
+          outline(ctx, layer, h)
+          ctx.setLineDash([6 * ratio, 5 * ratio])
+          ctx.strokeStyle = color
+          ctx.lineWidth = width * ratio
+          ctx.stroke()
+        }
+        ctx.setLineDash([])
+      }
+      ;[...$('tags').children].forEach((el, i) => {
+        const l = state.layers[i]
+        // Stay out of the way of the pin
+        place(el, l.x * box, (l.shape === 'ring' ? l.y : l.y - l.r * 0.62) * box)
+      })
+      const corner = layer.shape === 'square' ? 0.86 : Math.SQRT1_2
+      place($('knob'), (layer.x + layer.r * corner) * box, (layer.y + layer.r * corner) * box)
+      place($('pin'), state.pin[0] * box, state.pin[1] * box)
+
+      for (const button of document.querySelectorAll('.tiles button')) {
+        const colors = previews[button.dataset.key]
+        if (colors) {
+          paint(button.firstChild, colors)
+        }
+      }
+    }
+
+    function drawCurve(canvas, curve) {
+      const ratio = window.devicePixelRatio || 1
+      const [w, h] = [canvas.clientWidth, canvas.clientHeight]
+      canvas.width = Math.round(w * ratio)
+      canvas.height = Math.round(h * ratio)
+      const ctx = canvas.getContext('2d', {colorSpace: canvasSpace})
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+      const pad = 8
+      const x = v => pad + clamp(v, 0, 1) * (w - pad * 2)
+      const y = v => h - pad - clamp(v, 0, 1) * (h - pad * 2)
+      const line = getComputedStyle(document.body).color
+      const last = curve.points.length - 1
+
+      // Fill below the curve with the blended colors
+      const fill = ctx.createLinearGradient(x(0), 0, x(1), 0)
+      curve.points.forEach(([, color], i) => fill.addColorStop(i / last, color))
+      ctx.beginPath()
+      ctx.moveTo(x(0), y(0))
+      curve.points.forEach(([v], i) => ctx.lineTo(x(i / last), y(v)))
+      ctx.lineTo(x(1), y(0))
+      ctx.fillStyle = fill
+      ctx.fill()
+
+      ctx.beginPath()
+      curve.points.forEach(([v], i) => ctx[i ? 'lineTo' : 'moveTo'](x(i / last), y(v)))
+      ctx.strokeStyle = line
+      ctx.lineWidth = 2
+      ctx.stroke()
+
+      // Where the backdrop would be left as it is
+      for (const [color, width] of [['#000', 3], ['#fff', 1.2]]) {
+        ctx.beginPath()
+        ctx.moveTo(x(0), y(0))
+        ctx.lineTo(x(1), y(1))
+        ctx.setLineDash([4, 5])
+        ctx.strokeStyle = color
+        ctx.lineWidth = width
+        ctx.stroke()
+      }
+      ctx.setLineDash([])
+
+      ctx.beginPath()
+      ctx.arc(x(curve.backdrop), y(curve.result), 5.5, 0, Math.PI * 2)
+      for (const [color, width] of [['#000', 5], ['#fff', 2.5]]) {
+        ctx.strokeStyle = color
+        ctx.lineWidth = width
+        ctx.stroke()
+      }
+    }
+
+    // ---- State ----
+
+    function structure() {
+      // Rebuild everything that depends on which layers there are
+
+      const count = state.layers.length
+      $('stack').replaceChildren(...state.layers.map((layer, i) => {
+        const row = document.createElement('div')
+        const n = layer.name
+        row.className = 'layer'
+        row.innerHTML = `
+          <button type="button" class="name" aria-label="Select layer ${n}">${n}</button>
+          <div class="fields">
+            <div class="color">
+              <div class="well"><input type="color" aria-label="Pick color of layer ${n}"></div>
+              <input type="text" spellcheck="false" autocomplete="off" aria-label="Color of layer ${n}">
+            </div>
+            <div class="options">
+              <input type="range" min="0" max="1" step="0.01" aria-label="Alpha of layer ${n}"><output></output>
+              <select aria-label="Shape of layer ${n}"></select>
+              <button type="button" aria-label="Move layer ${n} up" title="Move up">↑</button>
+              <button type="button" aria-label="Move layer ${n} down" title="Move down">↓</button>
+              <button type="button" aria-label="Remove layer ${n}" title="Remove">×</button>
+            </div>
+            <div class="how"></div>
+          </div>
+          <div class="so-far"><div class="chip"></div><span>so far</span></div>`
+        const [pick, text, alpha] = row.querySelectorAll('input')
+        const shape = row.querySelector('select')
+        const [up, down, remove] = row.querySelectorAll('.options button')
+        row.addEventListener('pointerdown', () => select(i))
+        row.querySelector('.name').addEventListener('click', () => select(i))
+        pick.addEventListener('input', () => {
+          // Keep the alpha as browsers can only pick opaque colors
+          layer.alpha = scene ? scene.colors[i].alpha : null
+          layer.color = pick.value
+          send()
+        })
+        text.addEventListener('change', () => {
+          layer.color = text.value
+          layer.alpha = null
+          send()
+        })
+        alpha.addEventListener('input', () => {
+          layer.alpha = Number(alpha.value)
+          send()
+        })
+        shape.replaceChildren(...SHAPES.map(s => new Option(s, s)))
+        shape.value = layer.shape
+        shape.addEventListener('change', () => {
+          layer.shape = shape.value
+          moved()
+        })
+        up.disabled = !i
+        down.disabled = i === count - 1
+        remove.disabled = count < 2
+        up.addEventListener('click', () => reorder(i, i - 1))
+        down.addEventListener('click', () => reorder(i, i + 1))
+        remove.addEventListener('click', () => {
+          state.layers.splice(i, 1)
+          state.selected = clamp(state.selected - (i < state.selected ? 1 : 0), 0, state.layers.length - 1)
+          reset()
+        })
+        return row
+      }))
+      $('tags').replaceChildren(...state.layers.map(layer => {
+        const el = document.createElement('div')
+        el.className = 'tag'
+        el.textContent = layer.name
+        return el
+      }))
+      $('add').disabled = count >= MAX
+      sync()
+    }
+
+    function reset() {
+      epoch++
+      scene = null
+      pinned = null
+      previews = {}
+      valid = null
+      structure()
+      send()
+      schedule()
+    }
+
+    function reorder(from, to) {
+      const [layer] = state.layers.splice(from, 1)
+      state.layers.splice(to, 0, layer)
+      state.selected = to
+      reset()
+    }
+
+    function select(i) {
+      if (i !== state.selected) {
+        state.selected = i
+        sync()
+        send()
+        schedule()
+      }
+    }
+
+    function sync() {
+      // Update controls with the state
+
+      $('scene').value = state.scene
+      $('space').value = state.space
+      // Nothing to be isolated from is the same as being isolated
+      const alone = based() && !state.isolate
+      $('isolate').checked = based()
+      $('isolate').disabled = alone
+      $('isolate').title = alone ? 'There is nothing to isolate from when the paper is transparent' : ''
+      $('lesson').textContent = state.scene ? SCENES[state.scene].lesson : ''
+      const layer = selected()
+      ;[...$('stack').children].forEach((row, i) => {
+        const {blend, operator} = state.layers[i]
+        row.classList.toggle('selected', i === state.selected)
+        row.querySelector('.name').setAttribute('aria-pressed', i === state.selected)
+        row.querySelector('.how').textContent = based() && i === state.layers.length - 1 ?
+          'the base' : `${blend}, ${operator}`
+      })
+      ;[...$('tags').children].forEach((el, i) => el.classList.toggle('selected', i === state.selected))
+      const shown = {}
+      for (const [kind, title, notes] of [['blend', 'Blend mode', BLENDS], ['operator', 'Operator', OPERATORS]]) {
+        const every = state.every.includes(kind)
+        const base = !every && based() && state.selected === state.layers.length - 1
+        shown[kind] = !every ? layer[kind] : uniform(kind) ? state.layers[0][kind] : 'mixed'
+        $(`every-${kind}`).checked = every
+        $(`${kind}-title`).textContent = `${title} of ${every ? 'every layer' : `layer ${layer.name}`}: ${shown[kind]}`
+        $(`${kind}-note`).textContent = base ?
+          'This has no effect as nothing is beneath the bottom layer.' : notes[shown[kind]] || ''
+        // The previews are of the whole scene, so say what differs in them
+        const rest = state.layers.filter(l => l !== layer).map(l => l.name)
+        const others = rest.length > 1 ? `${rest.slice(0, -1).join(', ')} and ${rest[rest.length - 1]} stay as they are` :
+          `${rest[0]} stays as it is`
+        $(`${kind}-what`).textContent = every ? 'Each preview is the whole scene with every layer changed.' :
+          `Each preview is the whole scene with only layer ${layer.name} changed.${rest.length ? ` ${others}.` : ''}`
+      }
+      for (const button of document.querySelectorAll('.tiles button')) {
+        const [kind, name] = button.dataset.key.split('/')
+        button.setAttribute('aria-pressed', shown[kind] === name)
+      }
+    }
+
+    function refresh() {
+      // Show the resolved colors
+
+      const rows = [...$('stack').children, $('paper')]
+      rows.forEach((row, i) => {
+        const color = scene.colors[i]
+        const layer = state.layers[i] || {color: state.paper, alpha: null}
+        const [pick, text, alpha] = row.querySelectorAll('input')
+        setColor(row.querySelector('.well'), color.css)
+        if (document.activeElement !== pick) {
+          pick.value = color.hex
+        }
+        if (scene.id === msgId) {
+          text.removeAttribute('aria-invalid')
+          text.value = layer.alpha === null ? layer.color : color.text
+        }
+        if (alpha) {
+          if (document.activeElement !== alpha) {
+            alpha.value = color.alpha
+          }
+          row.querySelector('output').textContent = percent(color.alpha)
+        }
+      })
+      setColor($('paper').querySelector('.chip'), scene.colors[rows.length - 1].css)
+    }
+
+    function explain() {
+      // Show what happens at the pin
+
+      const {mask, steps, total, detail} = pinned
+      const names = state.layers.filter((_, i) => mask & 1 << i).map(l => l.name)
+      setColor($('total-chip'), total.css)
+      $('total-text').textContent = total.text
+      $('total-note').textContent = names.length ?
+        `At the pin: ${names.join(' on ')}${state.paper === 'transparent' ? '' : ' on the paper'}` : 'The pin is not on any layer'
+      ;[...$('stack').children].forEach((row, i) => {
+        row.classList.toggle('absent', !(mask & 1 << i))
+        setColor(row.querySelector('.so-far .chip'), steps[i].css)
+        row.querySelector('.so-far .chip').title = steps[i].text
+      })
+
+      const layer = selected()
+      $('curves').replaceChildren(...detail.curves.map(curve => {
+        const figure = document.createElement('figure')
+        figure.innerHTML = '<span class="axis up">After blending</span><canvas></canvas>' +
+          '<span class="axis">Beneath</span><figcaption></figcaption>'
+        figure.lastChild.textContent = `${curve.name}: ${format(curve.backdrop)} → ${format(curve.result)}`
+        return figure
+      }))
+      detail.curves.forEach((curve, i) => drawCurve($('curves').children[i].querySelector('canvas'), curve))
+      const whole = ['hue', 'saturation', 'luminosity', 'color'].includes(layer.blend)
+      $('curve-key').textContent = `${layer.blend} with layer ${layer.name}`
+      $('curve-note').textContent = 'Each diagram takes every value a channel could have beneath the layer, from 0 to 1, ' +
+        'and shows what it becomes. Above the dashed line gets brighter, and below it gets darker. ' +
+        'The fill is the blended color. ' +
+        (whole ? 'As this mode looks at all of the channels at once, the curves change with the other channels. ' : '') +
+        'Alpha is left out here.'
+
+      const {source, backdrop, result} = detail
+      const share = part => part.alpha * part.kept
+      $('bar').replaceChildren(...[source, backdrop].map(part => {
+        const el = document.createElement('div')
+        const total = Math.max(1, share(source) + share(backdrop))
+        el.style.setProperty('--share', share(part) / total)
+        setColor(el, part.css)
+        return el
+      }))
+      $('shares').replaceChildren(...[
+        [`Layer ${layer.name}, after blending`, source], ['Beneath it', backdrop]
+      ].map(([label, part]) => {
+        const row = document.createElement('tr')
+        row.innerHTML = '<th scope="row"></th><td></td><td></td><td></td>'
+        const cells = row.children
+        cells[0].textContent = label
+        cells[1].textContent = percent(part.alpha)
+        cells[2].textContent = percent(part.kept)
+        cells[3].textContent = percent(share(part))
+        return row
+      }))
+      $('share-note').textContent = `The result has an alpha of ${percent(result.alpha)}. ` +
+        (detail.present ? '' : `The pin is not on layer ${layer.name}, so it counts as transparent.`) +
+        (scene.based && state.selected === state.layers.length - 1 ? ' As the bottom layer, it is left as it is.' : '')
+      code()
+    }
+
+    // ---- Stage ----
+
+    function drag(e, move) {
+      const stop = () => {
+        window.removeEventListener('pointermove', onmove)
+        window.removeEventListener('pointerup', stop)
+        window.removeEventListener('pointercancel', stop)
+      }
+      const onmove = ev => {
+        if (ev.pointerId === e.pointerId) {
+          move(ev)
+        }
+      }
+      e.preventDefault()
+      e.stopPropagation()
+      window.addEventListener('pointermove', onmove)
+      window.addEventListener('pointerup', stop)
+      window.addEventListener('pointercancel', stop)
+    }
+
+    const spot = e => {
+      const box = $('stage').getBoundingClientRect()
+      return [(e.clientX - box.left) / box.height, (e.clientY - box.top) / box.height]
+    }
+
+    function movePin([x, y]) {
+      state.pin = [clamp(x, 0, WIDTH), clamp(y, 0, 1)]
+      moved()
+    }
+
+    function moveLayer(layer, x, y) {
+      layer.x = clamp(x, 0, WIDTH)
+      layer.y = clamp(y, 0, 1)
+      moved()
+    }
+
+    $('pin').addEventListener('pointerdown', e => {
+      if (!e.button) {
+        const [x, y] = spot(e)
+        const [dx, dy] = [state.pin[0] - x, state.pin[1] - y]
+        drag(e, ev => {
+          const p = spot(ev)
+          movePin([p[0] + dx, p[1] + dy])
+        })
+        $('pin').focus({preventScroll: true})
+      }
+    })
+
+    $('knob').addEventListener('pointerdown', e => {
+      if (!e.button) {
+        const layer = selected()
+        const reach = p => layer.shape === 'square' ?
+          Math.max(p[0] - layer.x, p[1] - layer.y) / 0.86 : Math.hypot(p[0] - layer.x, p[1] - layer.y)
+        const offset = layer.r - reach(spot(e))
+        drag(e, ev => {
+          layer.r = clamp(reach(spot(ev)) + offset, 0.05, 0.75)
+          moved()
+        })
+      }
+    })
+
+    $('stage').addEventListener('pointerdown', e => {
+      if (e.button) {
+        return
+      }
+      const p = spot(e)
+      $('stage').focus({preventScroll: true})
+      // Prefer what is already selected so that layers which are covered can be moved
+      const i = inside(selected(), p) ? state.selected : state.layers.findIndex(l => inside(l, p))
+      if (i < 0) {
+        movePin(p)
+        drag(e, ev => movePin(spot(ev)))
+        return
+      }
+      select(i)
+      const layer = state.layers[i]
+      const [dx, dy] = [layer.x - p[0], layer.y - p[1]]
+      let far = false
+      let top = i
+      drag(e, ev => {
+        const q = spot(ev)
+        far = far || Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.01
+        if (far) {
+          top = -1
+          moveLayer(layer, q[0] + dx, q[1] + dy)
+        }
+      })
+      // A click without a drag selects what is on top
+      window.addEventListener('pointerup', () => {
+        if (top >= 0) {
+          select(state.layers.findIndex(l => inside(l, p)))
+        }
+      }, {once: true})
+    })
+
+    function nudge(e, act) {
+      const step = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key]
+      if (step) {
+        e.preventDefault()
+        e.stopPropagation()
+        const size = e.shiftKey ? 0.05 : 0.01
+        act(step[0] * size, step[1] * size)
+      }
+    }
+    $('pin').addEventListener('keydown', e => nudge(e, (x, y) => movePin([state.pin[0] + x, state.pin[1] + y])))
+    $('stage').addEventListener('keydown', e => nudge(e, (x, y) => {
+      const layer = selected()
+      moveLayer(layer, layer.x + x, layer.y + y)
+    }))
+
+    // ---- Code ----
+
+    // Where a layer is absent, these operators still remove some, or all, of what is beneath it
+    const REACHES = ['clear', 'copy', 'source-in', 'destination-in', 'source-out', 'destination-atop']
+
+    function code() {
+      // Reproduce the color at the pin
+
+      if (!scene || !pinned) {
+        return
+      }
+      const py = v => `'${v.replace(/['\\]/g, '\\$&')}'`
+      const shown = i => {
+        const layer = state.layers[i]
+        return py(layer.alpha === null ? layer.color : scene.colors[i].text)
+      }
+      const bottom = state.layers.length - 1
+      const base = pinned.mask & 1 << bottom ? shown(bottom) : '\'transparent\''
+      const start = scene.based ? base : py(state.paper)
+      const steps = []
+      state.layers.slice(0, scene.based ? bottom : bottom + 1).forEach((l, i) => {
+        const present = pinned.mask & 1 << i
+        if (present || REACHES.includes(l.operator)) {
+          steps.unshift({color: present ? shown(i) : '\'transparent\'', blend: l.blend, operator: l.operator})
+        }
+      })
+      const call = (colors, blend, operator) => {
+        const args = [`[${colors.join(', ')}]`]
+        if (blend !== 'normal') {
+          args.push(`blend=${py(blend)}`)
+        }
+        if (operator !== 'source-over') {
+          args.push(`operator=${py(operator)}`)
+        }
+        return `Color.layer(${[...args, `space=${py(state.space)}`].join(', ')})`
+      }
+
+      // Neighbors that are layered in the same way can share a call. The first color is on top.
+      const lines = []
+      let below = start
+      while (steps.length) {
+        const {blend, operator} = steps[0]
+        const colors = [below]
+        while (steps.length && steps[0].blend === blend && steps[0].operator === operator) {
+          colors.unshift(steps.shift().color)
+        }
+        lines.push(call(colors, blend, operator))
+        below = 'color'
+      }
+      if (state.isolate) {
+        lines.push(call([below, py(state.paper)], 'normal', 'source-over'))
+      }
+      if (!lines.length) {
+        lines.push(call([start], 'normal', 'source-over'))
+      }
+      $('code').textContent = [
+        'from coloraide.everything import ColorAll as Color', '', ...lines.map(l => `color = ${l}`)
+      ].join('\n')
+    }
+
+    function remember() {
+      const params = new URLSearchParams()
+      const num = v => Number(v.toFixed(3))
+      state.layers.forEach((l, i) => {
+        const color = l.alpha === null || !scene ? l.color : scene.colors[i].text
+        params.append('l', [l.shape, num(l.x), num(l.y), num(l.r), l.blend, l.operator, color].join(' '))
+      })
+      params.set('paper', state.paper)
+      params.set('space', state.space)
+      params.set('pin', state.pin.map(num).join(' '))
+      params.set('selected', state.selected)
+      params.set('every', state.every.join(' '))
+      if (state.isolate) {
+        params.set('isolate', 'true')
+      }
+      window.history.replaceState(null, '', `?${params}`)
+    }
+
+    function restore() {
+      // Pick up where the URL left off, ignoring anything that doesn't make sense
+
+      const params = new URLSearchParams(window.location.search)
+      const layers = params.getAll('l').slice(0, MAX).map(text => {
+        const [shape, x, y, r, blend, operator, ...color] = text.split(' ')
+        const fine = SHAPES.includes(shape) && [x, y, r].every(v => v && isFinite(v)) &&
+          about.blends.includes(blend) && about.operators.includes(operator) && color.length
+        return fine ? circle(color.join(' '), clamp(+x, 0, WIDTH), clamp(+y, 0, 1), clamp(+r, 0.05, 0.75), {shape, blend, operator}) : null
+      }).filter(Boolean)
+      if (!layers.length) {
+        load(Object.keys(SCENES)[0])
+        return
+      }
+      state.layers = layers
+      state.paper = params.get('paper') || 'transparent'
+      state.isolate = params.get('isolate') === 'true'
+      if (about.spaces.includes(params.get('space'))) {
+        state.space = params.get('space')
+      }
+      const pin = (params.get('pin') || '').split(' ').map(Number)
+      if (pin.length === 2 && pin.every(isFinite)) {
+        state.pin = [clamp(pin[0], 0, WIDTH), clamp(pin[1], 0, 1)]
+      }
+      state.selected = clamp(Math.round(Number(params.get('selected'))) || 0, 0, layers.length - 1)
+      state.every = KINDS.filter(k => params.has('every') ? params.get('every').split(' ').includes(k) : uniform(k))
+      name()
+      reset()
+    }
+
+    function name() {
+      letters = 0
+      for (const layer of state.layers) {
+        layer.name = String.fromCharCode(65 + letters++)
+      }
+    }
+
+    function load(title) {
+      const {lesson, ...preset} = SCENES[title]
+      Object.assign(state, {isolate: false, selected: 0, space: 'srgb', pin: [0.75, 0.55], scene: title}, structuredClone(preset))
+      scene = null
+      state.every = KINDS.filter(uniform)
+      name()
+      reset()
+    }
+
+    // ---- Controls ----
+
+    function setup(data) {
+      about = data
+      if (!gl) {
+        $('status').textContent = 'This demo needs WebGL 2, which is not available in this browser.'
+        return
+      }
+      compile()
+      const none = new Option('custom', '')
+      none.hidden = true
+      $('scene').replaceChildren(none, ...Object.keys(SCENES).map(s => new Option(s, s)))
+      $('space').replaceChildren(...about.spaces.map(s => new Option(s, s)))
+
+      for (const [id, kind, names] of [['blends', 'blend', about.blends], ['operators', 'operator', about.operators]]) {
+        $(id).replaceChildren(...names.map(n => {
+          const button = document.createElement('button')
+          button.type = 'button'
+          button.dataset.key = `${kind}/${n}`
+          button.innerHTML = '<canvas></canvas><span></span>'
+          button.lastChild.textContent = n
+          button.addEventListener('click', () => {
+            for (const layer of state.every.includes(kind) ? state.layers : [selected()]) {
+              layer[kind] = n
+            }
+            sync()
+            send()
+          })
+          return button
+        }))
+      }
+
+      $('scene').addEventListener('change', () => load($('scene').value))
+      $('space').addEventListener('change', () => {
+        state.space = $('space').value
+        send()
+      })
+      $('isolate').addEventListener('change', () => {
+        state.isolate = $('isolate').checked
+        send()
+      })
+      for (const kind of KINDS) {
+        $(`every-${kind}`).addEventListener('change', e => {
+          state.every = KINDS.filter(k => k === kind ? e.target.checked : state.every.includes(k))
+          sync()
+          send()
+        })
+      }
+      $('add').addEventListener('click', () => {
+        const color = INKS[state.layers.length % 3]
+        const used = state.layers.map(l => l.name)
+        const [blend, operator] = [['blend', 'normal'], ['operator', 'source-over']].map(([kind, normal]) =>
+          state.every.includes(kind) && uniform(kind) ? state.layers[0][kind] : normal)
+        const free = [...'ABCDEFGH'].find(c => !used.includes(c))
+        state.layers.unshift({...circle(color, state.pin[0], state.pin[1], 0.18), blend, operator, name: free})
+        state.selected = 0
+        reset()
+      })
+      const [pick, text] = $('paper').querySelectorAll('input')
+      pick.addEventListener('input', () => {
+        state.paper = pick.value
+        send()
+      })
+      text.addEventListener('change', () => {
+        state.paper = text.value
+        send()
+      })
+      $('copy').addEventListener('click', async () => {
+        let label = 'Copied'
+        try {
+          await navigator.clipboard.writeText($('code').textContent)
+        } catch (err) {
+          label = 'Failed'
+        }
+        $('copy').textContent = label
+        setTimeout(() => { $('copy').textContent = 'Copy' }, 1200)
+      })
+
+      $('panel').disabled = false
+      $('status').textContent = ''
+      restore()
+      const redraw = () => {
+        schedule()
+        if (pinned) {
+          explain()
+        }
+      }
+      new ResizeObserver(redraw).observe($('stage'))
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw)
+    }
+})()
+  </script>
+</body>
+</html>

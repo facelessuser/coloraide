@@ -4,12 +4,16 @@
 
 ![Color Picker](../images/colorpicker.png)
 
-Use ColorAide to pick a color in any of the color spaces available. ACES color spaces have been arbitrarily limited
-as they have ginormous headroom.
+Use ColorAide to pick a color in any of the color spaces available. The channels of a color space are laid out like a
+gem. Every channel gets a spoke, and every pair of neighboring spokes spans a facet that controls both channels at once.
+The gem reshapes itself to match the number of channels in the color space: three channels form a hexagon and four form a
+square. Drop a channel's name on another to swap their spokes and change which channels are paired.
+
+ACES color spaces have been arbitrarily limited as they have ginormous headroom.
 
 All results, from any color space, are gamut mapped to the detected display gamut (sRGB, Display P3, or Rec. 2020), but
 you can force lower gamuts that fit inside your detected gamut as well. Larger gamuts than the detected gamut will be
-unavailable.
+unavailable. Lines are drawn on the facets where colors leave the display gamut.
 
 [Try it out](../examples/colorpicker.html)
 
@@ -17,9 +21,45 @@ unavailable.
 
 ![3D Color Models](../images/3d_models.png)
 
-Generate interactive 3D color models in the browser using ColorAide and [Plotly](https://plotly.github.io/)! Most color
-spaces are supported, but color spaces with more than 3 color components (not including alpha) are not supported. Colors
-can be generated in a number of color gamuts, though a few models are restricted to their own color space for practical
-reasons.
+Explore interactive 3D color models in the browser using ColorAide. Models morph from one color space or gamut to
+another and can be cut open to see the colors inside, compared with a second gamut, or drawn as glass, wire, or a cloud
+of points. Colors can also be plotted to see the path that an interpolation takes through a gamut.
+
+Most color spaces are supported, but color spaces with more than 3 color components (not including alpha) are not
+supported. Models can be generated in a number of color gamuts, though a few are restricted to a specific gamut for
+practical reasons.
 
 [Try it out](../examples/3d_models.html)
+
+## Interactive Color Interpolation and Mixing
+
+![Color Interpolation and Mixing](../images/interpolation.png)
+
+Compare the different ways that ColorAide can interpolate and mix colors. Every channel is drawn as a curve so that you
+can see how each interpolation method approaches the same colors, and both the colors and their stops can be dragged
+around to see how the results respond.
+
+The same colors can also be mixed all at once with weights. The colors are placed at the corners of a shape: the rim is
+the interpolation, and the inside is the weighted mix. Where the rim blends into the inside, both approaches agree, and
+where there is a seam, they do not.
+
+Options such as hue fix-ups, easing, discrete steps, and the handling of alpha and undefined channels can all be
+adjusted, and the Python code that reproduces the results is provided.
+
+[Try it out](../examples/interpolation.html)
+
+## Interactive Compositing and Blending
+
+![Compositing and Blending](../images/compositing.png)
+
+Stack colored shapes on top of each other to see how ColorAide composites them. Layers can be dragged, resized,
+reordered, and made transparent, and every blend mode and Porter-Duff operator is previewed live on the current scene.
+
+Move the pin to any spot to see how its color is calculated: how the blend mode alters each channel, and how much of the
+layer and of what is beneath it the operator keeps. Blend modes and operators can be applied to every layer at once or
+to one layer at a time.
+
+Layers can be composited in any of the RGB color spaces that ColorAide allows for compositing, and the Python code that
+reproduces the color at the pin is provided.
+
+[Try it out](../examples/compositing.html)
