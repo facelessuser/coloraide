@@ -95,3 +95,18 @@ provides can be used, and the Python code that reproduces the results is provide
 The room was rendered ahead of time, but all of its colors are calculated with ColorAide.
 
 [Try it out](../examples/temperature.html)
+
+## Interactive Wavelengths
+
+![Wavelengths](../images/wavelengths.png)
+
+Draw the spectrum of a light, and see what color it makes. Start with a common light, from daylight to a laser, then
+reshape it, block parts of it, or invert it. The color's dominant wavelength and purity are given, and are also shown on
+a chromaticity diagram, where the color can be dragged around to create a new light.
+
+Very different spectra can be the same color. Find a twin for a light, and compare how paints look under both of them.
+Graphs show how each spectrum is reduced to only three values: X, Y, and Z.
+
+The Python code that reproduces the color is provided.
+
+[Try it out](../examples/wavelengths.html)
