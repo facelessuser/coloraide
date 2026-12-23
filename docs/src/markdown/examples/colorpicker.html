@@ -366,6 +366,7 @@ import json
 import math
 from coloraide.everything import ColorAll as Color
 from coloraide.harmonies import SUPPORTED
+from coloraide.spaces import Labish, LChish
 
 # ACES spaces have enormous headroom, so arbitrarily limit them to something usable.
 LIMITS = {
@@ -389,12 +390,40 @@ SPACES = {
 job = {}
 
 
+def gamut_mapping():
+    """List the gamut mapping methods, and the perceptual spaces that ray tracing can be done in."""
+
+    def similar(kind):
+        """Get the names of similar spaces. Ray tracing already uses OkLCh by default."""
+
+        return sorted(n for n, cs in Color.CS_MAP.items() if isinstance(cs, kind) and n != 'oklch')
+
+    return {
+        '': sorted([*Color.FIT_MAP, 'clip']),
+        'raytrace in an LCh-like space': [f'raytrace:{n}' for n in similar(LChish)],
+        'raytrace in a Lab-like space': [f'raytrace:{n}' for n in similar(Labish)]
+    }
+
+
+def to_display(color):
+    """Convert to the display's color space, and gamut map if needed."""
+
+    method, _, pspace = job['gmap'].partition(':')
+    if not pspace:
+        return color.convert(job['display']).fit(method=method)
+    if color.space() == pspace:
+        # Colors far outside of the gamut may not survive being converted to RGB and back, so map them where they are
+        color = color.clone().fit(job['display'], method=method, pspace=pspace)
+        return color.convert(job['display']).fit(method='clip')
+    return color.convert(job['display']).fit(method=method, pspace=pspace)
+
+
 def info():
     """Describe what is available."""
 
     return json.dumps({
         'spaces': SPACES,
-        'gmap': sorted([*Color.FIT_MAP, 'clip']),
+        'gmap': gamut_mapping(),
         'harmonies': list(SUPPORTED)
     })
 
@@ -408,7 +437,7 @@ def nullable(values):
 def css(color):
     """Map a color to the display and return CSS the browser understands."""
 
-    return color.convert(job['display']).fit(method=job['gmap']).to_string(fit=False, color=True)
+    return to_display(color).to_string(fit=False, color=True)
 
 
 def describe(data):
@@ -428,7 +457,7 @@ def describe(data):
     space = job['space'] = c.space()
     job['base'] = c.coords(nans=False)
 
-    mapped = c.convert(job['display']).fit(method=job['gmap'])
+    mapped = to_display(c)
     displayable = c.in_gamut(job['display'])
     # Don't round trip through the display if there is no need as channels can come back different
     output = (mapped if not displayable else c).convert(space if job['out'] == 'current' else job['out'])
@@ -469,14 +498,15 @@ def sample(changes):
         chan = SPACES[job['space']][i]
         coords[i] = chan['low'] + (chan['high'] - chan['low']) * t
     try:
-        c = Color(job['space'], coords).convert(job['display'], in_place=True)
+        color = Color(job['space'], coords)
+        c = color.convert(job['display'])
         rgb = c.coords(nans=False)
         # Near black, even colors well outside the gamut are only negative by a tiny amount, so judge negative values
         # relative to the size of the color. Otherwise, the gamut appears to flare out as it approaches black.
         size = max(abs(v) for v in rgb)
         dist = max(max(rgb) - 1.0, -min(rgb) / size) if size > 1e-7 else 0.0
         if dist > 0:
-            c.fit(method=job['gmap'])
+            c = to_display(color)
         if job['display'] != job['canvas']:
             c.convert(job['canvas'], in_place=True)
         rgb = c.coords(nans=False)
@@ -760,6 +790,24 @@ run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
       }
     }
 
+    // `raytrace:hct` is ray tracing done in HCT
+    const mapping = name => name === 'raytrace' ? 'raytrace (oklch)' : name.replace(/:(.*)/, ' ($1)')
+
+    function mappings(groups) {
+      // Create options for the gamut mapping methods
+
+      return Object.entries(groups).flatMap(([label, names]) => {
+        const options = names.map(n => new Option(mapping(n), n))
+        if (!label) {
+          return options
+        }
+        const group = document.createElement('optgroup')
+        group.label = label
+        group.append(...options)
+        return group
+      })
+    }
+
     function setup(data) {
       // Populate all the options once ColorAide can tell us what they are
 
@@ -772,7 +820,11 @@ run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
       const names = Object.keys(spaces)
       fill('space', names, state.space)
       state.out = fill('out', ['current', ...names], state.out)
-      state.gmap = fill('gmap', data.gmap, data.gmap.includes(state.gmap) ? state.gmap : 'clip')
+      $('gmap').replaceChildren(...mappings(data.gmap))
+      if (!Object.values(data.gmap).flat().includes(state.gmap)) {
+        state.gmap = 'clip'
+      }
+      $('gmap').value = state.gmap
       state.display = fill('display', displays, state.display)
       state.harmony = fill('harmony', data.harmonies, state.harmony)
       $('panel').disabled = false
@@ -832,7 +884,7 @@ run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
 
       const notes = []
       if (!data.inDisplay) {
-        notes.push(`Outside ${state.display}, so shown mapped with ${state.gmap}.`)
+        notes.push(`Outside ${state.display}, so shown mapped with ${mapping(state.gmap)}.`)
       }
       if (!data.inSpace) {
         notes.push(`Outside the gamut of ${data.space}.`)

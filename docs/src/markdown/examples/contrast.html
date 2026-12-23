@@ -869,8 +869,10 @@ def picked(color, original):
 
     c = color.convert('srgb')
     if not c.in_gamut(tolerance=0.0001):
-        c = color.convert(job['gamut'])
-        c.fit()
+        # Reduce the chroma in the same space that the color was picked in, as this keeps the lightness, and with it, the
+        # contrast that the map shows. HSL doesn't get here as it is never outside of sRGB.
+        c = color.clone().fit(job['gamut'], method='raytrace', pspace=color.space())
+        c.convert(job['gamut'], in_place=True).fit(method='clip')
     return c.set('alpha', original.alpha(nans=False))
 
 
@@ -1706,8 +1708,12 @@ void main() {
       $('third-name').textContent = title(names[across ? 'chroma' : 'hue'])
       $('third-text').textContent = Number(at[across ? 1 : 2].toPrecision(3))
       $('map-title').textContent = `Every ${state.pick === 'text' ? 'text color on this background' : 'background for this text'}`
-      $('map-note').textContent = `Lightness goes up, and ${names[state.across]} goes across. Faded colors miss the target, and ` +
-        `striped ones are outside of ${GAMUTS[state.gamut]}. ${SPACES[state.space].note}`
+      const {title: space, note} = SPACES[state.space]
+      // HSL never leaves sRGB, which is the smallest gamut
+      const limits = state.space === 'hsl' ? '' : ` Striped colors are outside of ${GAMUTS[state.gamut]}. If you pick one, it ` +
+        `is gamut mapped within ${space} by reducing its chroma, which keeps its lightness.`
+      $('map-note').textContent = `Lightness goes up, and ${names[state.across]} goes across. Faded colors miss the ` +
+        `target.${limits} ${note}`
       setColor($('pin'), state.pick === 'text' ? css[0] : css[1])
       $('map').setAttribute('aria-valuetext', `${solved[state.pick]}, ${format(value)}`)
 

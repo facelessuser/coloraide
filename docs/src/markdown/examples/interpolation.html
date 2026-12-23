@@ -668,11 +668,40 @@ import math
 from coloraide.everything import ColorAll as Color
 from coloraide import ease, ease_in, ease_out, ease_in_out, stop
 from coloraide.interpolate import carryforward_convert
+from coloraide.spaces import Labish, LChish
 
 EASING = {'linear': None, 'ease': ease, 'ease_in': ease_in, 'ease_out': ease_out, 'ease_in_out': ease_in_out}
 MODES = ('weighted', 'spectral', 'average')
 
 job = {}
+
+
+def gamut_mapping():
+    """List the gamut mapping methods, and the perceptual spaces that ray tracing can be done in."""
+
+    def similar(kind):
+        """Get the names of similar spaces. Ray tracing already uses OkLCh by default."""
+
+        return sorted(n for n, cs in Color.CS_MAP.items() if isinstance(cs, kind) and n != 'oklch')
+
+    return {
+        '': sorted([*Color.FIT_MAP, 'clip']),
+        'raytrace in an LCh-like space': [f'raytrace:{n}' for n in similar(LChish)],
+        'raytrace in a Lab-like space': [f'raytrace:{n}' for n in similar(Labish)]
+    }
+
+
+def to_display(color):
+    """Convert to the display's color space, and gamut map if needed."""
+
+    method, _, pspace = job['gmap'].partition(':')
+    if not pspace:
+        return color.convert(job['display']).fit(method=method)
+    if color.space() == pspace:
+        # Colors far outside of the gamut may not survive being converted to RGB and back, so map them where they are
+        color = color.clone().fit(job['display'], method=method, pspace=pspace)
+        return color.convert(job['display']).fit(method='clip')
+    return color.convert(job['display']).fit(method=method, pspace=pspace)
 
 
 def info():
@@ -689,7 +718,7 @@ def info():
             } for name, cs in sorted(Color.CS_MAP.items())
         },
         'methods': list(Color.INTERPOLATE_MAP),
-        'gmap': sorted([*Color.FIT_MAP, 'clip']),
+        'gmap': gamut_mapping(),
         'easing': list(EASING)
     })
 
@@ -715,7 +744,8 @@ def paint(color):
     try:
         c = color.convert(job['display'])
         mapped = not c.in_gamut(tolerance=0.001)
-        c.fit(method=job['gmap'])
+        if not c.in_gamut(tolerance=0):
+            c = to_display(color)
         if job['display'] != job['canvas']:
             c.convert(job['canvas'], in_place=True)
         rgb = c[:-1]
@@ -2090,7 +2120,7 @@ run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
       }
       const options = {
         space: Object.keys(about.spaces), method: about.methods, hue: HUES, ease: about.easing,
-        mode: Object.keys(MODES), gmap: about.gmap
+        mode: Object.keys(MODES), gmap: Object.values(about.gmap).flat()
       }
       for (const [name, list] of Object.entries(options)) {
         if (list.includes(params.get(name))) {
@@ -2115,12 +2145,30 @@ run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
       reset()
     }
 
+    // `raytrace:hct` is ray tracing done in HCT
+    const mapping = name => name === 'raytrace' ? 'raytrace (oklch)' : name.replace(/:(.*)/, ' ($1)')
+
+    function mappings(groups) {
+      // Create options for the gamut mapping methods
+
+      return Object.entries(groups).flatMap(([label, names]) => {
+        const options = names.map(n => new Option(mapping(n), n))
+        if (!label) {
+          return options
+        }
+        const group = document.createElement('optgroup')
+        group.label = label
+        group.append(...options)
+        return group
+      })
+    }
+
     function setup(data) {
       about = data
       const fill = (id, values) => $(id).replaceChildren(...values.map(v => new Option(v, v)))
       fill('space', Object.keys(about.spaces))
       fill('hue', HUES)
-      fill('gmap', about.gmap)
+      $('gmap').replaceChildren(...mappings(about.gmap))
       $('ease').replaceChildren(...about.easing.map(v => new Option(v.replaceAll('_', ' '), v)))
       const custom = new Option('custom', '')
       custom.hidden = true
