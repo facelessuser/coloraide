@@ -30,3 +30,20 @@ supported. Models can be generated in a number of color gamuts, though a few are
 practical reasons.
 
 [Try it out](../examples/3d_models.html)
+
+## Interactive Color Interpolation and Mixing
+
+![Color Interpolation and Mixing](../images/interpolation.png)
+
+Compare the different ways that ColorAide can interpolate and mix colors. Every channel is drawn as a curve so that you
+can see how each interpolation method approaches the same colors, and both the colors and their stops can be dragged
+around to see how the results respond.
+
+The same colors can also be mixed all at once with weights. The colors are placed at the corners of a shape: the rim is
+the interpolation, and the inside is the weighted mix. Where the rim blends into the inside, both approaches agree, and
+where there is a seam, they do not.
+
+Options such as hue fix-ups, easing, discrete steps, and the handling of alpha and undefined channels can all be
+adjusted, and the Python code that reproduces the results is provided.
+
+[Try it out](../examples/interpolation.html)
