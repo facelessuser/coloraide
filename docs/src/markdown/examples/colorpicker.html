@@ -471,7 +471,10 @@ def sample(changes):
     try:
         c = Color(job['space'], coords).convert(job['display'], in_place=True)
         rgb = c.coords(nans=False)
-        dist = max(max(rgb) - 1.0, -min(rgb))
+        # Near black, even colors well outside the gamut are only negative by a tiny amount, so judge negative values
+        # relative to the size of the color. Otherwise, the gamut appears to flare out as it approaches black.
+        size = max(abs(v) for v in rgb)
+        dist = max(max(rgb) - 1.0, -min(rgb) / size) if size > 1e-7 else 0.0
         if dist > 0:
             c.fit(method=job['gmap'])
         if job['display'] != job['canvas']:
