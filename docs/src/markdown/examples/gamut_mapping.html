@@ -1,0 +1,1645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ColorAide Gamut Mapping</title>
+  <style>
+    /* The interface is strictly achromatic so that it doesn't bias how the colors are perceived. */
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#d6d6d6, #242424);
+      --raised: light-dark(#e6e6e6, #303030);
+      --field: light-dark(#f6f6f6, #1a1a1a);
+      --line: light-dark(#a8a8a8, #505050);
+      --text: light-dark(#161616, #f0f0f0);
+      --muted: light-dark(#4c4c4c, #b4b4b4);
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Roboto Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.45 "Helvetica Neue", Helvetica, "Segoe UI", Arial, sans-serif;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    header, main, footer {
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 16px 24px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 24px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    p {
+      margin: 0;
+    }
+
+    .hint, .note, label {
+      color: var(--muted);
+    }
+
+    .note, label {
+      font-size: 13px;
+    }
+
+    main {
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+
+    #panel {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 400px;
+      gap: 24px 32px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      min-width: 0;
+    }
+
+    #panel:disabled {
+      opacity: 0.45;
+    }
+
+    #status {
+      margin-bottom: 16px;
+      padding: 8px 14px;
+      background: var(--field);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+
+    #status:empty {
+      display: none;
+    }
+
+    select, button {
+      min-width: 0;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+      color: var(--text);
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      background: var(--raised);
+    }
+
+    output, code {
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    :is(select, button, input, canvas):focus-visible {
+      outline: 2px solid var(--text);
+      outline-offset: 2px;
+    }
+
+    section {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+      align-content: start;
+      min-width: 0;
+    }
+
+    button.on, button[aria-pressed="true"] {
+      background: var(--text);
+      color: var(--bg);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      margin: 0;
+      accent-color: var(--text);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      border-radius: 6px;
+    }
+
+    #stage {
+      position: relative;
+      overflow: hidden;
+      border-radius: 6px;
+      background: #000;
+      cursor: crosshair;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #stage canvas {
+      border-radius: 0;
+    }
+
+    #divider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 44px;
+      margin-left: -22px;
+      cursor: ew-resize;
+      outline: none;
+    }
+
+    #divider::before {
+      content: "";
+      position: absolute;
+      left: 21px;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #fff;
+      box-shadow: 0 0 0 1px rgb(0 0 0 / 0.5);
+    }
+
+    #divider::after {
+      content: "\2039\00a0\203a";
+      position: absolute;
+      left: 5px;
+      top: calc(50% - 17px);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #fff;
+      color: #000;
+      font: 700 18px/31px "Helvetica Neue", Helvetica, Arial, sans-serif;
+      text-align: center;
+      box-shadow: 0 0 0 1px rgb(0 0 0 / 0.5);
+    }
+
+    #divider:focus-visible::after {
+      box-shadow: 0 0 0 3px #000, 0 0 0 5px #fff;
+    }
+
+    #pin {
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      margin: -11px 0 0 -11px;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      box-shadow: 0 0 0 1.5px #000, inset 0 0 0 1.5px #000;
+      pointer-events: none;
+    }
+
+    .tag {
+      position: absolute;
+      bottom: 10px;
+      padding: 3px 9px;
+      border-radius: 4px;
+      background: rgb(0 0 0 / 0.72);
+      color: #fff;
+      font-size: 13px;
+      pointer-events: none;
+    }
+
+    #tag-left {
+      left: 10px;
+    }
+
+    #tag-right {
+      right: 10px;
+    }
+
+    .field {
+      display: grid;
+      gap: 4px;
+    }
+
+    .field > div {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    #result {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      height: 72px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    #diagrams {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    #diagrams strong {
+      font-size: 13px;
+    }
+
+    #diagrams canvas {
+      aspect-ratio: 1;
+      background: var(--field);
+    }
+
+    #methods {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    #methods th, #methods td {
+      padding: 4px 0 4px 12px;
+      font-weight: normal;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    #methods td {
+      font-family: var(--mono);
+      width: 1%;
+    }
+
+    #methods th.sweep {
+      white-space: normal;
+    }
+
+    #methods th:first-child, #methods th.sweep {
+      text-align: left;
+    }
+
+    #methods th:first-child {
+      width: 1%;
+      padding-left: 0;
+    }
+
+    #methods thead th {
+      color: var(--muted);
+    }
+
+    #methods .strip {
+      position: relative;
+      height: 30px;
+      border-radius: 4px;
+    }
+
+    #methods .strip::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: var(--at);
+      width: 3px;
+      margin-left: -1.5px;
+      background: #fff;
+      box-shadow: 0 0 0 1px #000;
+    }
+
+    #methods button {
+      width: 100%;
+      height: 30px;
+      font-size: 13px;
+      text-align: left;
+    }
+
+    .snippet {
+      position: relative;
+    }
+
+    .snippet pre {
+      margin: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+      overflow-x: auto;
+    }
+
+    .snippet button {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+    }
+
+    .wide {
+      grid-column: 1 / -1;
+    }
+
+    footer {
+      padding-top: 24px;
+      padding-bottom: 24px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 1060px) {
+      /* Keep the controls next to what they change */
+      #panel {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+      }
+
+      #panel > section:not(.wide) {
+        display: contents;
+      }
+
+      #panel > section > * {
+        order: 1;
+      }
+
+      #panel > section > .first {
+        order: 0;
+      }
+
+      #panel > .wide {
+        order: 2;
+      }
+    }
+
+    @media (max-width: 760px) {
+      header, main, footer {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      #methods td:nth-of-type(-n+2), #methods thead th:is(:nth-child(3), :nth-child(4)) {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ColorAide Gamut Mapping</h1>
+    <p class="hint">Fit a picture into a smaller gamut, and see what each method keeps and what it gives up.</p>
+  </header>
+  <main>
+    <p id="status" role="status">Loading ColorAide…</p>
+    <fieldset id="panel" disabled>
+      <section aria-label="The picture">
+        <div id="stage" class="first">
+          <canvas id="picture" tabindex="0" role="img" aria-label="A picture before and after its colors are mapped. Use the arrow keys to move the pin"></canvas>
+          <span class="tag" id="tag-left"></span>
+          <span class="tag" id="tag-right"></span>
+          <div id="pin"></div>
+          <div id="divider" tabindex="0" role="slider" aria-label="Divider between both sides" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div>
+        </div>
+        <p class="note first" id="lesson" style="min-height: 2.9em"></p>
+        <div class="buttons first">
+          <button type="button" id="mark" aria-pressed="false">Show only what doesn’t fit</button>
+          <button type="button" id="photo">Use your own photo</button>
+          <button type="button" id="flowers" hidden>Back to the flowers</button>
+          <input type="file" id="file" accept="image/*" hidden>
+        </div>
+
+        <h2>Every method, for this color</h2>
+        <table id="methods">
+          <thead>
+            <tr><th>Method</th><th class="sweep">Every hue, as light and colorful as this one</th><th>Lightness</th><th>Chroma</th><th>Hue</th><th title="The difference in OkLab, times 100">ΔE</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p class="note">The numbers are how much the color at the pin changes in OkLCh. The strips turn it through every hue
+          before mapping it, so uneven steps are a method’s doing. The line marks the hue of the pin, and the first strip is only as good as your screen can show it.</p>
+      </section>
+
+      <section aria-label="Settings and result">
+        <div class="field first"><label for="method">Method</label><select id="method"></select></div>
+        <div class="field first" id="field-space"><label for="space">Reduce chroma in</label><select id="space"></select></div>
+        <div class="field first" id="field-adaptive">
+          <div><label for="adaptive">Adaptive lightness</label><output id="out-adaptive"></output></div>
+          <input type="range" id="adaptive" min="0" max="2" step="0.05">
+        </div>
+        <div class="pair first">
+          <div class="field"><label for="from">Colors are in</label><select id="from"></select></div>
+          <div class="field"><label for="to">Fit them into</label><select id="to"></select></div>
+        </div>
+        <div class="field first" id="field-size">
+          <div><label for="size">Size of the gamut</label><output id="out-size"></output></div>
+          <input type="range" id="size" min="20" max="100" step="1">
+        </div>
+        <div class="field first"><label for="left">Compare with</label><select id="left"></select></div>
+        <p class="note first" id="shown"></p>
+
+        <h2>At the pin</h2>
+        <div id="result" role="img" aria-label="The color before and after"><span id="css-before"></span><span id="css-after"></span></div>
+        <p id="facts" style="min-height: 4.4em"></p>
+        <div id="diagrams">
+          <div class="field"><canvas id="side" role="img" aria-label="Lightness and chroma at the hue of the color"></canvas><strong id="side-title"></strong><span class="note">Lightness is up, chroma is to the right</span></div>
+          <div class="field"><canvas id="top" role="img" aria-label="Hue and chroma at the lightness of the color"></canvas><strong id="top-title"></strong><span class="note">Hue goes around, chroma is outwards</span></div>
+        </div>
+        <p class="note">Both are slices of OkLCh through the color at the pin, whichever space a method works in. The dashed
+          line is the edge of <span id="name-from"></span>, and the solid line is the edge of <span id="name-to"></span>.
+          Small dots are where the other methods end up. A dot can appear outside if its hue or lightness has changed.</p>
+      </section>
+
+      <section class="wide" aria-labelledby="code-title">
+        <h2 id="code-title">In Python</h2>
+        <div class="snippet"><pre><code id="code"></code></pre><button type="button" id="copy">Copy</button></div>
+      </section>
+    </fieldset>
+  </main>
+  <footer>
+    Created with <a href="https://github.com/facelessuser/coloraide">ColorAide</a>.
+    Copyright © 2020 - 2026 <a href="https://github.com/facelessuser">Isaac Muse</a>
+  </footer>
+
+  <script type="text/plain" id="worker-python">
+import json
+import math
+from coloraide.everything import ColorAll as Color
+from coloraide import algebra as alg
+from coloraide.spaces import Labish, LChish
+from coloraide.spaces.oklab import LMS3_TO_OKLAB, LMS_TO_XYZD65, OKLAB_TO_LMS3, XYZD65_TO_LMS
+from coloraide.spaces.srgb import sRGB
+from coloraide.spaces.srgb_linear import sRGBLinear
+
+GAMUTS = ['srgb', 'display-p3', 'rec2020']
+METHODS = [
+    'clip', 'scale', 'scale-luminance', 'raytrace', 'oklch-cubic', 'oklch-chroma', 'lch-chroma', 'hct-chroma'
+]
+ADAPTIVE = ['raytrace', 'oklch-chroma', 'lch-chroma', 'hct-chroma']
+WHITE = Color('white')
+display = 'srgb'
+current = None
+
+
+def smaller(size):
+    """Create a gamut that is smaller than the display's, by moving its primaries towards white."""
+
+    global current
+
+    if size == current:
+        return
+    current = size
+
+    columns = []
+    for i in range(3):
+        x, y = Color(display, [float(i == j) for j in range(3)]).xy()
+        x, y = (alg.lerp(w, p, size) for w, p in zip(WHITE.xy(), (x, y)))
+        columns.append([x / y, 1.0, (1 - x - y) / y])
+    primaries = [list(row) for row in zip(*columns)]
+    # All three together must be white
+    scale = alg.solve(primaries, WHITE.convert('xyz-d65').coords())
+    to_xyz = [[v * s for v, s in zip(row, scale)] for row in primaries]
+
+    class SmallLinear(sRGBLinear):
+        """The linear version, which gamut mapping makes use of."""
+
+        NAME = 'small-linear'
+        SERIALIZE = ('--small-linear',)
+        TO_XYZ = to_xyz
+        TO_RGB = alg.inv(to_xyz)
+
+        def to_base(self, coords):
+            """To XYZ."""
+
+            return alg.matmul_x3(self.TO_XYZ, coords, dims=alg.D2_D1)
+
+        def from_base(self, coords):
+            """From XYZ."""
+
+            return alg.matmul_x3(self.TO_RGB, coords, dims=alg.D2_D1)
+
+    class Small(sRGB):
+        """The same, but with a transfer function."""
+
+        NAME = 'small'
+        BASE = 'small-linear'
+        SERIALIZE = ('--small',)
+
+    Color.register([SmallLinear(), Small()], overwrite=True)
+
+
+def matrix(space):
+    """Get what converts from linear RGB to XYZ."""
+
+    columns = [Color(f'{space}-linear', [float(i == j) for j in range(3)]).convert('xyz-d65').coords() for i in range(3)]
+    return [list(row) for row in zip(*columns)]
+
+
+def info(target):
+    """Get everything that doesn't change."""
+
+    global display
+    display = target
+    smaller(0.6)
+
+    def similar(kind):
+        """Get the names of similar spaces."""
+
+        return sorted(n for n, cs in Color.CS_MAP.items() if isinstance(cs, kind))
+
+    return json.dumps({
+        'methods': METHODS,
+        'adaptive': ADAPTIVE,
+        'spaces': {'LCh-like': similar(LChish), 'Lab-like': similar(Labish)},
+        'gamuts': {n: matrix(n) for n in GAMUTS},
+        'decode': {n: [Color(n, [i / 255] * 3).convert(f'{n}-linear')[0] for i in range(256)] for n in GAMUTS},
+        'oklab': {
+            'toLab': LMS3_TO_OKLAB, 'toLms': XYZD65_TO_LMS, 'fromLab': OKLAB_TO_LMS3, 'fromLms': LMS_TO_XYZD65
+        }
+    })
+
+
+def options(method, job):
+    """Get the options of a method."""
+
+    result = {'method': method}
+    if method == 'raytrace' and job['space'] != 'oklch':
+        result['pspace'] = job['space']
+    if method in ADAPTIVE and job['adaptive']:
+        result['adaptive'] = job['adaptive']
+    return result
+
+
+def mapped(color, target, opts):
+    """Map a color."""
+
+    pspace = opts.get('pspace')
+    result = color.convert(pspace) if pspace else color.clone()
+    return result.fit(target, **opts)
+
+
+def table(data):
+    """Map some of the colors in a grid."""
+
+    job = json.loads(data)
+    if job['to'] == 'small':
+        smaller(job['size'])
+    size = job['grid']
+    opts = options(job['method'], job)
+    out = []
+    for node in job['nodes']:
+        color = Color(job['from'], [node // (size * size) / (size - 1), node // size % size / (size - 1), node % size / (size - 1)])
+        values = mapped(color, job['to'], opts).convert(display).coords(nans=False)
+        out.extend(0 if math.isnan(v) else round(65535 * alg.clamp(v, 0.0, 1.0)) for v in values)
+    return json.dumps(out)
+
+
+def show(color):
+    """Get CSS for the display."""
+
+    return color.convert(display).clip().to_string(color=True, precision=4)
+
+
+def explain(data):
+    """Map a color with every method."""
+
+    job = json.loads(data)
+    if job['to'] == 'small':
+        smaller(job['size'])
+    color = Color(job['from'], job['color'])
+    l, c, h = color.convert('oklch').coords(nans=False)
+    rows = []
+    for method in METHODS:
+        opts = options(method, job)
+        result = mapped(color, job['to'], opts)
+        after = result.convert('oklch').coords(nans=False)
+        turn = (after[2] - h + 180) % 360 - 180
+        rows.append({
+            'css': show(result),
+            'lab': result.convert('oklab').coords(nans=False),
+            'light': after[0] - l,
+            'chroma': (after[1] / c - 1) if c > 1e-4 else 0,
+            'hue': turn if min(after[1], c) > 2e-3 else None,
+            'delta': 100 * color.delta_e(result, method='ok')
+        })
+    return json.dumps({
+        'rows': rows,
+        'before': show(color),
+        'lab': color.convert('oklab').coords(nans=False),
+        'lch': [l, c, h],
+        'fits': color.in_gamut(job['to'])
+    })
+
+
+def strips(data):
+    """Turn a color through every hue, and map them all with every method."""
+
+    job = json.loads(data)
+    if job['to'] == 'small':
+        smaller(job['size'])
+    l, c, _ = Color(job['from'], job['color']).convert('oklch').coords(nans=False)
+    steps = 36
+    sweep = [Color('oklch', [l, c, 360 * i / steps]) for i in range(steps + 1)]
+    out = [[show(s) for s in sweep]]
+    for method in METHODS:
+        opts = options(method, job)
+        out.append([show(mapped(s, job['to'], opts)) for s in sweep])
+    return json.dumps(out)
+  </script>
+
+  <script type="text/plain" id="worker-js">
+import {loadPyodide} from 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.mjs'
+
+let begin = null
+const started = new Promise(resolve => { begin = resolve })
+const jobs = new Map()
+let wake = null
+
+self.onmessage = ({data}) => {
+  if (data.init) {
+    begin(data.init)
+    return
+  }
+  // Only the latest of each type matters
+  jobs.set(data.type, data)
+  if (wake) {
+    wake()
+    wake = null
+  }
+}
+
+// Let messages arrive
+const breathe = () => new Promise(resolve => {
+  const {port1, port2} = new MessageChannel()
+  port1.onmessage = resolve
+  port2.postMessage(0)
+})
+
+async function run() {
+  const init = await started
+  const pyodide = await loadPyodide({fullStdLib: false})
+  await pyodide.loadPackage(init.wheel)
+  pyodide.runPython(init.python)
+  const [info, table, explain, strips] = ['info', 'table', 'explain', 'strips'].map(n => pyodide.globals.get(n))
+  self.postMessage({type: 'ready', ...JSON.parse(info(init.display))})
+
+  // Map every color in a list of grids, but stop if the list is replaced
+  let pace = 50
+  const fill = async ({wants}) => {
+    for (const want of wants) {
+      const {key, nodes, ...job} = want
+      const values = new Uint16Array(nodes.length * 3)
+      for (let i = 0; i < nodes.length;) {
+        const before = performance.now()
+        values.set(JSON.parse(table(JSON.stringify({...job, nodes: nodes.slice(i, i + pace)}))), i * 3)
+        i += pace
+        // Some methods are much slower than others, so adjust to keep each step short
+        pace = Math.round(Math.min(1000, Math.max(20, pace * Math.min(2, 30 / (performance.now() - before)))))
+        await breathe()
+        await answer()
+        if (jobs.has('table')) {
+          return
+        }
+      }
+      self.postMessage({type: 'table', key, grid: job.grid, values}, [values.buffer])
+    }
+  }
+
+  // The color itself comes before the strips
+  const answer = async () => {
+    for (const [type, work] of [['explain', explain], ['strips', strips]]) {
+      const job = jobs.get(type)
+      if (job) {
+        jobs.delete(type)
+        self.postMessage({type, result: JSON.parse(work(JSON.stringify(job)))})
+        await breathe()
+        if (jobs.has('explain')) {
+          return
+        }
+      }
+    }
+  }
+
+  while (true) {
+    if (!jobs.size) {
+      await new Promise(resolve => { wake = resolve })
+    }
+    try {
+      if (jobs.has('explain') || jobs.has('strips')) {
+        await answer()
+      } else {
+        const job = jobs.get('table')
+        jobs.delete('table')
+        await fill(job)
+      }
+    } catch (err) {
+      self.postMessage({type: 'error', message: String(err)})
+    }
+    await breathe()
+  }
+}
+
+run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
+  </script>
+
+  <script>
+(() => {
+    let package = 'coloraide-8.17.4-py3-none-any.whl'
+    package = new URL(`../playground/${package}`, window.location.href).href
+
+    const $ = id => document.getElementById(id)
+    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
+    // Colors in between are interpolated. Each grid takes longer than the one before it, but looks better.
+    const GRIDS = [9, 17, 33]
+    const LONGEST = 1200
+
+    let display = 'srgb'
+    if (CSS.supports('color: color(display-p3 1 0 0)') && window.matchMedia('(color-gamut: p3)').matches) {
+      display = 'display-p3'
+    }
+    const NAMES = {srgb: 'sRGB', 'display-p3': 'Display P3', rec2020: 'Rec. 2020', small: 'A smaller gamut'}
+
+    const LESSONS = {
+      'clip': 'Each channel is cut off where the gamut ends. It is quick and stays colorful, but channels are cut by different amounts, so hues change. Once cut off, details are gone too.',
+      'flowers': ' Look at the blue flower, and at the petals of the red one.',
+      'scale': 'In linear light, white is mixed in until no channel is negative, and then brightness is lowered until none is too high. The dominant wavelength stays the same, though that isn’t quite the same as the hue that we see.',
+      'scale-luminance': 'This is like scale, but as bright as the original. Bright colors must give up more of their color for that.',
+      'raytrace': 'This lowers chroma while keeping lightness and hue, and finds where the gamut ends by casting rays at it. It is ColorAide’s default. In OkLCh, hues stay put and shading is well preserved.',
+      'oklch-cubic': 'Chroma is lowered in OkLCh as well, but how far to go is solved with an equation. The result is nearly the same as with ray tracing.',
+      'oklch-chroma': 'Chroma is lowered in OkLCh until clipping the rest is barely noticeable, and then it is clipped. That keeps more chroma, in exchange for small changes of lightness and hue.',
+      'lch-chroma': 'This lowers chroma until it can be clipped as well, but in CIELCh. Its blues turn purple when chroma is lowered, so that is what happens to them here.',
+      'hct-chroma': 'This lowers chroma until it can be clipped as well, but in HCT, the color space of Material Design.'
+    }
+
+    const state = {
+      method: 'clip', left: 'original', space: 'oklch', adaptive: 0, from: display, to: 'small', size: 60, split: 0.5,
+      x: 0.86, y: 0.17, mark: false
+    }
+    let about = null
+    let image = null
+    let explained = null
+    const tables = new Map()
+
+    const source = new Blob([$('worker-js').textContent], {type: 'text/javascript'})
+    const worker = new Worker(URL.createObjectURL(source), {type: 'module'})
+    worker.postMessage({init: {wheel: package, python: $('worker-python').textContent, display}})
+
+    // ---- Math that is needed for every pixel. All of the numbers come from ColorAide. ----
+
+    const mul = (a, b) => a.map(row => b[0].map((_, j) => row.reduce((sum, v, k) => sum + v * b[k][j], 0)))
+    const apply = (m, v) => m.map(row => row[0] * v[0] + row[1] * v[1] + row[2] * v[2])
+    function invert(m) {
+      const [[a, b, c], [d, e, f], [g, h, i]] = m
+      const [A, B, C] = [e * i - f * h, f * g - d * i, d * h - e * g]
+      const det = a * A + b * B + c * C
+      return [[A, c * h - b * i, b * f - c * e], [B, a * i - c * g, c * d - a * f], [C, b * g - a * h, a * e - b * d]]
+        .map(row => row.map(v => v / det))
+    }
+
+    // Both sRGB and Display P3 use this
+    const encode = v => v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055
+    const ENCODE = new Uint8ClampedArray(16385)
+    for (let i = 0; i < ENCODE.length; i++) {
+      // Even steps of the square root are fine enough for dark colors
+      ENCODE[i] = encode((i / 16384) ** 2) * 255
+    }
+
+    const toLinear = (lab, m) => apply(m, apply(about.oklab.fromLab, lab).map(v => v ** 3))
+    const EDGE = 1e-4
+
+    // The matrix of what is being mapped to. A smaller gamut moves the primaries of the display towards white.
+    function targetMatrix() {
+      if (state.to !== 'small') {
+        return about.gamuts[state.to]
+      }
+      const m = about.gamuts[display]
+      const white = m.map(row => row[0] + row[1] + row[2])
+      const total = white[0] + white[1] + white[2]
+      const columns = [0, 1, 2].map(k => {
+        const s = m[0][k] + m[1][k] + m[2][k]
+        const [x, y] = [0, 1].map(i => white[i] / total + (m[i][k] / s - white[i] / total) * state.size / 100)
+        return [x / y, 1, (1 - x - y) / y]
+      })
+      const p = [0, 1, 2].map(i => columns.map(c => c[i]))
+      const scale = apply(invert(p), white)
+      return p.map(row => row.map((v, k) => v * scale[k]))
+    }
+
+    // ---- The picture ----
+
+    // Find which cell of each grid every pixel is in
+    function prepare(data, width, height) {
+      const count = width * height
+      const grids = GRIDS.map(n => {
+        const cells = new Uint16Array(count)
+        const used = new Uint8Array(n * n * n)
+        const place = [new Uint8Array(256), new Uint8Array(256)]
+        for (let i = 0; i < 256; i++) {
+          const at = i / 255 * (n - 1)
+          place[0][i] = Math.min(Math.floor(at), n - 2)
+          place[1][i] = Math.round((at - place[0][i]) * 255)
+        }
+        for (let i = 0; i < count; i++) {
+          cells[i] = (place[0][data[i * 4]] * n + place[0][data[i * 4 + 1]]) * n + place[0][data[i * 4 + 2]]
+          used[cells[i]] = 1
+        }
+        const needed = new Uint8Array(n * n * n)
+        for (let i = 0; i < used.length; i++) {
+          if (used[i]) {
+            for (const o of [0, 1, n, n + 1, n * n, n * n + 1, n * n + n, n * n + n + 1]) {
+              needed[i + o] = 1
+            }
+          }
+        }
+        const nodes = []
+        needed.forEach((v, i) => v && nodes.push(i))
+        return {n, cells, nodes, fraction: place[1]}
+      })
+      image = {data, width, height, grids, before: null, fits: null, sides: {}}
+      const canvas = $('picture')
+      canvas.width = width
+      canvas.height = height
+      canvas.style.aspectRatio = `${width} / ${height}`
+      // Tall pictures would leave no room for anything else
+      $('stage').style.width = `min(100%, ${Math.round(680 * width / height)}px)`
+    }
+
+    // What the picture looks like before it is mapped, or as close as the display gets
+    function renderBefore() {
+      if (image.before && image.before.from === state.from) {
+        return
+      }
+      const {data, width, height} = image
+      const out = new ImageData(width, height, {colorSpace: display})
+      const [a, b, c] = mul(invert(about.gamuts[display]), about.gamuts[state.from])
+      const table = Float32Array.from(about.decode[state.from])
+      const same = state.from === display
+      const code = v => ENCODE[v <= 0 ? 0 : v >= 1 ? 16384 : (Math.sqrt(v) * 16384 + 0.5) | 0]
+      if (same) {
+        out.data.set(data)
+      } else {
+        for (let i = 0; i < data.length; i += 4) {
+          const [r, g, l] = [table[data[i]], table[data[i + 1]], table[data[i + 2]]]
+          out.data[i] = code(a[0] * r + a[1] * g + a[2] * l)
+          out.data[i + 1] = code(b[0] * r + b[1] * g + b[2] * l)
+          out.data[i + 2] = code(c[0] * r + c[1] * g + c[2] * l)
+          out.data[i + 3] = 255
+        }
+      }
+      image.before = {from: state.from, pixels: out}
+    }
+
+    // Find which pixels are in a gamut, and get how much of the picture is beyond it
+    function beyond(fromXYZ, space, edge = EDGE, inner = new Uint8Array(image.width * image.height)) {
+      const {data} = image
+      const [a, b, c] = mul(fromXYZ, about.gamuts[space])
+      const table = Float32Array.from(about.decode[space])
+      let count = 0
+      const ok = v => v >= -edge && v <= 1 + edge
+      for (let i = 0, j = 0; j < inner.length; i += 4, j++) {
+        const r = table[data[i]]
+        const g = table[data[i + 1]]
+        const l = table[data[i + 2]]
+        if (ok(a[0] * r + a[1] * g + a[2] * l) && ok(b[0] * r + b[1] * g + b[2] * l) && ok(c[0] * r + c[1] * g + c[2] * l)) {
+          inner[j] = 1
+          count++
+        }
+      }
+      return 1 - count / inner.length
+    }
+
+    // Pixels that already fit don't have to be mapped
+    function renderFits() {
+      const key = `${state.from} ${state.to} ${state.size}`
+      if (!image.fits || image.fits.key !== key) {
+        const inner = new Uint8Array(image.width * image.height)
+        image.fits = {key, inner, outside: beyond(invert(targetMatrix()), state.from, EDGE, inner)}
+      }
+    }
+
+    const settings = method => ({
+      method, from: state.from, to: state.to, size: state.to === 'small' ? state.size / 100 : 0,
+      space: method === 'raytrace' ? state.space : '', adaptive: about.adaptive.includes(method) ? state.adaptive : 0
+    })
+    const keyOf = method => JSON.stringify(settings(method))
+
+    // Apply the best grid there is
+    function renderSide(method) {
+      if (method === 'original') {
+        return image.before.pixels
+      }
+      const key = keyOf(method)
+      const found = tables.get(key)
+      const old = image.sides[method]
+      if (!found) {
+        return old ? old.pixels : image.before.pixels
+      }
+      if (old && old.key === key && old.grid === found.grid) {
+        return old.pixels
+      }
+      const {data, width, height} = image
+      const {n, cells, nodes, fraction} = image.grids[GRIDS.indexOf(found.grid)]
+      const values = new Float32Array(n * n * n * 3)
+      nodes.forEach((node, i) => {
+        for (let k = 0; k < 3; k++) {
+          values[node * 3 + k] = found.values[i * 3 + k] / 257
+        }
+      })
+      const pixels = old ? old.pixels : new ImageData(width, height, {colorSpace: display})
+      const out = pixels.data
+      const {inner} = image.fits
+      const before = image.before.pixels.data
+      const [B, G, R] = [3, n * 3, n * n * 3]
+      for (let i = 0, j = 0; j < cells.length; i += 4, j++) {
+        out[i + 3] = 255
+        if (inner[j]) {
+          out[i] = before[i]
+          out[i + 1] = before[i + 1]
+          out[i + 2] = before[i + 2]
+          continue
+        }
+        const r = fraction[data[i]] / 255
+        const g = fraction[data[i + 1]] / 255
+        const b = fraction[data[i + 2]] / 255
+        let at = cells[j] * 3
+        for (let k = 0; k < 3; k++, at++) {
+          const c00 = values[at] + (values[at + B] - values[at]) * b
+          const c01 = values[at + G] + (values[at + G + B] - values[at + G]) * b
+          const c10 = values[at + R] + (values[at + R + B] - values[at + R]) * b
+          const c11 = values[at + R + G] + (values[at + R + G + B] - values[at + R + G]) * b
+          const c0 = c00 + (c01 - c00) * g
+          out[i + k] = c0 + (c10 + (c11 - c10) * g - c0) * r
+        }
+      }
+      image.sides[method] = {key, grid: found.grid, pixels}
+      return pixels
+    }
+
+    function dimmed(pixels) {
+      const out = new ImageData(new Uint8ClampedArray(pixels.data), image.width, image.height, {colorSpace: display})
+      const {inner} = image.fits
+      for (let i = 0, j = 0; j < inner.length; i += 4, j++) {
+        if (inner[j]) {
+          const v = 40 + 0.22 * (out.data[i] * 0.3 + out.data[i + 1] * 0.6 + out.data[i + 2] * 0.1)
+          out.data[i] = out.data[i + 1] = out.data[i + 2] = v
+        }
+      }
+      return out
+    }
+
+    function drawPicture() {
+      renderBefore()
+      renderFits()
+      const ctx = $('picture').getContext('2d', {colorSpace: display})
+      const {width, height} = image
+      const middle = Math.round(state.split * width)
+      let left = renderSide(state.left)
+      let right = renderSide(state.method)
+      if (state.mark) {
+        left = dimmed(left)
+        right = dimmed(right)
+      }
+      if (middle > 0) {
+        ctx.putImageData(left, 0, 0, 0, 0, middle, height)
+      }
+      if (middle < width) {
+        ctx.putImageData(right, 0, 0, middle, 0, width - middle, height)
+      }
+      const outside = image.fits.outside
+      $('mark').textContent = `Show only what doesn’t fit (${outside > 0 && outside < 0.01 ? '<1' : Math.round(outside * 100)}%)`
+    }
+
+    // ---- The diagrams ----
+
+    function canvasOf(id) {
+      const canvas = $(id)
+      const rect = canvas.getBoundingClientRect()
+      const ratio = window.devicePixelRatio || 1
+      const size = Math.round(rect.width * ratio)
+      if (canvas.width !== size || canvas.height !== size) {
+        canvas.width = size
+        canvas.height = size
+      }
+      const ctx = canvas.getContext('2d', {colorSpace: display})
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+      ctx.clearRect(0, 0, rect.width, rect.width)
+      return [ctx, rect.width]
+    }
+
+    const FINE = 72
+
+    function drawDiagram(id, project, outline, colorAt) {
+      const [ctx, w] = canvasOf(id)
+      const text = getComputedStyle(document.body).color
+      const back = new ImageData(FINE, FINE, {colorSpace: display})
+      const linear = mul(invert(about.gamuts[display]), about.oklab.fromLms)
+      for (let r = 0; r < FINE; r++) {
+        for (let c = 0; c < FINE; c++) {
+          const rgb = toLinear(colorAt((c + 0.5) / FINE, (r + 0.5) / FINE), linear)
+          back.data.set([...rgb.map(v => encode(clamp(v, 0, 1)) * 255), 255], (r * FINE + c) * 4)
+        }
+      }
+      const small = document.createElement('canvas')
+      small.width = small.height = FINE
+      small.getContext('2d', {colorSpace: display}).putImageData(back, 0, 0)
+
+      const path = points => {
+        ctx.beginPath()
+        points.forEach(p => ctx.lineTo(p[0] * w, p[1] * w))
+        ctx.closePath()
+      }
+      const outer = outline(about.gamuts[state.from])
+      const target = outline(targetMatrix())
+      for (const [points, alpha] of [[outer, 0.4], [target, 1]]) {
+        ctx.save()
+        path(points)
+        ctx.clip()
+        ctx.clearRect(0, 0, w, w)
+        ctx.globalAlpha = alpha
+        ctx.imageSmoothingQuality = 'high'
+        ctx.drawImage(small, 0, 0, w, w)
+        ctx.restore()
+      }
+      ctx.strokeStyle = text
+      ctx.lineWidth = 1.25
+      path(outer)
+      ctx.setLineDash([4, 3])
+      ctx.stroke()
+      ctx.setLineDash([])
+      path(target)
+      ctx.lineWidth = 1.75
+      ctx.stroke()
+
+      const dot = (at, size, fill) => {
+        ctx.beginPath()
+        ctx.arc(at[0] * w, at[1] * w, size, 0, 7)
+        ctx.fillStyle = fill
+        ctx.fill()
+        ctx.strokeStyle = '#fff'
+        ctx.lineWidth = 2
+        ctx.stroke()
+        ctx.beginPath()
+        ctx.arc(at[0] * w, at[1] * w, size + 1.5, 0, 7)
+        ctx.strokeStyle = '#000'
+        ctx.lineWidth = 1
+        ctx.stroke()
+      }
+      const start = project(explained.lab)
+      const chosen = about.methods.indexOf(state.method)
+      if (!explained.fits) {
+        explained.rows.forEach((row, i) => i !== chosen && dot(project(row.lab), 2, row.css))
+        const end = project(explained.rows[chosen].lab)
+        for (const [color, width] of [['#fff', 4], ['#000', 1.75]]) {
+          ctx.beginPath()
+          ctx.moveTo(start[0] * w, start[1] * w)
+          ctx.lineTo(end[0] * w, end[1] * w)
+          ctx.strokeStyle = color
+          ctx.lineWidth = width
+          ctx.stroke()
+        }
+        dot(end, 6, explained.rows[chosen].css)
+      }
+      dot(start, 6, explained.before)
+    }
+
+    // The most chroma that fits, for a lightness and a direction
+    function reach(m, l, a, b) {
+      let [lo, hi] = [0, 0.6]
+      for (let i = 0; i < 14; i++) {
+        const c = (lo + hi) / 2
+        // Dark colors are tiny, so there is next to no tolerance
+        if (toLinear([l, a * c, b * c], m).every(v => v >= -1e-7 && v <= 1 + 1e-7)) {
+          lo = c
+        } else {
+          hi = c
+        }
+      }
+      return lo
+    }
+
+    function drawDiagrams() {
+      if (!explained) {
+        return
+      }
+      const [l, c, h] = explained.lch
+      const [ca, sa] = [Math.cos(h * Math.PI / 180), Math.sin(h * Math.PI / 180)]
+      const wide = state.from === 'rec2020' ? 0.48 : state.from === 'display-p3' ? 0.38 : 0.34
+      const matrixOf = m => mul(invert(m), about.oklab.fromLms)
+      const [x0, x1, y0, y1] = [0.05, 0.96, 0.05, 0.95]
+      drawDiagram('side',
+        lab => [x0 + (x1 - x0) * Math.hypot(lab[1], lab[2]) / wide, y1 + (y0 - y1) * lab[0]],
+        m => {
+          const rgb = matrixOf(m)
+          const points = []
+          for (let i = 0; i <= 120; i++) {
+            points.push([x0 + (x1 - x0) * reach(rgb, i / 120, ca, sa) / wide, y1 + (y0 - y1) * i / 120])
+          }
+          return [[x0, y1], ...points, [x0, y0]]
+        },
+        (x, y) => {
+          const chroma = Math.max(0, (x - x0) / (x1 - x0) * wide)
+          return [(y - y1) / (y0 - y1), chroma * ca, chroma * sa]
+        }
+      )
+      // Slices near black and white are small, so zoom in on them
+      const outer = matrixOf(about.gamuts[state.from])
+      const farthest = Math.max(...Array.from({length: 72}, (_, i) => reach(outer, l, Math.cos(i * Math.PI / 36), Math.sin(i * Math.PI / 36))))
+      const span = Math.max(0.06, farthest, c) * 2.25
+      drawDiagram('top',
+        lab => [0.5 + lab[1] / span, 0.5 - lab[2] / span],
+        m => {
+          const rgb = matrixOf(m)
+          return Array.from({length: 180}, (_, i) => {
+            const t = i * Math.PI / 90
+            const r = reach(rgb, l, Math.cos(t), Math.sin(t))
+            return [0.5 + r * Math.cos(t) / span, 0.5 - r * Math.sin(t) / span]
+          })
+        },
+        (x, y) => [l, (x - 0.5) * span, (0.5 - y) * span]
+      )
+    }
+
+    let queued = 0
+    function schedule(what = 3) {
+      if (!queued) {
+        requestAnimationFrame(() => {
+          const now = queued
+          queued = 0
+          if (now & 1) {
+            drawPicture()
+          }
+          if (now & 2) {
+            drawDiagrams()
+          }
+        })
+      }
+      queued |= what
+    }
+
+    // ---- State ----
+
+    // Ask for the grids that aren't there yet
+    function request() {
+      const wants = []
+      GRIDS.forEach((grid, i) => {
+        for (const method of new Set([state.method, state.left])) {
+          const found = tables.get(keyOf(method))
+          if (method !== 'original' && !(found && found.grid >= grid)) {
+            wants.push({key: keyOf(method), grid, nodes: image.grids[i].nodes, ...settings(method)})
+          }
+        }
+      })
+      worker.postMessage({type: 'table', wants})
+    }
+
+    let rest = 0
+    function pick() {
+      const {data, width, height} = image
+      const x = Math.min(width - 1, Math.floor(state.x * width))
+      const y = Math.min(height - 1, Math.floor(state.y * height))
+      const at = (y * width + x) * 4
+      state.color = [0, 1, 2].map(i => data[at + i] / 255)
+      const job = {...settings(state.method), space: state.space, adaptive: state.adaptive, color: state.color}
+      worker.postMessage({type: 'explain', ...job})
+      // These take longer, so wait for a pause
+      clearTimeout(rest)
+      rest = setTimeout(() => worker.postMessage({type: 'strips', ...job}), 90)
+      $('code').textContent = code()
+    }
+
+    let timer = 0
+    function remember() {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        const params = new URLSearchParams()
+        for (const key of ['method', 'left', 'space', 'adaptive', 'from', 'to', 'size']) {
+          params.set(key, state[key])
+        }
+        for (const key of ['x', 'y', 'split']) {
+          params.set(key, state[key].toFixed(3))
+        }
+        if (state.mark) {
+          params.set('mark', 1)
+        }
+        window.history.replaceState(null, '', `?${params}`)
+      }, 300)
+    }
+
+    function code() {
+      const target = state.to
+      const number = v => String(Number(v.toFixed(5)))
+      const args = [`method='${state.method}'`]
+      const start = `color = Color('${state.from}', [${state.color.map(number).join(', ')}])`
+      const lines = ['from coloraide.everything import ColorAll as Color']
+      if (state.method === 'raytrace' && state.space !== 'oklch') {
+        args.push(`pspace='${state.space}'`)
+      }
+      if (about.adaptive.includes(state.method) && state.adaptive) {
+        args.push(`adaptive=${state.adaptive}`)
+      }
+      if (target === 'small') {
+        lines.push(`from coloraide import algebra as alg
+from coloraide.spaces.srgb import sRGB
+from coloraide.spaces.srgb_linear import sRGBLinear
+
+
+# A gamut that is ${state.size}% as large as ${NAMES[display]}, with a linear version that gamut mapping makes use of
+class SmallLinear(sRGBLinear):
+    NAME = 'small-linear'
+    SERIALIZE = ('--small-linear',)
+    TO_XYZ = [
+${targetMatrix().map(row => `        [${row.map(v => String(Number(v.toPrecision(15)))).join(', ')}]`).join(',\n')}
+    ]
+    TO_RGB = alg.inv(TO_XYZ)
+
+    def to_base(self, coords):
+        return alg.matmul_x3(self.TO_XYZ, coords, dims=alg.D2_D1)
+
+    def from_base(self, coords):
+        return alg.matmul_x3(self.TO_RGB, coords, dims=alg.D2_D1)
+
+
+class Small(sRGB):
+    NAME = 'small'
+    BASE = 'small-linear'
+    SERIALIZE = ('--small',)
+
+
+Color.register([SmallLinear(), Small()])
+`)
+      } else {
+        lines.push('')
+      }
+      lines.push(start, `print(color.in_gamut('${target}'))`)
+      const space = state.method === 'raytrace' && state.space !== 'oklch' ? `.convert('${state.space}')` : ''
+      lines.push(`mapped = color${space || '.clone()'}.fit('${target}', ${args.join(', ')})`)
+      lines.push(`print(mapped.convert('${display}').to_string())`, `print(color.delta_e(mapped, method='ok') * 100)`)
+      return lines.join('\n')
+    }
+
+    const title = method => method === 'original' ? 'Original' : method === 'raytrace' && state.space !== 'oklch' ? `raytrace (${state.space})` : method
+
+    function sync() {
+      for (const key of ['method', 'left', 'space', 'from', 'to', 'adaptive', 'size']) {
+        $(key).value = state[key]
+      }
+      $('out-adaptive').textContent = state.adaptive || 'Off'
+      $('out-size').textContent = `${state.size}% of ${NAMES[display]}`
+      $('field-space').hidden = state.method !== 'raytrace' && state.left !== 'raytrace'
+      $('field-adaptive').hidden = !about.adaptive.includes(state.method) && !about.adaptive.includes(state.left)
+      $('field-size').hidden = state.to !== 'small'
+      $('from').disabled = Boolean(image.photo)
+      $('flowers').hidden = !image.photo
+      $('mark').setAttribute('aria-pressed', state.mark)
+      $('tag-left').textContent = title(state.left)
+      $('tag-right').textContent = title(state.method)
+      $('lesson').textContent = LESSONS[state.method] + (state.method === 'clip' && !image.photo ? LESSONS.flowers : '') + (state.method === 'raytrace' && state.space !== 'oklch' ? ` Right now it uses ${state.space}, so what is kept is what that space calls lightness and hue.` : '')
+      $('name-from').textContent = NAMES[state.from]
+      $('name-to').textContent = state.to === 'small' ? `the smaller gamut (${NAMES[display]} with its primaries moved towards white)` : NAMES[state.to]
+      $('shown').textContent = {srgb: 0, 'display-p3': 1, rec2020: 2}[state.from] > {srgb: 0, 'display-p3': 1}[display] ?
+        `Your screen can’t show all of ${NAMES[state.from]}, so the original has been clipped to ${NAMES[display]}.` :
+        `Your screen can show ${NAMES[display]}, so you can see the original as it is.`
+      $('divider').style.left = `${state.split * 100}%`
+      $('divider').setAttribute('aria-valuenow', Math.round(state.split * 100))
+      $('tag-left').style.opacity = state.split < 0.12 ? 0 : 1
+      $('tag-right').style.opacity = state.split > 0.8 ? 0 : 1
+      $('pin').style.left = `${state.x * 100}%`
+      $('pin').style.top = `${state.y * 100}%`
+      document.querySelectorAll('#methods button').forEach(b => b.setAttribute('aria-pressed', b.dataset.method === state.method))
+    }
+
+    function change() {
+      sync()
+      request()
+      pick()
+      schedule()
+      remember()
+    }
+
+    // ---- What Python has worked out ----
+
+    const signed = (v, digits) => {
+      const text = Math.abs(v).toFixed(digits)
+      return Number(text) === 0 ? '0' : `${v < 0 ? '−' : '+'}${text}`
+    }
+
+    function update(data) {
+      explained = data
+      const chosen = data.rows[about.methods.indexOf(state.method)]
+      const others = data.rows.map(r => r.delta)
+      $('css-before').style.background = data.before
+      $('css-after').style.background = chosen.css
+      const gamut = state.to === 'small' ? 'the smaller gamut' : NAMES[state.to]
+      let text
+      if (data.fits) {
+        text = `This color is already in ${gamut}, so it stays as it is.`
+      } else {
+        const parts = []
+        if (Math.abs(chosen.chroma) >= 0.005) {
+          parts.push(`has ${Math.round(Math.abs(chosen.chroma) * 100)}% ${chosen.chroma < 0 ? 'less' : 'more'} chroma`)
+        }
+        if (Math.abs(chosen.light) >= 0.005) {
+          parts.push(`is ${chosen.light > 0 ? 'lighter' : 'darker'}`)
+        }
+        if (chosen.hue !== null && Math.abs(chosen.hue) >= 1) {
+          parts.push(`its hue is off by ${Math.round(Math.abs(chosen.hue))}°`)
+        }
+        text = `Outside of ${gamut}. With ${title(state.method)}, it ${parts.length ? parts.join(', ').replace(/, ([^,]*)$/, ' and $1') : 'hardly changes'}.`
+        if (chosen.delta <= Math.min(...others) + 0.005) {
+          text += ' No other method is closer to the original overall.'
+        }
+      }
+      $('facts').textContent = text
+      $('side-title').textContent = `OkLCh at hue ${Math.round(data.lch[2]) % 360}°`
+      $('top-title').textContent = `OkLCh at lightness ${data.lch[0].toFixed(2)}`
+      const at = `${(data.lch[2] / 360 * 100).toFixed(1)}%`
+      const rows = $('methods').tBodies[0].rows
+      $('methods').style.setProperty('--at', at)
+      data.rows.forEach((r, i) => {
+        const cells = [
+          signed(r.light, 2), `${signed(r.chroma * 100, 0)}%`, r.hue === null ? '–' : `${signed(r.hue, 0)}°`, r.delta.toFixed(1)
+        ]
+        cells.forEach((v, k) => { rows[i + 1].cells[k + 2].textContent = v })
+      })
+      schedule(2)
+    }
+
+    // ---- Pictures ----
+
+    async function loadFlowers() {
+      const img = new Image()
+      img.src = '../images/gamut-flowers.jpg'
+      await img.decode()
+      read(img, img.naturalWidth, img.naturalHeight, 'srgb')
+    }
+
+    // The flowers have no color space of their own, so what matters is that their values don't change
+    function read(img, w, h, space) {
+      const scale = Math.min(1, LONGEST / Math.max(w, h))
+      const [width, height] = [Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale))]
+      const canvas = document.createElement('canvas')
+      canvas.width = width
+      canvas.height = height
+      const ctx = canvas.getContext('2d', {colorSpace: space, willReadFrequently: true})
+      // Transparent pictures are placed on white
+      ctx.fillStyle = '#fff'
+      ctx.fillRect(0, 0, width, height)
+      ctx.imageSmoothingQuality = 'high'
+      ctx.drawImage(img, 0, 0, width, height)
+      tables.clear()
+      prepare(ctx.getImageData(0, 0, width, height).data, width, height)
+    }
+
+    async function loadPhoto(file) {
+      if (!file) {
+        return
+      }
+      try {
+        const bitmap = await createImageBitmap(file)
+        const wide = CSS.supports('color: color(display-p3 1 0 0)')
+        state.from = 'srgb'
+        if (wide) {
+          read(bitmap, bitmap.width, bitmap.height, 'display-p3')
+          // Most photos don't need the larger gamut. Allow for what rounding to 8 bits can do.
+          if (beyond(invert(about.gamuts.srgb), 'display-p3', 0.012) > 0.0005) {
+            state.from = 'display-p3'
+          }
+        }
+        if (state.from === 'srgb') {
+          read(bitmap, bitmap.width, bitmap.height, 'srgb')
+        }
+        image.photo = true
+        $('status').textContent = ''
+        change()
+      } catch (err) {
+        $('status').textContent = `That picture could not be opened: ${err.message}`
+      }
+    }
+
+    // ---- Controls ----
+
+    function restore() {
+      const params = new URLSearchParams(window.location.search)
+      const choice = {
+        method: about.methods, left: ['original', ...about.methods], space: Object.values(about.spaces).flat(),
+        from: Object.keys(about.gamuts), to: ['small', 'srgb', 'display-p3']
+      }
+      for (const [key, list] of Object.entries(choice)) {
+        if (list.includes(params.get(key))) {
+          state[key] = params.get(key)
+        }
+      }
+      for (const [key, lo, hi] of [['adaptive', 0, 2], ['size', 20, 100], ['x', 0, 1], ['y', 0, 1], ['split', 0, 1]]) {
+        const value = parseFloat(params.get(key))
+        if (Number.isFinite(value)) {
+          state[key] = clamp(value, lo, hi)
+        }
+      }
+      state.size = Math.round(state.size)
+      state.mark = params.get('mark') === '1'
+    }
+
+    async function setup(data) {
+      about = data
+      await loadFlowers()
+      restore()
+
+      $('method').append(...about.methods.map(n => new Option(n, n)))
+      $('left').append(new Option('Original', 'original'), ...about.methods.map(n => new Option(n, n)))
+      for (const [name, list] of Object.entries(about.spaces)) {
+        const group = document.createElement('optgroup')
+        group.label = name
+        group.append(...list.map(n => new Option(n, n)))
+        $('space').append(group)
+      }
+      $('from').append(...Object.keys(about.gamuts).map(n => new Option(NAMES[n], n)))
+      $('to').append(...['small', 'srgb', 'display-p3'].map(n => new Option(NAMES[n], n)))
+
+      $('methods').tBodies[0].append(...['original', ...about.methods].map(name => {
+        const row = document.createElement('tr')
+        const head = document.createElement('th')
+        head.scope = 'row'
+        if (name === 'original') {
+          head.textContent = 'Not mapped'
+        } else {
+          const button = document.createElement('button')
+          button.type = 'button'
+          button.textContent = button.dataset.method = name
+          button.addEventListener('click', () => {
+            state.method = name
+            change()
+          })
+          head.append(button)
+        }
+        const cell = document.createElement('th')
+        const strip = document.createElement('div')
+        strip.className = 'strip'
+        cell.append(strip)
+        row.append(head, cell, ...[0, 1, 2, 3].map(() => document.createElement('td')))
+        return row
+      }))
+
+      for (const key of ['method', 'left', 'space', 'from', 'to']) {
+        $(key).addEventListener('change', e => {
+          state[key] = e.target.value
+          change()
+        })
+      }
+      for (const key of ['adaptive', 'size']) {
+        $(key).addEventListener('input', e => {
+          state[key] = Number(e.target.value)
+          change()
+        })
+      }
+
+      const stage = $('stage')
+      const divider = $('divider')
+      const move = (x, y) => {
+        state.x = clamp(x, 0, 1)
+        state.y = clamp(y, 0, 1)
+        sync()
+        pick()
+        remember()
+      }
+      const place = e => {
+        const b = stage.getBoundingClientRect()
+        return [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height]
+      }
+      const slide = x => {
+        state.split = clamp(x, 0, 1)
+        sync()
+        schedule(1)
+        remember()
+      }
+      const drag = (el, action) => {
+        el.addEventListener('pointerdown', e => {
+          if (!e.button) {
+            e.stopPropagation()
+            el.setPointerCapture(e.pointerId)
+            action(...place(e))
+          }
+        })
+        el.addEventListener('pointermove', e => {
+          if (el.hasPointerCapture(e.pointerId)) {
+            action(...place(e))
+          }
+        })
+      }
+      drag($('picture'), move)
+      drag(divider, slide)
+      divider.addEventListener('keydown', e => {
+        const by = {ArrowLeft: -0.02, ArrowRight: 0.02}[e.key]
+        if (by) {
+          e.preventDefault()
+          slide(state.split + by)
+        }
+      })
+      $('picture').addEventListener('keydown', e => {
+        const by = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key]
+        if (by) {
+          e.preventDefault()
+          const far = e.shiftKey ? 0.05 : 0.01
+          move(state.x + by[0] * far, state.y + by[1] * far)
+        }
+      })
+
+      $('mark').addEventListener('click', () => {
+        state.mark = !state.mark
+        sync()
+        schedule(1)
+        remember()
+      })
+      $('photo').addEventListener('click', () => $('file').click())
+      $('file').addEventListener('change', e => {
+        loadPhoto(e.target.files[0])
+        e.target.value = ''
+      })
+      $('flowers').addEventListener('click', async () => {
+        await loadFlowers()
+        state.from = display
+        change()
+      })
+      stage.addEventListener('dragover', e => e.preventDefault())
+      stage.addEventListener('drop', e => {
+        e.preventDefault()
+        loadPhoto(e.dataTransfer.files[0])
+      })
+
+      $('copy').addEventListener('click', async () => {
+        let label = 'Copied'
+        try {
+          await navigator.clipboard.writeText($('code').textContent)
+        } catch (err) {
+          label = 'Failed'
+        }
+        $('copy').textContent = label
+        setTimeout(() => { $('copy').textContent = 'Copy' }, 1200)
+      })
+
+      $('panel').disabled = false
+      $('status').textContent = ''
+      new ResizeObserver(() => schedule(2)).observe($('side'))
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => schedule(2))
+      change()
+    }
+
+    worker.onmessage = ({data}) => {
+      if (data.type === 'ready') {
+        setup(data).catch(err => { $('status').textContent = `The picture could not be loaded: ${err.message}` })
+      } else if (data.type === 'table') {
+        // A picture that was replaced in the meantime has different colors
+        if (data.values.length !== image.grids[GRIDS.indexOf(data.grid)].nodes.length * 3) {
+          return
+        }
+        tables.delete(data.key)
+        tables.set(data.key, {grid: data.grid, values: data.values})
+        if (tables.size > 40) {
+          tables.delete(tables.keys().next().value)
+        }
+        schedule(1)
+      } else if (data.type === 'explain') {
+        update(data.result)
+      } else if (data.type === 'strips') {
+        document.querySelectorAll('#methods .strip').forEach((el, i) => {
+          el.style.background = `linear-gradient(90deg, ${data.result[i].join(', ')})`
+        })
+      } else if (data.type === 'failed') {
+        $('status').textContent = `ColorAide could not be loaded: ${data.message}`
+      } else {
+        $('status').textContent = `Something went wrong: ${data.message}`
+      }
+    }
+})()
+  </script>
+</body>
+</html>

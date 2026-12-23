@@ -110,3 +110,19 @@ Graphs show how each spectrum is reduced to only three values: X, Y, and Z.
 The Python code that reproduces the color is provided.
 
 [Try it out](../examples/wavelengths.html)
+
+## Interactive Gamut Mapping
+
+![Gamut Mapping](../images/gamut-mapping-demo.jpg)
+
+Fit a whole picture into a smaller gamut, and compare the original with any gamut mapping method, or two methods with
+each other. The gamut can be made smaller than what your display can show, so that the colors can be seen both before and
+after they are mapped. Common RGB gamuts can be used as well, and so can your own photos, which never leave the browser.
+
+Move the pin to follow a single color. See how much its lightness, chroma, and hue change with every method, and where it
+ends up within slices of OkLCh. Ray tracing can be done in any of the Lab-like and LCh-like spaces that ColorAide
+provides, and adaptive lightness can be adjusted for the methods that support it.
+
+The Python code that reproduces the mapped color is provided.
+
+[Try it out](../examples/gamut_mapping.html)
