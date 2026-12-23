@@ -63,3 +63,19 @@ Layers can be composited in any of the RGB color spaces that ColorAide allows fo
 reproduces the color at the pin is provided.
 
 [Try it out](../examples/compositing.html)
+
+## Interactive Contrast
+
+![Contrast](../images/contrast.png)
+
+See how well text stands out on a background, and which levels of contrast it reaches with either the WCAG 2.1 contrast
+ratio or the L\* lightness difference. If a target isn't reached, the closest colors that do reach it are suggested.
+
+Drag the pin around a slice of a color space to explore every text color for a background, or every background for a text
+color. Lines mark where each level of contrast is reached, and colors that miss the target are faded. The slice can be
+limited to any gamut that fits inside your detected gamut.
+
+Colors can also be viewed as they may appear with color vision deficiencies, and a whole palette can be checked at once.
+The Python code that reproduces the contrast is provided.
+
+[Try it out](../examples/contrast.html)
