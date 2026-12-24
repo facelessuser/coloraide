@@ -140,7 +140,8 @@ color through each filter, and find all the colors in the picture that look the 
 
 Plates with hidden numbers show what color vision deficiencies do. Each number disappears when the type of cone that it
 depends on is missing. The severity and the simulation method can be changed. These are simulations, and not a test of your
-vision.
+vision. Corrective filters can be applied before a simulation to see how they bring the numbers back, and how strongly they
+correct can be changed as well.
 
 The Python code that reproduces the filtered color is provided.
 

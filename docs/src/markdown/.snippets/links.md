@@ -8,6 +8,8 @@
 [compositing-level-2]: https://drafts.csswg.org/compositing-2/
 [css-color-hdr-1]: https://drafts.csswg.org/css-color-hdr/
 [css-spec-convert]: https://drafts.csswg.org/css-color/#color-conversion-code
+[daltonize]: https://biecoll.ub.uni-bielefeld.de/index.php/icvs/article/download/227/320/317
+[daltonize-ixora]: https://ixora.io/projects/colorblindness/color-blindness-simulation-research.html#errors-in-open-source-software
 [de2000]: http://www.brucelindbloom.com/index.html?Math.html
 [de76]: http://www.brucelindbloom.com/index.html?Math.html
 [de94]: http://www.brucelindbloom.com/index.html?Math.html

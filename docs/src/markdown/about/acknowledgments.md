@@ -34,4 +34,5 @@ quite helpful.
     Protan, it provided reviews on various algorithms and explained in great depth some approaches and why they were
     preferred over others.
 -   [ixora.io](https://ixora.io/projects/colorblindness/color-blindness-simulation-research/) was another useful site
-    that went into great detail specifically about the Viénot approach.
+    that went into great detail specifically about the Viénot approach. It also describes the matrix that we use to
+    correct for tritanopia.

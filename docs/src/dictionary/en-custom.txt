@@ -7,6 +7,7 @@ ASTM
 Accessors
 Achromatopsia
 Alvy
+Anagnostopoulos
 Az
 BT
 Baoquan
@@ -75,6 +76,7 @@ Estevez
 FNF
 FNL
 Fairchild
+Fidaner
 Florian
 Formatter
 Fortran
@@ -189,6 +191,7 @@ Oklab
 Oklrab
 Ostrowski
 Ottosson
+Ozguven
 PQ
 Penrose
 Perceptibility
@@ -304,6 +307,7 @@ coroutine
 cp
 cubehelix
 cz
+daltonization
 daltonlens
 deregister
 deregistered

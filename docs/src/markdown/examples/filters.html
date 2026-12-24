@@ -315,6 +315,10 @@
       align-items: center;
     }
 
+    #steps .amount.named {
+      grid-template-columns: 58px minmax(0, 1fr) 48px;
+    }
+
     #steps output {
       text-align: right;
     }
@@ -526,19 +530,29 @@ from coloraide.everything import ColorAll as Color
 from coloraide import algebra as alg
 from coloraide.filters import cvd
 
-CVD = ['protan', 'deutan', 'tritan']
+SIMULATE = ['protan', 'deutan', 'tritan']
+CORRECT = {
+    'protan-correct': cvd.ProtanCorrect.CORRECT,
+    'deutan-correct': cvd.DeutanCorrect.CORRECT,
+    'tritan-correct': cvd.TritanCorrect.CORRECT
+}
+CVD = [*SIMULATE, *CORRECT]
 BRETTEL = {'protan': cvd.BRETTEL_PROTAN, 'deutan': cvd.BRETTEL_DEUTAN, 'tritan': cvd.BRETTEL_TRITAN}
+
+
+def options(step, space):
+    """Get the options of a filter."""
+
+    name, _, method, *strength = step
+    if name not in CVD:
+        return {'space': space}
+    return {'method': method or None, **({'strength': strength[0]} if name in CORRECT else {})}
 
 
 def apply(color, step, space):
     """Apply a filter, and cut off what can't be shown, just as browsers do after every filter."""
 
-    name, amount, method = step
-    if name in CVD:
-        result = color.filter(name, amount, method=method or None)
-    else:
-        result = color.filter(name, amount, space=space)
-    return result.clip()
+    return color.filter(*step[:2], **options(step, space)).clip()
 
 
 def probe(step, space):
@@ -548,8 +562,8 @@ def probe(step, space):
     All filters only scale, mix, and offset channels, so four colors are enough to know what they do to all others.
     """
 
-    name, amount, method = step
-    kwargs = {'method': method or None} if name in CVD else {'space': space}
+    name, amount, method, *strength = step
+    kwargs = options(step, space)
     working = 'srgb-linear' if name in CVD else space
 
     def run(coords):
@@ -565,14 +579,21 @@ def probe(step, space):
         'alpha': black[-1]
     }
     # Brettel uses one of two matrices, depending on which side of a plane a color is
-    if name in CVD and (method == 'brettel' or (not method and name == 'tritan')):
-        first, second, plane = BRETTEL[name]
+    cone = name.removesuffix('-correct')
+    if name in CVD and (method == 'brettel' or (not method and cone == 'tritan')):
+        first, second, plane = BRETTEL[cone]
 
         def blend(m):
-            """Get the matrix for linear sRGB, and account for the severity."""
+            """Get the matrix for linear sRGB, and account for the severity and the correction."""
 
             full = alg.matmul_x3(m, cvd.LRGB_TO_LMS, dims=alg.D2)
-            return [[alg.lerp(float(i == j), full[i][j], amount) for j in range(3)] for i in range(3)]
+            seen = [[alg.lerp(float(i == j), full[i][j], amount) for j in range(3)] for i in range(3)]
+            if name not in CORRECT:
+                return seen
+            # What is lost is spread over the channels, and added to the color
+            lost = [[float(i == j) - seen[i][j] for j in range(3)] for i in range(3)]
+            spread = alg.matmul_x3(CORRECT[name], lost, dims=alg.D2)
+            return [[float(i == j) + strength[0] * spread[i][j] for j in range(3)] for i in range(3)]
 
         result['matrix'] = blend(first)
         result['second'] = blend(second)
@@ -593,7 +614,7 @@ def plates():
         'tritan': ['#8aa090', '#a0a0a0', '#c09a90']
     }
     out = {}
-    for cone, name in enumerate(CVD):
+    for cone, name in enumerate(SIMULATE):
         direction = [row[cone] for row in cvd.INV_LMS_TO_LRGB]
         most = max(abs(d) for d in direction)
         out[name] = []
@@ -763,9 +784,14 @@ void main() {
     // The largest amount, what to begin with, and whether it is an angle
     const FILTERS = {
       brightness: [3, 1.3], contrast: [3, 1.5], saturate: [3, 2], 'hue-rotate': [360, 90], sepia: [1, 1],
-      grayscale: [1, 1], invert: [1, 1], opacity: [1, 0.5], protan: [1, 1], deutan: [1, 1], tritan: [1, 1]
+      grayscale: [1, 1], invert: [1, 1], opacity: [1, 0.5], protan: [1, 1], deutan: [1, 1], tritan: [1, 1],
+      'protan-correct': [1, 1], 'deutan-correct': [1, 1], 'tritan-correct': [1, 1]
     }
-    const CVD = ['protan', 'deutan', 'tritan']
+    const SIMULATE = ['protan', 'deutan', 'tritan']
+    const CORRECT = SIMULATE.map(n => `${n}-correct`)
+    const CVD = [...SIMULATE, ...CORRECT]
+    // The largest strength of a correction
+    const STRONGEST = 2
     const METHODS = {'': 'Best method', brettel: 'Brettel 1997', vienot: 'Viénot 1999', machado: 'Machado 2009'}
 
     const LESSONS = {
@@ -779,13 +805,19 @@ void main() {
       opacity: 'Opacity leaves colors alone and only makes them transparent, so the cube doesn’t change.',
       protan: 'Without the cones for long wavelengths, colors need two dimensions rather than three. The cube is squashed flat, and every color along the way becomes the same one.',
       deutan: 'Without the cones for medium wavelengths, colors need two dimensions rather than three. The cube is squashed flat, and every color along the way becomes the same one.',
-      tritan: 'Without the cones for short wavelengths, the cube is squashed onto two flat halves that meet at the gray line. That is why this one is simulated with two matrices.'
+      tritan: 'Without the cones for short wavelengths, the cube is squashed onto two flat halves that meet at the gray line. That is why this one is simulated with two matrices.',
+      'protan-correct': 'Correction works out what is lost without the cones for long wavelengths, and moves it to green and blue. The cube leans over, so what doesn’t fit is cut off. Add “protan” after it to see what is gained.',
+      'deutan-correct': 'Correction works out what is lost without the cones for medium wavelengths, and moves it to green and blue. The cube leans over, so what doesn’t fit is cut off. Add “deutan” after it to see what is gained.',
+      'tritan-correct': 'Correction works out what is lost without the cones for short wavelengths, and moves it to red and green. The cube leans over, so what doesn’t fit is cut off. Add “tritan” after it to see what is gained.'
     }
     const PRESETS = {
       'Protanopia': {steps: [['protan', 1, '']], scene: 'plates', lesson: 'Each plate hides a number that only differs in what one type of cone sees. Without the cones for long wavelengths, the number on the left is gone. These are simulations, and not a test of your vision.'},
       'Deuteranopia': {steps: [['deutan', 1, '']], scene: 'plates', lesson: 'Without the cones for medium wavelengths, the number in the middle is gone. The one on the left is hard to see as well, as both types make red and green difficult to tell apart.'},
       'Tritanopia': {steps: [['tritan', 1, '']], scene: 'plates', lesson: 'Without the cones for short wavelengths, the number on the right is gone, and the others are as clear as before. This is far less common.'},
       'Mild deuteranomaly': {steps: [['deutan', 0.5, '']], scene: 'plates', lesson: 'Most people with a color vision deficiency have all of their cones, but one type is less sensitive. The cube is squashed, but not flat, so the numbers are only harder to see.'},
+      'Corrected for protanopia': {steps: [['protan-correct', 1, '', 1], ['protan', 1, '']], scene: 'plates', lesson: 'Colors are corrected first, and then seen without the cones for long wavelengths. The number on the left is back, as what was lost is now a difference that can be seen. Lower the strength to 0 to lose it again.'},
+      'Corrected for deuteranopia': {steps: [['deutan-correct', 1, '', 1], ['deutan', 1, '']], scene: 'plates', lesson: 'Colors are corrected first, and then seen without the cones for medium wavelengths. The number in the middle is back. Remove “deutan” to see what the corrected colors look like to everyone else.'},
+      'Corrected for tritanopia': {steps: [['tritan-correct', 1, '', 1], ['tritan', 1, '']], scene: 'plates', lesson: 'Colors are corrected first, and then seen without the cones for short wavelengths. The number on the right is back, though it is fainter than the other two. Raise the strength to make it clearer, and watch how the other colors change.'},
       'Old photo': {steps: [['sepia', 0.65, ''], ['contrast', 0.85, ''], ['brightness', 1.1, '']], scene: 'flowers', space: 'srgb', lesson: 'Sepia squashes the cube towards a brown line, lower contrast shrinks it towards gray, and brightness lifts it a little.'},
       'Dark mode trick': {steps: [['invert', 1, ''], ['hue-rotate', 180, '']], scene: 'chart', space: 'srgb', lesson: 'A popular way to turn a page dark: invert everything, and then turn hues halfway around to get them back. Dark and light are swapped, but vivid colors only come back roughly.'},
       'Half a rotation': {steps: [['hue-rotate', 180, '']], scene: 'chart', space: 'srgb', lesson: 'All hues are now their opposite, but look at yellow and blue. Neither can be as bright or as dark as the other was, so they are cut off, and a second half turn doesn’t bring them back. Add one to see it.'},
@@ -927,7 +959,7 @@ void main() {
         return seed / 2147483647
       }
       const encode = v => 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)
-      CVD.forEach((name, i) => {
+      SIMULATE.forEach((name, i) => {
         const [cx, cy, radius] = [205 + i * 395, 206, 194]
         const mask = document.createElement('canvas')
         mask.width = mask.height = 400
@@ -1177,13 +1209,18 @@ void main() {
 
     // ---- State ----
 
-    const pack = () => state.steps.map(([n, a, m]) => [n, a, ...(m ? [m] : [])].join(':')).join(',')
+    const pack = () => state.steps.map(([n, a, m, s = 1]) => [n, a, ...(m || s !== 1 ? [m] : []), ...(s !== 1 ? [s] : [])].join(':')).join(',')
     function unpack(text) {
       const out = []
       for (const part of (text || '').split(',').slice(0, MOST)) {
-        const [name, amount, method = ''] = part.split(':')
+        const [name, amount, method = '', strength = ''] = part.split(':')
         if (Object.hasOwn(FILTERS, name) && Number.isFinite(parseFloat(amount))) {
-          out.push([name, clamp(parseFloat(amount), 0, FILTERS[name][0]), CVD.includes(name) && Object.hasOwn(METHODS, method) ? method : ''])
+          const step = [name, clamp(parseFloat(amount), 0, FILTERS[name][0]), CVD.includes(name) && Object.hasOwn(METHODS, method) ? method : '']
+          if (CORRECT.includes(name)) {
+            const value = parseFloat(strength)
+            step.push(Number.isFinite(value) ? clamp(value, 0, STRONGEST) : 1)
+          }
+          out.push(step)
         }
       }
       return out
@@ -1216,8 +1253,8 @@ void main() {
         'from coloraide.everything import ColorAll as Color', '',
         `color = Color('srgb', [${state.color.map(v => Number(v.toFixed(5))).join(', ')}])`
       ]
-      for (const [name, amount, method] of state.steps) {
-        const extra = CVD.includes(name) ? (method ? `, method='${method}'` : '') : state.space === 'srgb' ? `, space='srgb'` : ''
+      for (const [name, amount, method, strength = 1] of state.steps) {
+        const extra = CVD.includes(name) ? (method ? `, method='${method}'` : '') + (strength !== 1 ? `, strength=${strength}` : '') : state.space === 'srgb' ? `, space='srgb'` : ''
         lines.push(`color = color.filter('${name}', ${amount}${extra}).clip()`)
       }
       lines.push(`print(color.convert('srgb').to_string(hex=True))`)
@@ -1258,31 +1295,44 @@ void main() {
           return b
         }
         const move = by => () => state.steps.splice(i + by, 0, ...state.steps.splice(i, 1))
-        const row = document.createElement('div')
-        row.className = 'amount'
-        const slider = document.createElement('input')
-        slider.type = 'range'
-        slider.id = `amount-${i}`
-        slider.min = 0
-        slider.max = FILTERS[name][0]
-        slider.step = name === 'hue-rotate' ? 1 : 0.01
-        slider.value = step[1]
-        const out = document.createElement('output')
-        const text = () => { out.textContent = name === 'hue-rotate' ? `${step[1]}°` : step[1].toFixed(2) }
-        text()
-        slider.addEventListener('input', () => {
-          step[1] = Number(slider.value)
-          state.preset = ''
+        const correct = CORRECT.includes(name)
+        // Corrections have two sliders, so those need names
+        const slide = (at, most, title) => {
+          const row = document.createElement('div')
+          row.className = title ? 'amount named' : 'amount'
+          const slider = document.createElement('input')
+          slider.type = 'range'
+          slider.id = at === 1 ? `amount-${i}` : `strength-${i}`
+          slider.min = 0
+          slider.max = most
+          slider.step = name === 'hue-rotate' ? 1 : 0.01
+          slider.value = step[at]
+          const out = document.createElement('output')
+          const text = () => { out.textContent = name === 'hue-rotate' ? `${step[at]}°` : step[at].toFixed(2) }
           text()
-          change(name)
-        })
-        row.append(slider, out)
+          slider.addEventListener('input', () => {
+            step[at] = Number(slider.value)
+            state.preset = ''
+            text()
+            change(name)
+          })
+          if (title) {
+            const caption = document.createElement('label')
+            caption.htmlFor = slider.id
+            caption.textContent = title
+            slider.setAttribute('aria-label', `${title}: ${name}`)
+            row.append(caption)
+          }
+          row.append(slider, out)
+          return row
+        }
+        const rows = [slide(1, FILTERS[name][0], correct ? 'Severity' : ''), ...(correct ? [slide(3, STRONGEST, 'Strength')] : [])]
         li.append(
           label,
           button('↑', 'Move up', move(-1), i === 0),
           button('↓', 'Move down', move(1), i === state.steps.length - 1),
           button('×', 'Remove', () => state.steps.splice(i, 1), false),
-          row
+          ...rows
         )
         if (CVD.includes(name)) {
           const method = document.createElement('select')
@@ -1352,7 +1402,7 @@ void main() {
         await show(scene)
       }
       if (stacked()) {
-        [state.x, state.y] = spots[steps[0][0]]
+        [state.x, state.y] = spots[steps[0][0].replace('-correct', '')]
       }
       $('lesson').textContent = lesson
       list()
@@ -1431,7 +1481,7 @@ void main() {
       $('preset').append(custom, ...Object.keys(PRESETS).map(n => new Option(n, n)))
       $('scene').append(...Object.entries(SCENES).map(([v, t]) => new Option(t, v)))
       const hint = new Option('Choose…', '')
-      const groups = [['Effects', Object.keys(FILTERS).filter(n => !CVD.includes(n))], ['Color vision deficiencies', CVD]].map(([name, items]) => {
+      const groups = [['Effects', Object.keys(FILTERS).filter(n => !CVD.includes(n))], ['Color vision deficiencies', SIMULATE], ['Corrections', CORRECT]].map(([name, items]) => {
         const group = document.createElement('optgroup')
         group.label = name
         group.append(...items.map(n => new Option(n, n)))
@@ -1484,7 +1534,7 @@ void main() {
         const name = e.target.value
         e.target.value = ''
         if (name) {
-          state.steps.push([name, FILTERS[name][1], ''])
+          state.steps.push([name, FILTERS[name][1], '', ...(CORRECT.includes(name) ? [1] : [])])
           state.preset = ''
           list()
           change(name)

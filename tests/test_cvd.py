@@ -135,8 +135,87 @@ class TestCVD(util.ColorAssertsPyTest):
         )
 
 
+class TestCVDCorrection(util.ColorAssertsPyTest):
+    """Test CVD correction."""
+
+    @pytest.mark.parametrize(
+        'color1,color2,deficiency',
+        [
+            ('red', 'rgb(255 189.01 206.02)', 'protan-correct'),
+            ('orange', 'rgb(255 216.98 166.73)', 'protan-correct'),
+            ('green', 'rgb(0 91.576 -102.14)', 'protan-correct'),
+            ('blue', 'blue', 'protan-correct'),
+            ('red', 'rgb(255 124.22 190.41)', 'deutan-correct'),
+            ('orange', 'rgb(255 187.93 153.91)', 'deutan-correct'),
+            ('green', 'rgb(0 115.23 -93.902)', 'deutan-correct'),
+            ('blue', 'blue', 'deutan-correct'),
+            ('red', 'rgb(247.47 -56.839 0)', 'tritan-correct'),
+            ('orange', 'rgb(213.81 115.54 0)', 'tritan-correct'),
+            ('green', 'rgb(-126.76 82.459 0)', 'tritan-correct'),
+            ('blue', 'rgb(211.23 170.24 255)', 'tritan-correct')
+        ]
+    )
+    def test_correction(self, color1, color2, deficiency):
+        """Test CVD correction."""
+
+        self.assertColorEqual(Color(color1).filter(deficiency, out_space='srgb'), Color(color2))
+
+    @pytest.mark.parametrize('deficiency', ['protan', 'deutan', 'tritan'])
+    @pytest.mark.parametrize('method', [None, 'brettel', 'vienot', 'machado'])
+    @pytest.mark.parametrize('severity,strength', [(1, 1), (0.5, 1), (0.5, 0.5), (1, 1.5)])
+    def test_error(self, deficiency, method, severity, strength):
+        """Test that the error from the related simulation filter is what gets applied."""
+
+        color = Color('orange').convert('srgb-linear')
+        simulated = color.filter(deficiency, severity, method=method)
+        r, g, b = (x - y for x, y in zip(color[:-1], simulated[:-1]))
+        if deficiency == 'tritan':
+            correction = [r + 0.7 * b, g + 0.7 * b, 0]
+        else:
+            correction = [0, 0.7 * r + g, 0.7 * r + b]
+        self.assertColorEqual(
+            color.filter(f'{deficiency}-correct', severity, method=method, strength=strength),
+            Color('srgb-linear', [x + strength * y for x, y in zip(color[:-1], correction)])
+        )
+
+    @pytest.mark.parametrize('deficiency', ['protan-correct', 'deutan-correct', 'tritan-correct'])
+    def test_unchanged(self, deficiency):
+        """Test cases where the color should not change."""
+
+        self.assertColorEqual(Color('gray').filter(deficiency, out_space='srgb'), Color('gray'))
+        self.assertColorEqual(Color('orange').filter(deficiency, 0, out_space='srgb'), Color('orange'))
+        self.assertColorEqual(Color('orange').filter(deficiency, strength=0, out_space='srgb'), Color('orange'))
+
+    @pytest.mark.parametrize(
+        'color1,color2,deficiency',
+        [
+            ('rgb(235 181 209)', 'rgb(104 198 211)', 'protan'),
+            ('rgb(202 162 121)', 'rgb(248 129 124)', 'deutan'),
+            ('rgb(240 118 44)', 'rgb(255 74 216)', 'tritan')
+        ]
+    )
+    def test_separation(self, color1, color2, deficiency):
+        """Test that colors that are confused are easier to distinguish once corrected."""
+
+        def distance(*colors):
+            """Get the distance between the colors as seen with the deficiency."""
+
+            c1, c2 = (c.clip('srgb').filter(deficiency).clip('srgb') for c in colors)
+            return c1.delta_e(c2, method='2000')
+
+        colors = [Color(color1), Color(color2)]
+        assert distance(*(c.clone() for c in colors)) < 2
+        assert distance(*(c.filter(f'{deficiency}-correct') for c in colors)) > 10
+
+
 class TestBad(unittest.TestCase):
     """Test bad cases."""
+
+    def test_bad_correction_space(self):
+        """Test that correction is only allowed in linear light."""
+
+        with self.assertRaises(ValueError):
+            Color('red').filter('protan-correct', space='srgb')
 
     def test_bad_method(self):
         """Test empty list."""

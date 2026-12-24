@@ -49,14 +49,14 @@ def printt(t):
 
 
 @lru_cache(maxsize=1024 * 1024)
-def apply_filter(name, amount, space, method, p):
+def apply_filter(name, amount, space, method, daltonize, p):
     """Apply filter."""
 
     has_alpha = len(p) > 3
     color = Color('srgb', [x / 255 for x in p[:3]], p[3] / 255 if has_alpha else 1)
     if method is not None:
         # This is a CVD filter that allows specifying the method
-        color.filter(name, amount, space=space, in_place=True, method=method, out_space='srgb')
+        color.filter(name, amount, space=space, in_place=True, method=method, strength=daltonize, out_space='srgb')
     else:
         # General filter.
         color.filter(name, amount, space=space, in_place=True, out_space='srgb')
@@ -64,7 +64,7 @@ def apply_filter(name, amount, space, method, p):
     return tuple(round(x * 255) for x in color.fit(**GMAP)[:4 if has_alpha else -1])
 
 
-def process_image(img, output, name, amount, space, cvd_approach):
+def process_image(img, output, name, amount, space, cvd_approach, daltonize):
     """Process the image applying the requested filter."""
 
     with Image.open(img) as im:
@@ -83,7 +83,7 @@ def process_image(img, output, name, amount, space, cvd_approach):
         print('> 0%', end='\r')
         for i in range(im.size[0]):
             for j in range(im.size[1]):
-                pixels[i, j] = apply_filter(name, amount, space, cvd_approach, pixels[i, j])
+                pixels[i, j] = apply_filter(name, amount, space, cvd_approach, daltonize, pixels[i, j])
             print(f'> {int((i * j) * factor)}%', end="\r")
         print('> 100%')
         t = time.perf_counter_ns() - start
@@ -100,6 +100,7 @@ def main():
     parser.add_argument('--filter', '-f', help='The filter to use.')
     parser.add_argument('--amount', '-a', type=float, help='Amount to filter the image.')
     parser.add_argument('--cvd-approach', '-c', help='CVD approach to use.')
+    parser.add_argument('--daltonize-strength', '-d', help="Strength of daltonization.")
     parser.add_argument('--space', '-s', default='srgb-linear', help='Color space to filter in.')
     parser.add_argument('--gmap', '-g', default="clip", help="Specify GMA method to use (default simple clipping)")
 
@@ -117,7 +118,8 @@ def main():
         args.filter,
         args.amount,
         args.space,
-        args.cvd_approach
+        args.cvd_approach,
+        args.daltonize_strength
     )
 
     return 0

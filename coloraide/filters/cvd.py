@@ -123,6 +123,33 @@ MACHADO_TRITAN: dict[int, Matrix] = {
     10: [[ 1.255528, -0.076749, -0.178779], [-0.078411,  0.930809,  0.147602], [ 0.004733,  0.691367,  0.303900]],
 }
 
+# Matrices used to spread the error, the part of a color that is lost to the deficiency, across the linear RGB channels.
+# The weights of 0.7 were picked by hand and are not derived, `strength` can be used to adjust how much is corrected.
+#
+# The red error is moved to the green and blue channels. The matrix is from Fidaner, Lin, and Ozguven, as described in
+# "Intelligent modification for the daltonization process of digitized paintings" (Anagnostopoulos et al. 2007):
+# https://biecoll.ub.uni-bielefeld.de/index.php/icvs/article/download/227/320/317
+#
+# It was designed for protanopia, but we also use it for deuteranopia. A missing M cone is not the same as a missing
+# green channel, and in linear RGB, most of the error for deuteranopia is in the red channel as well. Some suggest
+# moving the green error instead, `[[1, 0.7, 0], [0, 0, 0], [0, 0.7, 1]]`, which keeps colors closer to their original
+# hue, but in our testing, with simulated deuteranopia, it separated confused colors less and pushed more colors out of
+# gamut.
+CORRECT_RED = [
+    [0.0, 0.0, 0.0],
+    [0.7, 1.0, 0.0],
+    [0.7, 0.0, 1.0]
+]
+
+# Tritanopia mainly affects blue, so moving the red error does little to help. This applies the same idea, and the same
+# weights, to the blue error by moving it to the red and green channels. The matrix is also described here:
+# https://ixora.io/projects/colorblindness/color-blindness-simulation-research.html#errors-in-open-source-software
+CORRECT_BLUE = [
+    [1.0, 0.0, 0.7],
+    [0.0, 1.0, 0.7],
+    [0.0, 0.0, 0.0]
+]
+
 
 def brettel(color: Color, severity: float, wings: tuple[Matrix, Matrix, Vector]) -> None:
     """
@@ -288,6 +315,61 @@ class Tritan(Protan):
     BRETTEL = BRETTEL_TRITAN
     VIENOT = VIENOT_TRITAN
     MACHADO = MACHADO_TRITAN
+
+    def __init__(self, severe: str = 'brettel', anomalous: str = 'brettel', **kwargs: Any) -> None:
+        """Initialize."""
+
+        super().__init__(severe, anomalous)
+
+
+class ProtanCorrect(Protan):
+    """
+    Protanopia correction filter.
+
+    Simulate the deficiency, calculate the error between the original and the simulated color, and then add the error
+    back to the original color, spread across the channels such that the differences are easier to see.
+    """
+
+    NAME = 'protan-correct'
+
+    CORRECT: Matrix = CORRECT_RED
+
+    def filter(  # noqa: A003
+        self,
+        color: Color,
+        amount: float | None = None,
+        *,
+        strength: float = 1.0,
+        **kwargs: Any
+    ) -> None:
+        """Correct the color, `amount` is the severity of the deficiency and `strength` scales the correction."""
+
+        original = color[:-1]
+        super().filter(color, amount, **kwargs)
+        error = [a - b for a, b in zip(original, color[:-1])]
+        correction = alg.matmul_x3(self.CORRECT, error, dims=alg.D2_D1)
+        color[:-1] = [a + strength * b for a, b in zip(original, correction)]
+
+
+class DeutanCorrect(ProtanCorrect):
+    """Deuteranopia correction filter."""
+
+    NAME = 'deutan-correct'
+
+    BRETTEL = BRETTEL_DEUTAN
+    VIENOT = VIENOT_DEUTAN
+    MACHADO = MACHADO_DEUTAN
+
+
+class TritanCorrect(ProtanCorrect):
+    """Tritanopia correction filter."""
+
+    NAME = 'tritan-correct'
+
+    BRETTEL = BRETTEL_TRITAN
+    VIENOT = VIENOT_TRITAN
+    MACHADO = MACHADO_TRITAN
+    CORRECT = CORRECT_BLUE
 
     def __init__(self, severe: str = 'brettel', anomalous: str = 'brettel', **kwargs: Any) -> None:
         """Initialize."""
