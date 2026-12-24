@@ -163,3 +163,22 @@ still stand out from each other.
 The Python code that reproduces the harmony is provided.
 
 [Try it out](../examples/harmonies.html){target="_blank" rel="noopener"}
+
+## Interactive Color Distance
+
+![Color Distance](../images/distance-demo.png)
+
+How different two colors are depends on how it is measured. Drag two colors around a map, and see every other color
+that is just as far away. This can be done with all of the ∆E methods that ColorAide provides, and the rings of all
+the methods can be compared on the map of many different Lab-like and LCh-like spaces.
+
+A method may say that a set of colors are all equally different, but they don't always look like it. The colors are
+shown next to each other, so you can judge for yourself. You can also see which color name each method finds to be the
+closest.
+
+Find out which method sees like you do. Choose which of two colors is closer to a third, and see how often each method
+agrees with you.
+
+The Python code that reproduces the distance is provided.
+
+[Try it out](../examples/distance.html){target="_blank" rel="noopener"}
