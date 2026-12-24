@@ -4425,10 +4425,18 @@ def ravel(array: Number | ArrayTLike[Number], *, shape: Shape | None = None) -> 
 def _frange(start: float, stop: float, step: float) -> Iterator[float]:
     """Float range."""
 
+    # Treat a count within rounding error of an integer as that integer, so an extra value isn't added.
+    # The error grows with the magnitude of the end points relative to the step.
+    count = (stop - start) / step
+    error = 4 * math.ulp(max(abs(start), abs(stop))) / abs(step)
+    count = round(count) if math.isclose(count, round(count), rel_tol=0.0, abs_tol=error) else math.ceil(count)
+
     x = start
     rev = step < 0.0
-    limit = stop - step
-    while x >= limit if rev else x <= limit:
+    for _ in range(count):
+        # Repeated addition can drift, so stop early rather than return a value at or past `stop`
+        if x <= stop if rev else x >= stop:
+            break
         yield x
         x += step
 
