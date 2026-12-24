@@ -124,17 +124,26 @@ MACHADO_TRITAN: dict[int, Matrix] = {
 }
 
 # Matrices used to spread the error, the part of a color that is lost to the deficiency, across the linear RGB channels.
-# Protanopia and deuteranopia mainly lose the difference between red and green, so the red error is moved to the green
-# and blue channels. This is the matrix commonly used for this kind of correction (daltonization):
-# https://github.com/joergdietrich/daltonize
+# The weights of 0.7 were picked by hand and are not derived, `strength` can be used to adjust how much is corrected.
+#
+# The red error is moved to the green and blue channels. The matrix is from Fidaner, Lin, and Ozguven, as described in
+# "Intelligent modification for the daltonization process of digitized paintings" (Anagnostopoulos et al. 2007):
+# https://biecoll.ub.uni-bielefeld.de/index.php/icvs/article/download/227/320/317
+#
+# It was designed for protanopia, but we also use it for deuteranopia. A missing M cone is not the same as a missing
+# green channel, and in linear RGB, most of the error for deuteranopia is in the red channel as well. Some suggest
+# moving the green error instead, `[[1, 0.7, 0], [0, 0, 0], [0, 0.7, 1]]`, which keeps colors closer to their original
+# hue, but in our testing, with simulated deuteranopia, it separated confused colors less and pushed more colors out of
+# gamut.
 CORRECT_RED = [
     [0.0, 0.0, 0.0],
     [0.7, 1.0, 0.0],
     [0.7, 0.0, 1.0]
 ]
 
-# Tritanopia mainly affects blue, so moving the red error does little to help. This is our own matrix which applies the
-# same idea, and the same weights, to the blue error by moving it to the red and green channels.
+# Tritanopia mainly affects blue, so moving the red error does little to help. This applies the same idea, and the same
+# weights, to the blue error by moving it to the red and green channels. The matrix is also described here:
+# https://ixora.io/projects/colorblindness/color-blindness-simulation-research.html#errors-in-open-source-software
 CORRECT_BLUE = [
     [1.0, 0.0, 0.7],
     [0.0, 1.0, 0.7],

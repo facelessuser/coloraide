@@ -366,8 +366,9 @@ Each one works in Linear sRGB and performs the following steps:
 2.  Subtract the simulated color from the original color. This error is what is lost to the deficiency.
 3.  Add the error back to the original color, but spread across the channels such that it is easier to see.
 
-Protanopia and deuteranopia mostly affect the ability to tell red and green apart, so the red error is moved to the
-green and blue channels. This uses the same matrix that is found in [other implementations][daltonize].
+For protanopia and deuteranopia, the red error is moved to the green and blue channels. The matrix comes from the work
+of Fidaner, Lin, and Ozguven, as described by [Anagnostopoulos et al. 2007][daltonize], and is commonly used by other
+implementations.
 
 $$
 \begin{bmatrix} R' \\ G' \\ B' \end{bmatrix} =
@@ -376,9 +377,15 @@ $$
 \begin{bmatrix} R_{error} \\ G_{error} \\ B_{error} \end{bmatrix}
 $$
 
+The matrix was designed for protanopia, but ColorAide uses it for deuteranopia as well. A missing M cone is not the
+same as a missing green channel, and in Linear sRGB, most of the error for deuteranopia is also in the red channel. Some
+[suggest][daltonize-ixora] moving the green error to the red and blue channels instead. This keeps colors closer to
+their original hue, but when we compared the two using simulated deuteranopia, it did not separate confused colors as
+well and pushed more colors out of gamut.
+
 Some implementations also use this matrix for tritanopia, but tritanopia mostly affects blue, so moving the red error
-does little to help. ColorAide instead uses its own matrix which applies the same weights to the blue error and moves it
-to the red and green channels.
+does little to help. Instead, the same weights are applied to the blue error, which is moved to the red and green
+channels, as is also [described by ixora.io][daltonize-ixora].
 
 $$
 \begin{bmatrix} R' \\ G' \\ B' \end{bmatrix} =
@@ -386,6 +393,9 @@ $$
 \begin{bmatrix} 1 & 0 & 0.7 \\ 0 & 1 & 0.7 \\ 0 & 0 & 0 \end{bmatrix}
 \begin{bmatrix} R_{error} \\ G_{error} \\ B_{error} \end{bmatrix}
 $$
+
+The weights of 0.7 were picked by hand and are not derived from how we perceive color, so there is no single correct
+value. This is why the `strength` of the correction can be adjusted.
 
 Below, each pair of colors is confused by someone with the given deficiency. We show the original colors, the original
 colors as seen with the deficiency, the corrected colors, and finally the corrected colors as seen with the deficiency.
