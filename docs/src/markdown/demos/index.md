@@ -15,7 +15,7 @@ All results, from any color space, are gamut mapped to the detected display gamu
 you can force lower gamuts that fit inside your detected gamut as well. Larger gamuts than the detected gamut will be
 unavailable. Lines are drawn on the facets where colors leave the display gamut.
 
-[Try it out](../examples/colorpicker.html)
+[Try it out](../examples/colorpicker.html){target="_blank" rel="noopener"}
 
 ## Interactive 3D Color Space Models
 
@@ -29,7 +29,7 @@ Most color spaces are supported, but color spaces with more than 3 color compone
 supported. Models can be generated in a number of color gamuts, though a few are restricted to a specific gamut for
 practical reasons.
 
-[Try it out](../examples/3d_models.html)
+[Try it out](../examples/3d_models.html){target="_blank" rel="noopener"}
 
 ## Interactive Color Interpolation and Mixing
 
@@ -46,7 +46,7 @@ where there is a seam, they do not.
 Options such as hue fix-ups, easing, discrete steps, and the handling of alpha and undefined channels can all be
 adjusted, and the Python code that reproduces the results is provided.
 
-[Try it out](../examples/interpolation.html)
+[Try it out](../examples/interpolation.html){target="_blank" rel="noopener"}
 
 ## Interactive Compositing and Blending
 
@@ -62,7 +62,7 @@ to one layer at a time.
 Layers can be composited in any of the RGB color spaces that ColorAide allows for compositing, and the Python code that
 reproduces the color at the pin is provided.
 
-[Try it out](../examples/compositing.html)
+[Try it out](../examples/compositing.html){target="_blank" rel="noopener"}
 
 ## Interactive Contrast
 
@@ -78,7 +78,7 @@ limited to any gamut that fits inside your detected gamut.
 Colors can also be viewed as they may appear with color vision deficiencies, and a whole palette can be checked at once.
 The Python code that reproduces the contrast is provided.
 
-[Try it out](../examples/contrast.html)
+[Try it out](../examples/contrast.html){target="_blank" rel="noopener"}
 
 ## Interactive Color Temperature
 
@@ -94,7 +94,7 @@ provides can be used, and the Python code that reproduces the results is provide
 
 The room was rendered ahead of time, but all of its colors are calculated with ColorAide.
 
-[Try it out](../examples/temperature.html)
+[Try it out](../examples/temperature.html){target="_blank" rel="noopener"}
 
 ## Interactive Wavelengths
 
@@ -109,7 +109,7 @@ Graphs show how each spectrum is reduced to only three values: X, Y, and Z.
 
 The Python code that reproduces the color is provided.
 
-[Try it out](../examples/wavelengths.html)
+[Try it out](../examples/wavelengths.html){target="_blank" rel="noopener"}
 
 ## Interactive Gamut Mapping
 
@@ -125,7 +125,7 @@ provides, and adaptive lightness can be adjusted for the methods that support it
 
 The Python code that reproduces the mapped color is provided.
 
-[Try it out](../examples/gamut_mapping.html)
+[Try it out](../examples/gamut_mapping.html){target="_blank" rel="noopener"}
 
 ## Interactive Filters
 
@@ -144,7 +144,7 @@ vision.
 
 The Python code that reproduces the filtered color is provided.
 
-[Try it out](../examples/filters.html)
+[Try it out](../examples/filters.html){target="_blank" rel="noopener"}
 
 ## Interactive Color Harmonies
 
@@ -162,4 +162,4 @@ still stand out from each other.
 
 The Python code that reproduces the harmony is provided.
 
-[Try it out](../examples/harmonies.html)
+[Try it out](../examples/harmonies.html){target="_blank" rel="noopener"}
