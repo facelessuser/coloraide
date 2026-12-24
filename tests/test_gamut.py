@@ -660,11 +660,25 @@ class TestRayTrace(util.ColorAsserts, unittest.TestCase):
     def test_adaptive_lightness_coerced(self):
         """Test that unconverged results are corrected when the target gamut is coerced to RGB."""
 
-        for l in (10, 20):
-            color = Color('lchuv', [l, 100, 270])
-            result = color.clone().fit('hpluv', method='raytrace', pspace='lchuv', adaptive=0.5)
-            self.assertTrue(result.in_gamut('hpluv', tolerance=1e-4))
-            self.assertAlmostEqual(result.convert('lchuv')['h'], 270, places=2)
+        for space, coords in (
+            ('okhsl', [0.5, 0.3, 260]),
+            ('okhsv', [0.5, 0.3, 250]),
+        ):
+            color = Color('oklch', coords)
+            result = color.clone().fit(space, method='raytrace', pspace='lchuv', adaptive=0.5)
+            l1, c1, h1 = color.convert('lchuv')[:-1]
+            l2, c2, h2 = result.convert('lchuv')[:-1]
+            anchor = adaptive_hue_independent(l1 / 100, c1 / 100, 0.5) * 100
+
+            with self.subTest(gamut=space):
+                # On the chroma reduction path
+                self.assertAlmostEqual(h2, h1, places=3)
+                self.assertAlmostEqual(l2, anchor + (l1 - anchor) * c2 / c1, places=3)
+
+                # On the gamut surface: in gamut, but not if we move slightly back towards the original color
+                self.assertTrue(result.in_gamut(space, tolerance=1e-6))
+                outside = Color('lchuv', [l2 + (l1 - l2) * 0.001, c2 + (c1 - c2) * 0.001, h1])
+                self.assertFalse(outside.in_gamut(space, tolerance=1e-6))
 
     def test_solve_path_no_solution(self):
         """Test that nothing is returned if the path never enters the gamut."""
