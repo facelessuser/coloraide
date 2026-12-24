@@ -3,7 +3,8 @@ import unittest
 import math
 from coloraide.everything import ColorAll as Color
 from coloraide import gamut
-from coloraide.gamut.fit_raytrace import raytrace_box
+from coloraide.gamut.fit_raytrace import raytrace_box, solve_path
+from coloraide.gamut.tools import adaptive_hue_independent
 from coloraide.gamut.fit_oklch_cubic import get_hue_data, get_max_chroma, get_max_chroma_cached
 from . import util
 
@@ -393,11 +394,11 @@ class TestRayTrace(util.ColorAsserts, unittest.TestCase):
     def test_edge_case_raytrace_adaptive_lightness_lch(self):
         """Test edge case ray trace adaptive lightness."""
 
-        # Force projection out of range on high end.
+        # Force projection out of range on high end. Rays cannot converge, so the intersection is solved directly.
         options = {"method": 'raytrace', "pspace": 'lchuv', "adaptive": 0.5}
         self.assertColorEqual(
             Color('rec2020-oetf', [0, 0, 0.5]).fit('srgb', **options),
-            Color('color(--rec2020-oetf 0.06611 0.06611 0.45269)')
+            Color('color(--rec2020-oetf 0.04751 0.04751 0.37643)')
         )
 
     def test_sdr_extremes_low(self):
@@ -592,6 +593,103 @@ class TestRayTrace(util.ColorAsserts, unittest.TestCase):
             self.assertCompare(c['lightness'], lightness, 4)
             self.assertCompare(c['chroma'], expected_chroma, 4)
             self.assertCompare(c['hue'], hue, 3)
+
+    def solve_adaptive(self, color, pspace, linear, mx, adaptive):
+        """Find the intersection of the chroma reduction path and gamut surface with simple bisection."""
+
+        start = color.convert(pspace, norm=False)
+        cs = start._space
+        l, c1, c2 = cs.indexes()
+        polar = cs.is_polar()
+        white = Color('white').convert(pspace)[l]
+        chroma = start[c1] if polar else math.hypot(start[c1], start[c2])
+        anchor = adaptive_hue_independent(start[l] / white, chroma / white, adaptive) * white
+
+        def point(t):
+            """Get the point on the path."""
+
+            c = start.clone()
+            c[l] = start[l] + (anchor - start[l]) * t
+            c[c1] = start[c1] * (1 - t)
+            if not polar:
+                c[c2] = start[c2] * (1 - t)
+            return c.convert(linear)
+
+        low, high = 0.0, 1.0
+        for _ in range(50):
+            mid = (low + high) * 0.5
+            if all(0 <= x <= mx for x in point(mid)[:-1]):
+                high = mid
+            else:
+                low = mid
+        return point(high)
+
+    def test_adaptive_lightness_on_path(self):
+        """Test that results are on the chroma reduction path, especially where casting rays fails to converge."""
+
+        blues = [(l, c, h) for l in (3, 10, 20, 30) for c in (20, 100) for h in (262, 270, 285)]
+        cases = [('lchuv', 'lchuv', x) for x in blues]
+        cases += [('luv', 'lchuv', x) for x in blues]
+        cases += [
+            (space, 'oklch', (l, 0.3, h))
+            for space in ('lch-d65', 'jzczhz', 'hct', 'cam16-jmh') for l in (0.4, 0.6) for h in (30, 150, 265)
+        ]
+
+        gamuts = (
+            ('srgb', 'srgb-linear'),
+            ('rec2020', 'rec2020-linear'),
+            ('rec2100-hlg', 'rec2100-linear'),
+            ('rec2100-pq', 'rec2100-linear')
+        )
+
+        for rgb, linear in gamuts:
+            mx = Color(rgb, [1, 1, 1]).convert(linear)[0]
+            for pspace, space, coords in cases:
+                color = Color(space, coords)
+                if all(-1e-6 <= x <= mx + 1e-6 for x in color.convert(linear)[:-1]):
+                    continue
+                for adaptive in (0.5, 2, 5):
+                    with self.subTest(pspace=pspace, gamut=rgb, color=color.to_string(), adaptive=adaptive):
+                        # Call the plugin directly as PQ cannot encode negative values, so `Color.fit()` will see
+                        # colors that only exceed the minimum as in gamut and never call the plugin.
+                        result = color.clone()
+                        Color.FIT_MAP['raytrace'].fit(result, rgb, pspace=pspace, adaptive=adaptive)
+                        expected = self.solve_adaptive(color, pspace, linear, mx, adaptive)
+                        self.assertLess(result.delta_e(expected, method='ok'), 0.01)
+
+    def test_adaptive_lightness_coerced(self):
+        """Test that unconverged results are corrected when the target gamut is coerced to RGB."""
+
+        for space, coords in (
+            ('okhsl', [0.5, 0.3, 260]),
+            ('okhsv', [0.5, 0.3, 250]),
+        ):
+            color = Color('oklch', coords)
+            result = color.clone().fit(space, method='raytrace', pspace='lchuv', adaptive=0.5)
+            l1, c1, h1 = color.convert('lchuv')[:-1]
+            l2, c2, h2 = result.convert('lchuv')[:-1]
+            anchor = adaptive_hue_independent(l1 / 100, c1 / 100, 0.5) * 100
+
+            with self.subTest(gamut=space):
+                # On the chroma reduction path
+                self.assertAlmostEqual(h2, h1, places=3)
+                self.assertAlmostEqual(l2, anchor + (l1 - anchor) * c2 / c1, places=3)
+
+                # On the gamut surface: in gamut, but not if we move slightly back towards the original color
+                self.assertTrue(result.in_gamut(space, tolerance=1e-6))
+                outside = Color('lchuv', [l2 + (l1 - l2) * 0.001, c2 + (c1 - c2) * 0.001, h1])
+                self.assertFalse(outside.in_gamut(space, tolerance=1e-6))
+
+    def test_solve_path_no_solution(self):
+        """Test that nothing is returned if the path never enters the gamut."""
+
+        self.assertEqual(
+            solve_path(
+                Color('srgb-linear', [0, 0, 0]), 'oklch', 'srgb-linear',
+                [2.0, 0.4, 30.0], [1.5, 0.0, 30.0], 1, 2, True, 0.0, 1.0, None
+            ),
+            []
+        )
 
 
 class TestHCTGamut(util.ColorAsserts, unittest.TestCase):

@@ -1027,15 +1027,11 @@ Steps(
 > high **ɑ** values due to their geometry regardless of whether the ray trace or MINDE chroma reduction approach is
 > used.
 >
-> The one exception to the above statement is the Luv/LCH~uv~ color space which exhibited less accurate results in our
-> testing when using the ray trace approach and high **ɑ** values that strayed too far from constant lightness. The dark
-> blue region of Luv/LCH~uv~ created chroma reduction curves that pushed the ray trace algorithm too hard with adaptive
-> lightness.
+> Some spaces, Luv/LCH~uv~ being the most notable, have regions where the chroma reduction path curves so sharply that
+> the ray trace approach cannot converge when using adaptive lightness. When this is detected, the intersection of the
+> path and the gamut surface will be solved for directly. This is slower, but only affects the colors that require it.
 >
-> While Luv/LCH~uv~ is currently the only space provided by ColorAide that had trouble with high **ɑ** values when using
-> the ray trace algorithm, there may be others that have yet to be implemented. In these rare cases, it may be better to
-> use MINDE chroma reduction which, while slower, has a straightforward algorithm that is less likely to have issues.
-> For all others, ray trace will give the best performance with comparable results.
+> Below demonstrates the dark blue region of Luv/LCH~uv~, which is one such region.
 >
 > /// tab | Ray Trace
 > ```py play

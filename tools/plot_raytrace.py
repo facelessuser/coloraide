@@ -1,5 +1,6 @@
 """Testing for ray tracing."""
 import sys
+import math
 import os
 import plotly.graph_objects as go
 import plotly.io as io
@@ -68,10 +69,41 @@ def raytrace(args):
     )
 
 
+def to_perceptual(points, space, pspace):
+    """Convert RGB points to rectangular coordinates in the perceptual space."""
+
+    results = []
+    for p in points:
+        temp = Color(space, p).convert(pspace, norm=False)
+        l, c1, c2 = temp._space.indexes()
+        if temp._space.is_polar():
+            h = temp[c2]
+            if temp._space.channels[c2] != ANGLE_DEG:
+                h *= 360 / temp._space.channels[c2].high
+            x, y = alg.polar_to_rect(temp[c1], h)
+            results.append([x, y, temp[l]])
+        else:
+            results.append([temp[c1], temp[c2], temp[l]])
+    return results
+
+
+def is_off_path(coords, point, start, end, l, c, h, half_turn):
+    """Check if the last correction shows that ray tracing has not settled on the chroma reduction path."""
+
+    dh = (coords[h] - start[h] + half_turn) % (2 * half_turn) - half_turn
+    return (
+        abs(coords[l] - point[l]) +
+        abs(coords[c] - point[c]) +
+        abs(dh / half_turn * math.pi * coords[c])
+    ) > fit.PATH_TOLERANCE * (abs(start[l] - end[l]) + abs(start[c] - end[c]))
+
+
 def simulate_raytrace_gamut_mapping(args):
     """Simulate gamut mapping with ray tracing."""
 
     points = []
+    path = []
+    solution = []
     color = Color(args.gamut_color)
 
     gmap = json.loads(args.gmap)
@@ -106,6 +138,9 @@ def simulate_raytrace_gamut_mapping(args):
 
     print('Target RGB Space:', space)
     print('Perceptual Space', pspace)
+
+    # The fast path for Oklab/OkLCh does not check for a failure to converge
+    recover = not (pspace in fit.CSS_FAST_PATH and not coerced and hasattr(cs, fit.TO_RGB))
 
     bmax = [mx] * 3
     bmin = [mn] * 3
@@ -170,10 +205,34 @@ def simulate_raytrace_gamut_mapping(args):
 
                     coords = mapcolor[:-1]
                     if adaptive:
-                        if polar:
-                            mapcolor[:-1] = fit.project_onto(coords, start, end)
-                        else:
-                            mapcolor[:-1] = fit.to_rect(fit.project_onto(fit.to_polar(coords, a, b), start, end), a, b)
+                        c1, c2 = (c, h) if polar else (a, b)
+                        if not polar:
+                            fit.to_polar(coords, c1, c2)
+                        point = fit.project_onto(coords, start, end)
+
+                        # Ray tracing is not converging, so directly solve for the intersection
+                        half_turn = mapcolor._space.channels[c2].high * 0.5 if polar else 180.0
+                        if recover and (
+                            point == start or
+                            (i == rays - 1 and is_off_path(coords, point, start, end, l, c1, c2, half_turn))
+                        ):
+                            print('Failed to converge on ray:', i + 1)
+                            coords = fit.solve_path(
+                                mapcolor, pspace, space, start, end, c1, c2, polar, mn, mx, cs if coerced else None
+                            )
+                            for step in range(101):
+                                p = [alg.lerp(s, e, step / 100) for s, e in zip(start, end)]
+                                if not polar:
+                                    fit.to_rect(p, c1, c2)
+                                path.append(color.new(pspace, p).convert(space)[:-1])
+                            if coords:
+                                last = cs.to_base(coords) if coerced else coords
+                                solution.append(last)
+                            print('Solved:', coords)
+                            mapcolor.convert(space, in_place=True)[:-1] = last
+                            break
+
+                        mapcolor[:-1] = point if polar else fit.to_rect(point, c1, c2)
 
                     else:
                         coords[l] = start[l]
@@ -215,19 +274,9 @@ def simulate_raytrace_gamut_mapping(args):
         print('Clipped RGB:', color.convert(space))
 
     if mode == 'perceptual':
-        for e, p in enumerate(points):
-            temp = Color(space, p).convert(pspace, norm=False)
-            indexes = temp._space.indexes()
-            if polar:
-                if temp._space.channels[indexes[2]] != ANGLE_DEG:
-                    h = (temp[indexes[2]] * (360 / temp._space.channels[indexes[2]].high))
-                else:
-                    h = temp[indexes[2]]
-                a, b = alg.polar_to_rect(temp[indexes[1]], h)
-                points[e] = [a, b, temp[indexes[0]]]
-            else:
-                indexes[:] = indexes[1], indexes[2], indexes[0]
-                points[e] = [temp[i] for i in indexes]
+        points = to_perceptual(points, space, pspace)
+        path = to_perceptual(path, space, pspace)
+        solution = to_perceptual(solution, space, pspace)
 
     x, y, z = zip(*points) if points else ([], [], [])
     data = []
@@ -243,6 +292,18 @@ def simulate_raytrace_gamut_mapping(args):
             )
         )
         i += 3
+
+    # Show the path that was solved, and the solution, if ray tracing did not converge
+    if path:
+        x, y, z = zip(*path)
+        data.append(
+            go.Scatter3d(x=x, y=y, z=z, mode='lines', line={"color": 'red', "width": 4}, showlegend=False)
+        )
+    if solution:
+        x, y, z = zip(*solution)
+        data.append(
+            go.Scatter3d(x=x, y=y, z=z, mode='markers', marker={"color": 'red', "size": 5}, showlegend=False)
+        )
 
     # Plot the color space
     fig = plt3d.plot_gamut_in_space(
