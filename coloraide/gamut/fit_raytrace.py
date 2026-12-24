@@ -24,6 +24,10 @@ WHITE = util.xy_to_xyz(WHITES['2deg']['D65'])
 CSS_FAST_PATH = {'oklab', 'oklch'}
 TO_RGB = 'TO_RGB'
 
+# How far the final ray's correction can be from the chroma reduction path, relative to the length of the path,
+# before ray tracing is considered to have not converged.
+PATH_TOLERANCE = 0.01
+
 
 def to_rect(coords: Vector, c:int, h: int) -> Vector:
     """Polar to rectangular."""
@@ -111,10 +115,53 @@ def project_onto(a: Vector, b: Vector, o: Vector) -> Vector:
 
     # Some spaces may project something that exceeds the range of our target vector.
     if r > 1.0:
-        r = 1.0
+        return b[:]
     elif r < 0.0:  # pragma: no cover
         r = 0.0
     return [vb1 * r + ox, vb2 * r + oy, vb3 * r + oz]
+
+
+def solve_path(
+    mapcolor: Color,
+    pspace: str,
+    rspace: str,
+    start: Vector,
+    end: Vector,
+    c1: int,
+    c2: int,
+    polar: bool,
+    mn: float,
+    mx: float,
+    cs: Space | None
+) -> Vector:
+    """
+    Directly solve for the RGB coordinates where the chroma reduction path crosses the gamut surface.
+
+    This is slower than casting rays and is only used when casting rays fails to converge.
+    """
+
+    rgb = []  # type: Vector
+
+    def distance(t: float) -> float:
+        """Get how far outside of the gamut, or inside if negative, the point on the path is."""
+
+        coords = [alg.lerp(s, e, t) for s, e in zip(start, end, strict=True)]
+        if not polar:
+            to_rect(coords, c1, c2)
+        rgb[:] = mapcolor.new(pspace, coords).convert(rspace, in_place=True)[:-1]
+        if cs is not None:
+            rgb[:] = cs.from_base(rgb)
+        return max(max(rgb) - mx, mn - min(rgb))
+
+    t, converged = alg.solve_illinois(0.0, 1.0, distance, atol=alg.ATOL * max(abs(mx), 1.0))
+
+    # The path never enters the gamut
+    if math.isnan(t):
+        return []
+
+    if not converged:  # pragma: no cover
+        distance(t)
+    return rgb
 
 
 def raytrace_box(
@@ -366,6 +413,9 @@ def generic_path(
             end = to_polar(achroma[:-1], c1, c2)
             end[c2] = start[c2]
 
+        # Not all spaces specify hue in degrees
+        half_turn = mapcolor._space.channels[c2].high * 0.5 if polar else 180.0
+
         # Select an offset from the gamut surface according to unit type (64-bit for Python).
         # 32-bit may require 1e-6
         # The offset on the maximum is relative to the cube size so large (HDR) cubes retain an effective offset.
@@ -382,10 +432,34 @@ def generic_path(
 
                     # Project the point onto the desired interpolation path in LCh if applying adaptive luminance
                     if adaptive:
-                        if polar:
-                            mapcolor[:-1] = project_onto(coords, start, end)
-                        else:
-                            mapcolor[:-1] = to_rect(project_onto(to_polar(coords, c1, c2), start, end), c1, c2)
+                        if not polar:
+                            to_polar(coords, c1, c2)
+                        point = project_onto(coords, start, end)
+
+                        # If the path curves sharply relative to the rays, the correction can land beyond the start of
+                        # the path. Clamping it to the start only repeats the same ray, so we will never converge.
+                        failed = point == start
+
+                        # Check if the last correction shows that we have not settled on the path.
+                        if not failed and i == rays - 1:
+                            dh = (coords[c2] - start[c2] + half_turn) % (2 * half_turn) - half_turn
+                            failed = (
+                                abs(coords[l] - point[l]) +
+                                abs(coords[c1] - point[c1]) +
+                                abs(dh / half_turn * math.pi * coords[c1])
+                            ) > PATH_TOLERANCE * (abs(start[l] - end[l]) + abs(start[c1] - end[c1]))
+
+                        # Solve for the intersection, but keep the last one if there is no solution.
+                        if failed:
+                            coords = solve_path(
+                                mapcolor, pspace, rspace, start, end, c1, c2, polar, mn, mx, cs if coerced else None
+                            )
+                            if coords:
+                                last = cs.to_base(coords) if coerced else coords
+                            mapcolor.convert(rspace, in_place=True)[:-1] = last
+                            break
+
+                        mapcolor[:-1] = point if polar else to_rect(point, c1, c2)
 
                     # For constant luminance, just correct lightness and hue in LCh
                     else:

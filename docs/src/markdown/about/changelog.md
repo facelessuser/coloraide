@@ -12,6 +12,8 @@ icon: lucide/scroll-text
 -   **FIX**: Rec. 2100 HLG system gamma should be calculated with `log10`, not the natural log. This only affects custom
     environments with a peak luminance other than 1000 and a non-zero black luminance.
 -   **FIX**: Fix swapped defaults in Rec. 2100 HLG black level lift function.
+-   **FIX**: Ray trace gamut mapping with adaptive lightness could return colors far from the chroma reduction path when
+    it failed to converge, most notably with dark blues in Luv/LCH~uv~. Such cases are now detected and solved directly.
 
 ## 8.18
 
