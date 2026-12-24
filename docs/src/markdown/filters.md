@@ -5,7 +5,7 @@ icon: lucide/funnel
 
 ColorAide implements a number of filters with each filter being provided as a plugin. Filters simply apply some logic
 to transform a color in some specific way. Filters can be used to lighten colors, adjust saturation, or completely
-change the color. Filters can even be used to simulate things like [color vision deficiencies](#color-vision-deficiency-simulation).
+change the color. Filters can even be used to simulate things like [color vision deficiencies](#simulation).
 
 ## W3C Filter Effects
 
@@ -73,11 +73,13 @@ Steps([c.filter('grayscale', 1).clip() for c in colors])
 > Color('#07c7ed').filter('grayscale', 1, out_space='hsl')
 > ```
 
-## Color Vision Deficiency Simulation
+## Color Vision Deficiency
 
 Color blindness or color vision deficiency (CVD) affects approximately 1 in 12 men (8%) and 1 in 200 women. CVD affects
 millions of people in the world, and many people have no idea that they are color blind and not seeing the full spectrum
 that others see.
+
+### Simulation
 
 CVD simulation allows those who do not suffer with one of the many different variations of color blindness to simulate
 what someone with a CVD would see. Keep in mind that these are just approximations, and that a given type of CVD can be
@@ -88,7 +90,7 @@ through genetics, or other means. Each type of cone is responsible for perceivin
 occurs when one or more of these cones are missing or not functioning properly. There are severe cases where one of the
 three cones will not perceive color at all, and there are others where the cones may just be less sensitive.
 
-### Dichromacy
+#### Dichromacy
 
 Dichromacy is a type of CVD that has the characteristics of essentially causing the person to only have two functioning
 cones for perceiving colors. This essentially flattens the color spectrum into a 2D plane. Protanopia describes the CVD
@@ -303,7 +305,7 @@ Steps([c.filter('tritan', method='vienot').clip() for c in colors])
 Steps([c.filter('tritan', method='machado').clip() for c in colors])
 ```
 
-### Anomalous Trichromacy
+#### Anomalous Trichromacy
 
 While Dichromacy is probably the more severe case with only two functional cones, a more common CVD type is anomalous
 trichromacy. In this case, a person will have three functioning cones, but not all of the cones function with full
@@ -351,9 +353,9 @@ The Brettel and Viénot approach can be used for severities below 1 as well, but
 will employ simple linear interpolation between a severity 1 case and the actual color. It is probably debatable as to
 whether this approach is sufficient or not.
 
-## Color Vision Deficiency Correction
+### Daltonization
 
-> [!new] New in 8.18
+> [!new] New in 8.19
 
 While simulation shows what colors may look like to someone with a CVD, correction, often called daltonization, alters
 colors with the aim of making those that would normally be confused easier to tell apart. Many devices and applications
@@ -362,7 +364,7 @@ offer some form of this.
 ColorAide provides a correction filter for each deficiency: `protan-correct`, `deutan-correct`, and `tritan-correct`.
 Each one works in Linear sRGB and performs the following steps:
 
-1.  Simulate the deficiency with the related [simulation filter](#color-vision-deficiency-simulation).
+1.  Simulate the deficiency with the related [simulation filter](#simulation).
 2.  Subtract the simulated color from the original color. This error is what is lost to the deficiency.
 3.  Add the error back to the original color, but spread across the channels such that it is easier to see.
 
