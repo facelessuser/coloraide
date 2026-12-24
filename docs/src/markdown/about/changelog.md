@@ -28,6 +28,8 @@ icon: lucide/scroll-text
     undefined. Previously, the hue was undefined for the entire segment, so `white` to `blue` in HSL would end with red.
 -   **FIX**: `scale` and `scale-luminance` gamut mapping now give the same result regardless of the white point of the
     color's space. Previously, colors in D50 spaces, such as CSS `lab()` and `lch()`, were given the wrong luminance.
+-   **FIX**: `color-dodge` and `color-burn` blend modes no longer return extremely large values when a channel is out of
+    range, which could occur even with in-gamut colors due to floating point noise from conversions.
 
 ## 8.18
 

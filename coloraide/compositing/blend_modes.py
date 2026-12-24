@@ -155,9 +155,10 @@ class BlendColorDodge(SeperableBlend):
     def apply(self, cb: float, cs: float) -> float:
         """Blend two values."""
 
-        if cb == 0:
-            return 0
-        elif cs == 1:
+        # Colors can be slightly out of range due to floating point noise, so don't just check for exactly 0 or 1.
+        if cb <= 0:
+            return cb
+        elif cs >= 1:
             return 1
         else:
             return min(1, cb / (1 - cs))
@@ -169,9 +170,10 @@ class BlendColorBurn(SeperableBlend):
     def apply(self, cb: float, cs: float) -> float:
         """Blend two values."""
 
-        if cb == 1:
-            return 1
-        elif cs == 0:
+        # Colors can be slightly out of range due to floating point noise, so don't just check for exactly 0 or 1.
+        if cb >= 1:
+            return cb
+        elif cs <= 0:
             return 0
         else:
             return 1 - min(1, (1 - cb) / cs)

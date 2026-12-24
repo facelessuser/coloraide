@@ -193,6 +193,29 @@ class TestBlendModes(util.ColorAsserts, unittest.TestCase):
         self.assertColorEqual(Color.layer(['#fc3d99', 'white'], blend='color-dodge'), Color('white'))
         self.assertColorEqual(Color.layer(['white', '#fc3d99'], blend='color-dodge'), Color('white'))
 
+    def test_color_dodge_out_of_range(self):
+        """Test color dodge with channels that are out of range, even if only by floating point noise."""
+
+        # Converting can leave a channel slightly above 1 or slightly below 0
+        self.assertColorEqual(
+            Color.layer([Color('lime').convert('oklch'), 'gray'], blend='color-dodge'),
+            Color.layer(['lime', 'gray'], blend='color-dodge')
+        )
+
+        for source, backdrop, expected in (
+            (1 + 1e-15, 0.5, 1),
+            (1.1, 0.5, 1),
+            (1, -1e-15, 0),
+            (1.1, -0.1, -0.1),
+            (0.999, -0.1, -0.1),
+            (0, -0.1, -0.1)
+        ):
+            with self.subTest(source=source, backdrop=backdrop):
+                self.assertColorEqual(
+                    Color.layer([Color('srgb', [source] * 3), Color('srgb', [backdrop] * 3)], blend='color-dodge'),
+                    Color('srgb', [expected] * 3)
+                )
+
     def test_color_burn(self):
         """Test color burn."""
 
@@ -221,6 +244,29 @@ class TestBlendModes(util.ColorAsserts, unittest.TestCase):
 
         self.assertColorEqual(Color.layer(['#fc3d99', 'black'], blend='color-burn'), Color('black'))
         self.assertColorEqual(Color.layer(['#fc3d99', 'white'], blend='color-burn'), Color('white'))
+
+    def test_color_burn_out_of_range(self):
+        """Test color burn with channels that are out of range, even if only by floating point noise."""
+
+        # Converting can leave a channel slightly above 1 or slightly below 0
+        self.assertColorEqual(
+            Color.layer([Color('red').convert('oklch'), 'gray'], blend='color-burn'),
+            Color.layer(['red', 'gray'], blend='color-burn')
+        )
+
+        for source, backdrop, expected in (
+            (-1e-15, 0.5, 0),
+            (-0.1, 0.5, 0),
+            (0, 1 + 1e-15, 1),
+            (-0.1, 1.1, 1.1),
+            (0.001, 1.1, 1.1),
+            (1, 1.1, 1.1)
+        ):
+            with self.subTest(source=source, backdrop=backdrop):
+                self.assertColorEqual(
+                    Color.layer([Color('srgb', [source] * 3), Color('srgb', [backdrop] * 3)], blend='color-burn'),
+                    Color('srgb', [expected] * 3)
+                )
 
     def test_difference(self):
         """Test difference."""
