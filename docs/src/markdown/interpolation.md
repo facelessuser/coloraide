@@ -696,8 +696,14 @@ Color.weighted_mix(['purple', 'green', 'orange'], [2, 1, 3], space='oklch', hue=
 Color.weighted_mix(['green', 'orange', 'purple'], [1, 3, 2], space='oklch', hue='longer')
 ```
 
-While you can specify any interpolation method, most just default to linear logic when not mixing a long sequence of
-colors with no observable differences, but methods like spectral mixing still provide unique, novel outputs.
+While you can specify any interpolation method, most will produce the same results as `linear`. This is by design.
+Methods like B-spline or monotone describe how to travel along a path through an ordered list of colors, using
+neighboring colors to shape the curve. A weighted mix has no path; the weights alone determine how much each color
+contributes, so there is nothing for a spline to shape. The same is true when interpolating between only two colors,
+where these splines also reduce to linear interpolation.
+
+Methods that change how colors are combined, not just the path between them, can still provide unique results. Spectral
+mixing is one such example.
 
 ```py play
 from coloraide import algebra as alg

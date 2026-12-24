@@ -70,9 +70,10 @@ is not specified, an appropriate default can be returned, usually `Color.INTERPO
 can only support very specific spaces.
 
 Lastly, the `weighted_mix` method is provided if the interpolator needs to provide some specialized logic for weighted
-mix. Most approaches will likely just use the default which provides weighted mix of multiple colors using a linear
-approach. ColorAide's default spline approaches default to linear. Only if using a completely novel approach, like
-the `spectral` approach does, would you override the default implementation.
+mix. The default implementation mixes multiple colors using a linear approach, and most plugins should just use this. A
+plugin that only changes the path taken through the colors, such as a spline, has nothing to add to a weighted mix as
+there is no path to follow. Only override the default if the plugin changes how colors are actually combined, like the
+`spectral` approach does.
 
 ```py
 color.interpolate(colors, method=NAME)
