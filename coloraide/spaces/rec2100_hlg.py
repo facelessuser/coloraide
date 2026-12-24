@@ -81,7 +81,7 @@ def inverse_oetf_hlg(values: Vector, env: Environment) -> Vector:
     adjusted: Vector = []
     for v in values:
         v = (1 - env.beta) * v + env.beta
-        adjusted.append((v ** 2 / 3) if v <= 0.5 else (math.exp((v - env.c) / env.a) + env.b) / 12)
+        adjusted.append((alg.spow(v, 2) / 3) if v <= 0.5 else (math.exp((v - env.c) / env.a) + env.b) / 12)
     return adjusted
 
 

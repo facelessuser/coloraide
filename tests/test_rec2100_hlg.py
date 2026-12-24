@@ -66,6 +66,26 @@ class TestRec2100HLGSerialize(util.ColorAssertsPyTest):
         self.assertEqual(Color(color1).to_string(**options), color2)
 
 
+class TestRec2100HLGNegative(util.ColorAsserts, unittest.TestCase):
+    """Test that Rec. 2100 HLG handles negative channel values."""
+
+    def test_negative_to_linear(self):
+        """Test that the sign of a negative channel is preserved."""
+
+        self.assertColorEqual(
+            Color('color(rec2100-hlg -0.3 0.3 0.6)').convert('rec2100-linear'),
+            Color('color(rec2100-linear -0.11322 0.11322 0.48307)')
+        )
+
+    def test_out_of_gamut_round_trip(self):
+        """Test that a color outside the Rec. 2100 gamut round trips."""
+
+        color = Color('color(prophoto-rgb 0 1 0)')
+        hlg = color.convert('rec2100-hlg')
+        self.assertTrue(hlg[0] < 0)
+        self.assertColorEqual(hlg.convert('prophoto-rgb'), color)
+
+
 class Testrec2100HLGPoperties(util.ColorAsserts, unittest.TestCase):
     """Test Rec. 2100 HLG properties."""
 
