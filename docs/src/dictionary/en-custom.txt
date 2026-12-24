@@ -306,6 +306,7 @@ config
 coroutine
 cp
 cubehelix
+cubically
 cz
 daltonization
 daltonlens
@@ -328,6 +329,7 @@ electro
 emissive
 equidistance
 et
+extremum
 falsi
 fixup
 formatter
