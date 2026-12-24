@@ -26,15 +26,12 @@ CUSP_HUE_TOLERANCE = 1e-4
 CUSP_SOLVE_ITER = 50
 INV_PHI = (math.sqrt(5) - 1) / 2
 
-HUE_INDEPENDENT = 'hue-independent'
-HUE_DEPENDENT = 'hue-dependent'
 
-
-def adaptive_hue_independent(l: float, c: float, alpha: float = 0.05) -> float:
+def adaptive_hue_dependent(l: float, c: float, cusp: float, alpha: float = 0.05) -> float:
     """
-    Calculate a hue independent lightness anchor for the chroma compression.
+    Calculate a hue dependent lightness anchor for the chroma compression using the lightness of the cusp.
 
-    https://bottosson.github.io/posts/gamutclipping/#adaptive-%2C-hue-independent
+    https://bottosson.github.io/posts/gamutclipping/#adaptive-%2C-hue-dependent
 
     Copyright (c) 2021 Björn Ottosson
 
@@ -57,21 +54,6 @@ def adaptive_hue_independent(l: float, c: float, alpha: float = 0.05) -> float:
     SOFTWARE.
     """
 
-    ld = l - 0.5
-    abs_ld = abs(ld)
-    e1 = 0.5 + abs_ld + alpha * c
-    return 0.5 * (1 + alg.sgn(ld) * (e1 - math.sqrt(e1 ** 2 - 2.0 * abs_ld)))
-
-
-def adaptive_hue_dependent(l: float, c: float, cusp: float, alpha: float = 0.05) -> float:
-    """
-    Calculate a hue dependent lightness anchor for the chroma compression using the lightness of the cusp.
-
-    https://bottosson.github.io/posts/gamutclipping/#adaptive-%2C-hue-dependent
-
-    This is a generalized form of `adaptive_hue_independent`, see it for license, and is equivalent if `cusp` is 0.5.
-    """
-
     ld = l - cusp
     abs_ld = abs(ld)
     k = 2.0 * (1.0 - cusp if ld > 0 else cusp)
@@ -84,38 +66,30 @@ def adaptive_lightness(
     space: str,
     gamut: str,
     coords: tuple[float, float, float],
-    max_light: float,
-    alpha: float,
-    mode: str
-) -> float:
+    alpha: float
+) -> float | None:
     """
     Calculate the lightness anchor for the given lightness, chroma, and hue.
 
-    `max_light` is the lightness of SDR white. As the cusp can exceed this in an HDR gamut, the hue dependent approach
-    is relative to the lightness of the gamut's white instead.
+    The cusp of an HDR gamut can exceed SDR white, so everything is relative to the lightness of the gamut's white.
+
+    `None` is returned if there is no usable cusp: either the gamut is not an RGB gamut, and cannot be treated as one,
+    or the space is irregular enough that the cusp is not between black and white. Adaptive lightness is not possible
+    in these cases and should be ignored.
     """
 
-    if mode not in (HUE_INDEPENDENT, HUE_DEPENDENT):
-        raise ValueError(f"'{mode}' is not a valid adaptive lightness mode")
-
     l, c, h = coords
-    c = max(c, 0.0)
+    try:
+        finder = get_cusp_finder(type(color), space, gamut)
+    except ValueError:
+        return None
 
-    if mode == HUE_DEPENDENT:
-        try:
-            finder = get_cusp_finder(type(color), space, gamut)
-        except ValueError:
-            # The gamut is not an RGB gamut, so there is no way to find the cusp
-            pass
-        else:
-            cusp = finder.find(h * finder.scale)[0] / finder.max_light
-            if 0.0 < cusp < 1.0:
-                return adaptive_hue_dependent(
-                    l / finder.max_light, c / finder.max_light, cusp, alpha
-                ) * finder.max_light
+    white = finder.max_light
+    cusp = finder.find(h * finder.scale)[0] / white
+    if not 0.0 < cusp < 1.0:
+        return None
 
-    # Either this was requested, or there is no usable cusp
-    return adaptive_hue_independent(l / max_light, c / max_light, alpha) * max_light
+    return adaptive_hue_dependent(l / white, max(c, 0.0) / white, cusp, alpha) * white
 
 
 def hue_diff(h1: float, h2: float) -> float:

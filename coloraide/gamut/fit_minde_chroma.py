@@ -6,7 +6,7 @@ from ..cat import WHITES
 from .. import util
 import math
 from .. import algebra as alg
-from .tools import HUE_INDEPENDENT, adaptive_lightness
+from .tools import adaptive_lightness
 from typing import Any, TYPE_CHECKING
 
 if TYPE_CHECKING:  #pragma: no cover
@@ -32,7 +32,6 @@ def minde_chroma(
     jnd: float = 0.02,
     de_options: dict[str, Any] | None = None,
     adaptive: float = 0.0,
-    adaptive_mode: str = HUE_INDEPENDENT,
     min_convergence: float = 0.0001
 ) -> None:
     """
@@ -69,6 +68,17 @@ def minde_chroma(
     temp = color.new(XYZ, WHITE, mapcolor[-1]).convert(pspace, in_place=True)
     max_light = temp[l]
 
+    # Calculate the lightness anchor for adaptive lightness.
+    # If there is no usable cusp, ignore adaptive lightness and use constant lightness.
+    light = alight = lightness
+    chroma, hue = (mapcolor[c], mapcolor[h]) if polar else alg.rect_to_polar(mapcolor[a], mapcolor[b])
+    if adaptive:
+        anchor = adaptive_lightness(color, pspace, space, (light, chroma, hue), adaptive)
+        if anchor is None:
+            adaptive = 0.0
+        else:
+            alight = anchor
+
     # Return white or black if lightness is out of dynamic range for lightness.
     # Extreme light case only applies to SDR, but dark case applies to all ranges.
     if not adaptive:
@@ -80,13 +90,8 @@ def minde_chroma(
             return
 
         low = 0.0
-        high, hue = (mapcolor[c], mapcolor[h]) if polar else alg.rect_to_polar(mapcolor[a], mapcolor[b])
+        high = chroma
     else:
-        chroma, hue = (mapcolor[c], mapcolor[h]) if polar else alg.rect_to_polar(mapcolor[a], mapcolor[b])
-        light = mapcolor[l]
-        alight = adaptive_lightness(
-            color, pspace, space, (light, chroma, hue), max_light, adaptive, adaptive_mode
-        )
         achroma = low = 0.0
         high = 1.0
 
@@ -167,7 +172,6 @@ class MINDEChroma(Fit):
         jnd: float | None = None,
         de_options: dict[str, Any] | None = None,
         adaptive: float = 0.0,
-        adaptive_mode: str = HUE_INDEPENDENT,
         **kwargs: Any
     ) -> None:
         """Gamut mapping via CIELCh chroma."""
@@ -179,6 +183,5 @@ class MINDEChroma(Fit):
             jnd=self.JND if jnd is None else jnd,
             de_options=self.DE_OPTIONS if de_options is None else de_options,
             adaptive=adaptive,
-            adaptive_mode=adaptive_mode,
             min_convergence=self.MIN_CONVERGENCE
         )

@@ -2,9 +2,10 @@
 import unittest
 import math
 from coloraide.everything import ColorAll as Color
+from coloraide import algebra as alg
 from coloraide import gamut
 from coloraide.gamut.fit_raytrace import raytrace_box, solve_path
-from coloraide.gamut.tools import find_cusp, get_cusp_finder, hue_diff, adaptive_hue_dependent, adaptive_hue_independent
+from coloraide.gamut.tools import find_cusp, get_cusp_finder, hue_diff, adaptive_hue_dependent
 from coloraide.spaces import okhsl
 from coloraide.gamut.fit_oklch_cubic import get_hue_data, get_max_chroma, get_max_chroma_cached
 from . import util
@@ -224,14 +225,14 @@ class TestGamut(util.ColorAsserts, unittest.TestCase):
 
         self.assertColorEqual(
             Color('display-p3', [1, 1, 0]).fit('srgb', **options),
-            Color('color(display-p3 0.99215 0.99432 0.32866)')
+            Color('color(display-p3 0.99673 0.99892 0.33034)')
         )
 
         options['adaptive'] = 5
 
         self.assertColorEqual(
             Color('display-p3', [1, 1, 0]).fit('srgb', **options),
-            Color('color(display-p3 0.95641 0.95842 0.31554)')
+            Color('color(display-p3 0.9968 0.99899 0.33037)')
         )
 
     def test_minde_adaptive_lightness_lch(self):
@@ -241,14 +242,14 @@ class TestGamut(util.ColorAsserts, unittest.TestCase):
 
         self.assertColorEqual(
             Color('display-p3', [1, 1, 0]).fit('srgb', **options),
-            Color('color(display-p3 0.99215 0.99432 0.32866)')
+            Color('color(display-p3 0.99673 0.99892 0.33034)')
         )
 
         options['adaptive'] = 5
 
         self.assertColorEqual(
             Color('display-p3', [1, 1, 0]).fit('srgb', **options),
-            Color('color(display-p3 0.95641 0.95842 0.31554)')
+            Color('color(display-p3 0.9968 0.99899 0.33037)')
         )
 
     def test_scale(self):
@@ -331,14 +332,14 @@ class TestRayTrace(util.ColorAsserts, unittest.TestCase):
 
         self.assertColorEqual(
             Color('display-p3', [1, 1, 0]).fit('srgb', **options),
-            Color('color(display-p3 0.98128 0.9861 0.32546)')
+            Color('color(display-p3 0.99227 0.99714 0.32949)')
         )
 
         options['adaptive'] = 5
 
         self.assertColorEqual(
             Color('display-p3', [1, 1, 0]).fit('srgb', **options),
-            Color('color(display-p3 0.89593 0.90035 0.29412)')
+            Color('color(display-p3 0.99241 0.99728 0.32955)')
         )
 
     def test_raytrace_adaptive_lightness_lch(self):
@@ -348,14 +349,14 @@ class TestRayTrace(util.ColorAsserts, unittest.TestCase):
 
         self.assertColorEqual(
             Color('display-p3', [1, 1, 0]).fit('srgb', **options),
-            Color('color(display-p3 0.98128 0.9861 0.32546)')
+            Color('color(display-p3 0.99227 0.99714 0.32949)')
         )
 
         options['adaptive'] = 5
 
         self.assertColorEqual(
             Color('display-p3', [1, 1, 0]).fit('srgb', **options),
-            Color('color(display-p3 0.89593 0.90035 0.29412)')
+            Color('color(display-p3 0.99241 0.99728 0.32955)')
         )
 
     def test_raytrace_adaptive_lightness_generic_lab(self):
@@ -365,14 +366,14 @@ class TestRayTrace(util.ColorAsserts, unittest.TestCase):
 
         self.assertColorEqual(
             Color('display-p3', [1, 1, 0]).fit('srgb', **options),
-            Color('color(display-p3 0.97355 0.94922 0.31413)')
+            Color('color(display-p3 0.99297 0.96086 0.70165)')
         )
 
         options['adaptive'] = 5
 
         self.assertColorEqual(
             Color('display-p3', [1, 1, 0]).fit('srgb', **options),
-            Color('color(display-p3 0.83876 0.81766 0.26577)')
+            Color('color(display-p3 0.99289 0.96042 0.69339)')
         )
 
     def test_raytrace_adaptive_lightness_generic_lch(self):
@@ -382,14 +383,14 @@ class TestRayTrace(util.ColorAsserts, unittest.TestCase):
 
         self.assertColorEqual(
             Color('display-p3', [1, 1, 0]).fit('srgb', **options),
-            Color('color(display-p3 0.97355 0.94922 0.31413)')
+            Color('color(display-p3 0.99297 0.96086 0.70165)')
         )
 
         options['adaptive'] = 5
 
         self.assertColorEqual(
             Color('display-p3', [1, 1, 0]).fit('srgb', **options),
-            Color('color(display-p3 0.83876 0.81766 0.26577)')
+            Color('color(display-p3 0.99289 0.96042 0.69339)')
         )
 
     def test_edge_case_raytrace_adaptive_lightness_lch(self):
@@ -399,7 +400,7 @@ class TestRayTrace(util.ColorAsserts, unittest.TestCase):
         options = {"method": 'raytrace', "pspace": 'lchuv', "adaptive": 0.5}
         self.assertColorEqual(
             Color('rec2020-oetf', [0, 0, 0.5]).fit('srgb', **options),
-            Color('color(--rec2020-oetf 0.04751 0.04751 0.37643)')
+            Color('color(--rec2020-oetf 0.04669 0.04669 0.37272)')
         )
 
     def test_sdr_extremes_low(self):
@@ -595,7 +596,7 @@ class TestRayTrace(util.ColorAsserts, unittest.TestCase):
             self.assertCompare(c['chroma'], expected_chroma, 4)
             self.assertCompare(c['hue'], hue, 3)
 
-    def solve_adaptive(self, color, pspace, rgb, linear, mx, adaptive, mode):
+    def solve_adaptive(self, color, pspace, rgb, linear, mx, adaptive):
         """Find the intersection of the chroma reduction path and gamut surface with simple bisection."""
 
         start = color.convert(pspace, norm=False)
@@ -606,13 +607,9 @@ class TestRayTrace(util.ColorAsserts, unittest.TestCase):
             chroma, hue = start[c1], start[c2]
         else:
             chroma, hue = math.hypot(start[c1], start[c2]), math.degrees(math.atan2(start[c2], start[c1]))
-        if mode == 'hue-dependent':
-            white = Color(rgb, [1, 1, 1]).convert(pspace)[l]
-            cusp = find_cusp(Color, pspace, rgb, hue)[0]
-            anchor = adaptive_hue_dependent(start[l] / white, chroma / white, cusp / white, adaptive) * white
-        else:
-            white = Color('white').convert(pspace)[l]
-            anchor = adaptive_hue_independent(start[l] / white, chroma / white, adaptive) * white
+        white = Color(rgb, [1, 1, 1]).convert(pspace)[l]
+        cusp = find_cusp(Color, pspace, rgb, hue)[0]
+        anchor = adaptive_hue_dependent(start[l] / white, chroma / white, cusp / white, adaptive) * white
 
         def point(t):
             """Get the point on the path."""
@@ -657,19 +654,14 @@ class TestRayTrace(util.ColorAsserts, unittest.TestCase):
                 color = Color(space, coords)
                 if all(-1e-6 <= x <= mx + 1e-6 for x in color.convert(linear)[:-1]):
                     continue
-                for mode in ('hue-independent', 'hue-dependent'):
-                    for adaptive in (0.5, 2, 5):
-                        with self.subTest(
-                            pspace=pspace, gamut=rgb, color=color.to_string(), mode=mode, adaptive=adaptive
-                        ):
-                            # Call the plugin directly as PQ cannot encode negative values, so `Color.fit()` will see
-                            # colors that only exceed the minimum as in gamut and never call the plugin.
-                            result = color.clone()
-                            Color.FIT_MAP['raytrace'].fit(
-                                result, rgb, pspace=pspace, adaptive=adaptive, adaptive_mode=mode
-                            )
-                            expected = self.solve_adaptive(color, pspace, rgb, linear, mx, adaptive, mode)
-                            self.assertLess(result.delta_e(expected, method='ok'), 0.01)
+                for adaptive in (0.5, 2, 5):
+                    with self.subTest(pspace=pspace, gamut=rgb, color=color.to_string(), adaptive=adaptive):
+                        # Call the plugin directly as PQ cannot encode negative values, so `Color.fit()` will see
+                        # colors that only exceed the minimum as in gamut and never call the plugin.
+                        result = color.clone()
+                        Color.FIT_MAP['raytrace'].fit(result, rgb, pspace=pspace, adaptive=adaptive)
+                        expected = self.solve_adaptive(color, pspace, rgb, linear, mx, adaptive)
+                        self.assertLess(result.delta_e(expected, method='ok'), 0.01)
 
     def test_adaptive_lightness_coerced(self):
         """Test that unconverged results are corrected when the target gamut is coerced to RGB."""
@@ -682,7 +674,8 @@ class TestRayTrace(util.ColorAsserts, unittest.TestCase):
             result = color.clone().fit(space, method='raytrace', pspace='lchuv', adaptive=0.5)
             l1, c1, h1 = color.convert('lchuv')[:-1]
             l2, c2, h2 = result.convert('lchuv')[:-1]
-            anchor = adaptive_hue_independent(l1 / 100, c1 / 100, 0.5) * 100
+            cusp = find_cusp(Color, 'lchuv', space, h1)[0]
+            anchor = adaptive_hue_dependent(l1 / 100, c1 / 100, cusp / 100, 0.5) * 100
 
             with self.subTest(gamut=space):
                 # On the chroma reduction path
@@ -1311,30 +1304,27 @@ class TestCusp(util.ColorAsserts, unittest.TestCase):
                     self.assertLess(abs(c1 - c2) / finder.max_light, 2e-5)
 
 
-class TestHueDependent(util.ColorAsserts, unittest.TestCase):
-    """Test hue dependent adaptive lightness."""
+class TestAdaptiveLightness(util.ColorAsserts, unittest.TestCase):
+    """Test adaptive lightness."""
 
-    OPTIONS = {'adaptive': 0.5, 'adaptive_mode': 'hue-dependent'}
+    OPTIONS = {'adaptive': 0.5}
 
     def test_formula(self):
-        """Test that a cusp of 50% lightness is the same as the hue independent approach."""
+        """Test the calculation of the lightness anchor."""
 
-        for l in (0.0, 0.2, 0.5, 0.8, 1.0):
-            for c in (0.0, 0.1, 0.4):
-                self.assertAlmostEqual(
-                    adaptive_hue_dependent(l, c, 0.5, 0.5),
-                    adaptive_hue_independent(l, c, 0.5)
-                )
+        for cusp in (0.25, 0.5, 0.9):
+            # No change if there is no chroma, or if the lightness is already the same as the cusp
+            for l in (0.0, 0.2, 0.6, 1.0):
+                self.assertAlmostEqual(adaptive_hue_dependent(l, 0.0, cusp, 0.5), l)
+            self.assertAlmostEqual(adaptive_hue_dependent(cusp, 0.4, cusp, 0.5), cusp)
 
-    def test_default(self):
-        """Test that hue independent is the default."""
-
-        for method in ('raytrace', 'minde-chroma'):
-            c = Color('oklch', [0.8, 0.4, 260])
-            self.assertColorEqual(
-                c.clone().fit('srgb', method=method, adaptive=0.5),
-                c.clone().fit('srgb', method=method, adaptive=0.5, adaptive_mode='hue-independent')
-            )
+            # More chroma, or a larger factor, moves the anchor closer to the cusp, but never past it
+            for l in (0.0, 1.0):
+                steps = ((0.1, 0.5), (0.4, 0.5), (0.4, 5), (4, 50))
+                anchors = [adaptive_hue_dependent(l, c, cusp, a) for c, a in steps]
+                distance = [abs(x - cusp) for x in anchors]
+                self.assertEqual(distance, sorted(distance, reverse=True))
+                self.assertTrue(all((x - cusp) * (l - cusp) > 0 for x in anchors))
 
     def test_approaches_cusp(self):
         """Test that a very large factor sends an extremely chromatic color towards the cusp's lightness."""
@@ -1342,7 +1332,7 @@ class TestHueDependent(util.ColorAsserts, unittest.TestCase):
         for method in ('raytrace', 'minde-chroma'):
             for h in (30, 110, 200, 300):
                 cusp = find_cusp(Color, 'oklch', 'srgb', h)
-                options = {'method': method, 'adaptive': 1000, 'adaptive_mode': 'hue-dependent'}
+                options = {'method': method, 'adaptive': 1000}
                 if method == 'minde-chroma':
                     options['jnd'] = 0
                 for l in (0.35, 0.95):
@@ -1365,7 +1355,7 @@ class TestHueDependent(util.ColorAsserts, unittest.TestCase):
                         self.assertLess(a.delta_e(b, method='ok'), 0.02)
 
     def test_no_cusp(self):
-        """Test that a gamut with no cusp falls back to the hue independent approach."""
+        """Test that adaptive lightness is ignored if the gamut cannot be treated as an RGB gamut."""
 
         from coloraide.spaces import Space, Luminant
         from coloraide.channels import Channel
@@ -1401,11 +1391,22 @@ class TestHueDependent(util.ColorAsserts, unittest.TestCase):
             c = Custom('oklch', [0.8, 0.3, 40])
             self.assertColorEqual(
                 c.clone().fit('test-box', method=method, **self.OPTIONS),
-                c.clone().fit('test-box', method=method, adaptive=0.5)
+                c.clone().fit('test-box', method=method)
             )
 
-    def test_bad_mode(self):
-        """Test an invalid mode."""
+    def test_unusable_cusp(self):
+        """Test that adaptive lightness is ignored if the cusp is not between black and white."""
 
-        with self.assertRaises(ValueError):
-            Color('oklch', [0.8, 0.4, 260]).fit('srgb', method='raytrace', adaptive=0.5, adaptive_mode='bad')
+        # The cusp has a negative lightness in both of these cases
+        for pspace, rgb, hue, color in (
+            ('orgb', 'rec2020', 185, Color('orgb', [0.5, *alg.polar_to_rect(1.5, 185)])),
+            ('oklch', 'aces2065-1', 240, Color('oklch', [0.5, 1, 240]))
+        ):
+            self.assertLess(find_cusp(Color, pspace, rgb, hue)[0], 0)
+            self.assertFalse(color.in_gamut(rgb))
+            for method in ('raytrace', 'minde-chroma'):
+                with self.subTest(pspace=pspace, gamut=rgb, method=method):
+                    self.assertColorEqual(
+                        color.clone().fit(rgb, method=method, pspace=pspace, **self.OPTIONS),
+                        color.clone().fit(rgb, method=method, pspace=pspace)
+                    )

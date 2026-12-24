@@ -7,8 +7,10 @@ icon: lucide/scroll-text
 
 -   **NEW**: Add `protan-correct`, `deutan-correct`, and `tritan-correct` filters which alter colors to make them easier
     to distinguish for those with color vision deficiencies.
--   **NEW**: MINDE chroma reduction and ray trace gamut mapping now support hue dependent adaptive lightness via the new
-    `adaptive_mode` option.
+-   **NEW**: The experimental adaptive lightness in MINDE chroma reduction and ray trace gamut mapping is now hue
+    dependent. The `adaptive` option will bias the chroma reduction towards the lightness of the target gamut's cusp for
+    the given hue instead of 50% lightness, so results will differ from previous versions. If the target gamut does not
+    have a usable cusp, `adaptive` is ignored and constant lightness is used.
 -   **FIX**: Converting negative channel values from Rec. 2100 HLG no longer loses the sign, so colors outside the Rec.
     2100 gamut round trip.
 -   **FIX**: Rec. 2100 HLG system gamma should be calculated with `log10`, not the natural log. This only affects custom

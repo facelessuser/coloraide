@@ -925,7 +925,11 @@ Essentially, a lightness focal point is selected by which the chroma reduction w
 anchor point is calculated relative to this focal point. The anchor point is biased more or less towards this focal
 lightness depending on how large or small the **ɑ** value is respectively.
 
-Below shows examples of chroma reduction with a focal lightness of 50% and an **ɑ** value of 0, 0.5, and 5 respectively.
+The focal point is hue dependent. For a given hue, it is the lightness at which the target gamut has the most chroma,
+this lightness and chroma point being called the cusp. By biasing chroma reduction towards the lightness of the cusp, it
+better accounts for the geometry of the perceptual color space and helps retain more chroma.
+
+Below shows examples of chroma reduction in the sRGB gamut with an **ɑ** value of 0, 0.5, and 5 respectively.
 
 /// tab | Constant Lightness (ɑ = 0)
 ![Adaptive Lightness ɑ = 0](images/adaptive-0.png)
@@ -939,56 +943,24 @@ Below shows examples of chroma reduction with a focal lightness of 50% and an **
 ![Adaptive Lightness ɑ = 5](images/adaptive-5.png)
 ///
 
-There are various ways in which adaptive lightness could be implemented, but we will talk about two basic approaches:
-hue independent and hue dependent.
+As every hue has a different cusp, the focal point changes with hue. Below, the cusp is much lighter than in the previous
+examples, and the chroma reduction adjusts accordingly.
 
-A hue independent approach will select some lightness focal point. This focal point can be anywhere, but it will be the
-same regardless of the hue. This focal point will be used to calculate new anchor points relative to the focal point
-based on the given **ɑ** that will guide the chroma reduction.
-
-A hue dependent approach will select a lightness focal point for each hue. In such approaches, the lightness selected
-is often a lightness value that corresponds with the maximum chroma for the current hue in the target gamut, this
-lightness and chroma point being called the cusp. By biasing chroma reduction towards the lightness of the cusp, it
-better accounts for the geometry of the perceptual color space and ensures that the process is providing colors with
-more, not less, chroma in all situations.
-
-/// tab | Hue Independent (ɑ = 0.5)
-![Hue Independent ɑ = 0.5](images/adaptive-hue-independent-05.png)
-///
-
-/// tab | Hue Dependent (ɑ = 0.5)
-![Hue Dependent ɑ = 0.5](images/adaptive-hue-dependent-05.png)
-///
+![Adaptive Lightness ɑ = 0.5 with a different hue](images/adaptive-hue-dependent-05.png)
 
 /// note
-The current algorithms we use to determine anchor points relative to a lightness focal point are described in the
-following article by the author of Oklab:
+The algorithm we use to determine anchor points relative to the cusp is described in the following
+[article][hue-dependent] by the author of Oklab. It is not specific to Oklab and is a general function that can be
+applied to any similar color space.
 
-- [Hue independent](https://bottosson.github.io/posts/gamutclipping/#adaptive-%2C-hue-independent).
-- [Hue dependent](https://bottosson.github.io/posts/gamutclipping/#adaptive-%2C-hue-dependent).
-
-These algorithms are not specific to Oklab and are general functions that can be applied to any similar color space.
+[hue-dependent]: https://bottosson.github.io/posts/gamutclipping/#adaptive-%2C-hue-dependent
 ///
-
-Generally, the hue dependent approach is the more preferable approach, but it is more complex as the cusp must be
-calculated for every hue in the target gamut. Conversely, the hue independent approach requires no specialized
-calculation as the lightness focal point is a single, arbitrary point with no relation to the perceptual hue or the
-gamut making it fast and easy to calculate the required anchor points, but its practical range will be more limited. If
-only a smaller factor is needed, the hue independent approach could be a faster, and a more desirable approach.
 
 To enable adaptive lightness, simply set the `adaptive` option in any MINDE chroma or ray trace gamut mapping method. A
 factor of 0 is equivalent to constant lightness and will disable adaptive lightness. Any other positive value will
-create a bias towards the focal point, which is 50% lightness by default. The biasing of the chroma reduction towards
-the focal point will increase as the provided factor increases. A practical range might be more in the ballpark of 0 -
-0.5, maybe even lower, but higher values can be used if desired.
-
-By default, the hue independent approach is used. To use the hue dependent approach, set `adaptive_mode` to
-`hue-dependent`.
-
-`adaptive_mode`   | Focal point
------------------ | -----------
-`hue-independent` | 50% lightness. This is the default.
-`hue-dependent`   | The lightness of the cusp for the color's hue in the target gamut.
+create a bias towards the lightness of the cusp. The biasing of the chroma reduction towards the cusp will increase as
+the provided factor increases. A practical range might be more in the ballpark of 0 - 0.5, maybe even lower, but higher
+values can be used if desired.
 
 /// tab | Ray Trace
 ```py play
@@ -1024,31 +996,14 @@ Steps(
 ```
 ///
 
-Below compares the hue independent and hue dependent approaches with the same factor.
-
-```py play
-Steps(
-    [
-        c.fit('srgb', method='raytrace', pspace='oklch', adaptive=0.5)
-        for c in Color.steps(['oklch(80% 0.4 0)', 'oklch(80% 0.4 360)'], space='oklch', steps=100, hue='longer')
-    ]
-)
-Steps(
-    [
-        c.fit('srgb', method='raytrace', pspace='oklch', adaptive=0.5, adaptive_mode='hue-dependent')
-        for c in Color.steps(['oklch(80% 0.4 0)', 'oklch(80% 0.4 360)'], space='oklch', steps=100, hue='longer')
-    ]
-)
-```
-
 > [!note]
-> The hue dependent approach requires additional work the first time a perceptual space is used with a given gamut. After
-> that, the cost is small for most combinations, but some are noticeably slower as the cusp is more difficult to find,
-> ICtCp with a Rec. 2100 PQ gamut being one such case.
+> Finding the cusp requires additional work the first time a perceptual space is used with a given gamut. After that, the
+> cost is small for most combinations, but some are noticeably slower as the cusp is more difficult to find, ICtCp with a
+> Rec. 2100 PQ gamut being one such case.
 >
-> If the target is not an RGB gamut, or cannot be treated as one, a cusp cannot be determined and the hue independent
-> approach will be used instead. Additionally, irregular perceptual spaces, such as Helmlab Metric, may not provide a
-> meaningful cusp.
+> If there is no usable cusp, `adaptive` is ignored and constant lightness is used. This occurs when the target is not an
+> RGB gamut, and cannot be treated as one, or with some hues when a perceptual space does not handle the target gamut
+> well. Additionally, irregular perceptual spaces, such as Helmlab Metric, may not provide a meaningful cusp.
 
 > [!note]
 > Generally, adaptive lightness can be used within any perceptual space against any target gamut using the ray trace

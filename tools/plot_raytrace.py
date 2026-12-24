@@ -113,7 +113,6 @@ def simulate_raytrace_gamut_mapping(args):
     mode = args.gamut_perspective
     pspace = gmap.get('pspace', 'oklch')
     adaptive = gmap.get('adaptive', 0.0)
-    adaptive_mode = gmap.get('adaptive_mode', fit.HUE_INDEPENDENT)
 
     space = args.gamut_rgb
 
@@ -161,16 +160,18 @@ def simulate_raytrace_gamut_mapping(args):
         achroma[b] = 0.0
 
     if adaptive:
-        max_light = color.new('xyz-d65', fit.WHITE).convert(pspace, in_place=True)[l]
-        achroma[l] = fit.adaptive_lightness(
+        alight = fit.adaptive_lightness(
             color,
             pspace,
             args.gamut_rgb,
             (mapcolor[l], *((mapcolor[c], mapcolor[h]) if polar else alg.rect_to_polar(mapcolor[a], mapcolor[b]))),
-            max_light,
-            adaptive,
-            adaptive_mode
+            adaptive
         )
+        if alight is None:
+            print('No usable cusp, ignoring adaptive lightness')
+            adaptive = 0.0
+        else:
+            achroma[l] = alight
 
     anchor = cs.from_base(achroma.convert(space)[:-1]) if coerced else achroma.convert(space)[:-1]
     anchor = fit.project_onto(anchor, bmax, bmin)
