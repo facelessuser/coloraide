@@ -7,6 +7,9 @@ icon: lucide/scroll-text
 
 -   **FIX**: Converting negative channel values from Rec. 2100 HLG no longer loses the sign, so colors outside the Rec.
     2100 gamut round trip.
+-   **FIX**: Rec. 2100 HLG system gamma should be calculated with `log10`, not the natural log. This only affects custom
+    environments with a peak luminance other than 1000 and a non-zero black luminance.
+-   **FIX**: Fix swapped defaults in Rec. 2100 HLG black level lift function.
 
 ## 8.18
 

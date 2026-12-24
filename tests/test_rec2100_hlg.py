@@ -2,6 +2,7 @@
 import unittest
 from . import util
 from coloraide.everything import ColorAll as Color
+from coloraide.spaces.rec2100_hlg import Environment, SCALE, hlg_black_level_lift, hlg_gamma, inverse_oetf_hlg, oetf_hlg
 import pytest
 
 
@@ -84,6 +85,30 @@ class TestRec2100HLGNegative(util.ColorAsserts, unittest.TestCase):
         hlg = color.convert('rec2100-hlg')
         self.assertTrue(hlg[0] < 0)
         self.assertColorEqual(hlg.convert('prophoto-rgb'), color)
+
+
+class TestRec2100HLGEnvironment(unittest.TestCase):
+    """Test Rec. 2100 HLG environment calculations."""
+
+    def test_gamma(self):
+        """Test system gamma against BT.2100 Note 5f."""
+
+        self.assertAlmostEqual(hlg_gamma(), 1.2)
+        self.assertAlmostEqual(hlg_gamma(10000), 1.62)
+
+    def test_black_level_lift_default(self):
+        """Test that the default has no black level lift."""
+
+        self.assertEqual(hlg_black_level_lift(), 0.0)
+
+    def test_black_level_lift_round_trip(self):
+        """Test that values, including negatives, round trip with black level lift."""
+
+        env = Environment(lw=2000, lb=0.005, scale=SCALE)
+        self.assertGreater(env.beta, 0)
+        values = [-1.0, -0.01, 0.0, 0.01, 0.5, 1.0]
+        for a, b in zip(values, inverse_oetf_hlg(oetf_hlg(values, env), env)):
+            self.assertAlmostEqual(a, b)
 
 
 class Testrec2100HLGPoperties(util.ColorAsserts, unittest.TestCase):

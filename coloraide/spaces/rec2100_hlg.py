@@ -1,7 +1,7 @@
 """
 Rec 2100 HLG color class.
 
-https://www.itu.int/dms_pubrec/itu-r/rec/bt/R-REC-BT.2100-2-201807-I!!PDF-E.pdf
+https://www.itu.int/dms_pubrec/itu-r/rec/bt/R-REC-BT.2100-3-202502-I!!PDF-E.pdf
 
 https://www.itu.int/dms_pub/itu-r/opb/rep/R-REP-BT.2390-10-2021-PDF-E.pdf (page 25)
 
@@ -52,10 +52,10 @@ def hlg_gamma(lw: float = 1000.0) -> float:
     Ranges should be `lw >= 1000 cd / m^2`.
     """
 
-    return 1.2 + 0.42 * math.log(lw / 1000.0)
+    return 1.2 + 0.42 * math.log10(lw / 1000.0)
 
 
-def hlg_black_level_lift(lw: float = 0.0, lb: float = 1000.0) -> float:
+def hlg_black_level_lift(lw: float = 1000.0, lb: float = 0.0) -> float:
     """
     Return beta (the black level lift) using the nominal peak level luminance and display luminance for black.
 
@@ -76,7 +76,13 @@ def oetf_hlg(values: Vector, env: Environment) -> Vector:
 
 
 def inverse_oetf_hlg(values: Vector, env: Environment) -> Vector:
-    """HLG inverse OETF."""
+    """
+    HLG inverse OETF.
+
+    The specifications only define this for non-negative values. As the OETF preserves the sign of negative values,
+    the inverse must as well in order to round trip. This intentionally differs from the CSS sample code, which uses
+    an unsigned square.
+    """
 
     adjusted: Vector = []
     for v in values:
