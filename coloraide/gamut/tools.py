@@ -304,7 +304,7 @@ class CuspFinder:
         unit[vary] += step
         _, c2, h2 = self.lch(unit)
         dh = hue_diff(h2, h)
-        if not dh:
+        if not dh:  # pragma: no cover
             return []
         slope = (c2 - c) / dh
 

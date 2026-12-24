@@ -595,16 +595,24 @@ class TestRayTrace(util.ColorAsserts, unittest.TestCase):
             self.assertCompare(c['chroma'], expected_chroma, 4)
             self.assertCompare(c['hue'], hue, 3)
 
-    def solve_adaptive(self, color, pspace, linear, mx, adaptive):
+    def solve_adaptive(self, color, pspace, rgb, linear, mx, adaptive, mode):
         """Find the intersection of the chroma reduction path and gamut surface with simple bisection."""
 
         start = color.convert(pspace, norm=False)
         cs = start._space
         l, c1, c2 = cs.indexes()
         polar = cs.is_polar()
-        white = Color('white').convert(pspace)[l]
-        chroma = start[c1] if polar else math.hypot(start[c1], start[c2])
-        anchor = adaptive_hue_independent(start[l] / white, chroma / white, adaptive) * white
+        if polar:
+            chroma, hue = start[c1], start[c2]
+        else:
+            chroma, hue = math.hypot(start[c1], start[c2]), math.degrees(math.atan2(start[c2], start[c1]))
+        if mode == 'hue-dependent':
+            white = Color(rgb, [1, 1, 1]).convert(pspace)[l]
+            cusp = find_cusp(Color, pspace, rgb, hue)[0]
+            anchor = adaptive_hue_dependent(start[l] / white, chroma / white, cusp / white, adaptive) * white
+        else:
+            white = Color('white').convert(pspace)[l]
+            anchor = adaptive_hue_independent(start[l] / white, chroma / white, adaptive) * white
 
         def point(t):
             """Get the point on the path."""
@@ -649,14 +657,19 @@ class TestRayTrace(util.ColorAsserts, unittest.TestCase):
                 color = Color(space, coords)
                 if all(-1e-6 <= x <= mx + 1e-6 for x in color.convert(linear)[:-1]):
                     continue
-                for adaptive in (0.5, 2, 5):
-                    with self.subTest(pspace=pspace, gamut=rgb, color=color.to_string(), adaptive=adaptive):
-                        # Call the plugin directly as PQ cannot encode negative values, so `Color.fit()` will see
-                        # colors that only exceed the minimum as in gamut and never call the plugin.
-                        result = color.clone()
-                        Color.FIT_MAP['raytrace'].fit(result, rgb, pspace=pspace, adaptive=adaptive)
-                        expected = self.solve_adaptive(color, pspace, linear, mx, adaptive)
-                        self.assertLess(result.delta_e(expected, method='ok'), 0.01)
+                for mode in ('hue-independent', 'hue-dependent'):
+                    for adaptive in (0.5, 2, 5):
+                        with self.subTest(
+                            pspace=pspace, gamut=rgb, color=color.to_string(), mode=mode, adaptive=adaptive
+                        ):
+                            # Call the plugin directly as PQ cannot encode negative values, so `Color.fit()` will see
+                            # colors that only exceed the minimum as in gamut and never call the plugin.
+                            result = color.clone()
+                            Color.FIT_MAP['raytrace'].fit(
+                                result, rgb, pspace=pspace, adaptive=adaptive, adaptive_mode=mode
+                            )
+                            expected = self.solve_adaptive(color, pspace, rgb, linear, mx, adaptive, mode)
+                            self.assertLess(result.delta_e(expected, method='ok'), 0.01)
 
     def test_adaptive_lightness_coerced(self):
         """Test that unconverged results are corrected when the target gamut is coerced to RGB."""
