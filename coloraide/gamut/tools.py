@@ -19,6 +19,11 @@ CUSP_SEGMENTS = 24
 CUSP_STEP = 1e-4
 # Iterations when searching for the extremum of a function
 CUSP_ITER = 30
+# How close, in degrees, the hue must be when solving for the cusp on an edge. This is more than sufficient for gamut
+# mapping as the error in the cusp's lightness and chroma is well under 0.01% of the lightness of white.
+CUSP_HUE_TOLERANCE = 1e-4
+# Maximum iterations when solving for the cusp on an edge
+CUSP_SOLVE_ITER = 50
 INV_PHI = (math.sqrt(5) - 1) / 2
 
 HUE_INDEPENDENT = 'hue-independent'
@@ -166,20 +171,23 @@ class CuspFinder:
     2.  In some spaces, chroma may continue to increase just off the path, inside one of the neighboring faces. Segments
         are tested for this up front so that only the hues that need it must search the face.
 
-    The path only has to be evaluated once per combination of space and gamut.
+    The path only has to be evaluated once per combination of space and gamut. Segments are indexed by hue so that only
+    the few that are near a given hue need to be considered.
     """
 
     def __init__(self, color: type[Color], space: Space, rgb: Space, name: str, mn: float, mx: float) -> None:
         """Initialize."""
 
         self.color = color
-        self.space = space.NAME
         self.polar = space.is_polar()
         self.indexes = space.indexes()
         # Not all spaces specify hue in degrees
         self.scale = 360.0 / space.channels[self.indexes[2]].high if self.polar else 1.0
         self.coerced = rgb if rgb.NAME != name else None
-        self.rgb = name
+        self.chain = color._get_convert_chain(
+            rgb if self.coerced is None else color.CS_MAP[name],
+            space.NAME
+        )
         self.mn = mn
         self.mx = mx
         # Subtractive spaces have white and black reversed
@@ -188,13 +196,34 @@ class CuspFinder:
         for edge in range(6):
             self.add_edge(edge)
 
+        # Index the segments by which whole degrees of hue they touch
+        self.lookup = [[] for _ in range(360)]  # type: list[list[tuple[int, float, float, float, float, bool]]]
+        for segment in self.segments:
+            h1 = segment[3]
+            h2 = h1 + hue_diff(segment[4], h1)
+            for i in range(math.floor(min(h1, h2) - 1e-9), math.floor(max(h1, h2) + 1e-9) + 1):
+                self.lookup[i % 360].append(segment)
+
     def lch(self, unit: Vector) -> Vector:
-        """Get the lightness, chroma, and hue of a point in the unit RGB cube."""
+        """
+        Get the lightness, chroma, and hue of a point in the unit RGB cube.
+
+        This is called many times, so follow the conversion chain directly (see `coloraide.convert.convert`) to avoid
+        the overhead of creating color objects.
+        """
 
         coords = [self.mn + (self.mx - self.mn) * x for x in unit]
         if self.coerced is not None:
             coords = self.coerced.to_base(coords)
-        coords = self.color(self.rgb, coords).convert(self.space, in_place=True, norm=False)[:-1]
+        for a, b, direction, adapt in self.chain:
+            if direction:
+                if adapt:
+                    coords = self.color.chromatic_adaptation(a.WHITE, b.WHITE, coords)
+                coords = b.from_base(coords)
+            else:
+                coords = a.to_base(coords)
+                if adapt:
+                    coords = self.color.chromatic_adaptation(a.WHITE, b.WHITE, coords)
         l, c, h = (coords[i] for i in self.indexes)
         if not self.polar:
             c, h = alg.rect_to_polar(c, h)
@@ -307,12 +336,45 @@ class CuspFinder:
         result = solve(find_peak((i - 1) / count, (i + 1) / count, lambda d: solve(d)[1]))
         return result if result[1] > best[1] else best
 
+    def solve_edge(self, edge: int, t1: float, t2: float, d1: float, d2: float, hue: float) -> tuple[float, Vector]:
+        """
+        Solve for where an edge's segment crosses the hue.
+
+        This uses the same approach as `algebra.solve_illinois`, but takes advantage of already knowing the difference
+        in hue at both ends, and returns the coordinates of the solution so they do not have to be calculated again.
+        """
+
+        # The hue is at the end of the segment
+        for t, d in ((t1, d1), (t2, d2)):
+            if abs(d) <= CUSP_HUE_TOLERANCE:
+                return t, self.lch(self.point(edge, t))
+
+        side = 0
+        for _ in range(CUSP_SOLVE_ITER):
+            t = (d1 * t2 - d2 * t1) / (d1 - d2)
+            lch = self.lch(self.point(edge, t))
+            d = hue_diff(lch[2], hue)
+            if abs(d) <= CUSP_HUE_TOLERANCE:
+                break
+
+            if (d < 0) == (d2 < 0):
+                t2, d2 = t, d
+                if side == -1:
+                    d1 *= 0.5
+                side = -1
+            else:
+                t1, d1 = t, d
+                if side == 1:
+                    d2 *= 0.5
+                side = 1
+        return t, lch
+
     def find(self, hue: float) -> Vector:
         """Find the lightness and chroma of the cusp."""
 
         best = [0.0, -math.inf, 0.0]
         search = []  # type: list[tuple[int, int]]
-        for edge, t1, t2, h1, h2, check in self.segments:
+        for edge, t1, t2, h1, h2, check in self.lookup[math.floor(hue) % 360]:
             d1 = hue_diff(h1, hue)
             d2 = hue_diff(h2, hue)
 
@@ -320,15 +382,7 @@ class CuspFinder:
             if d1 * d2 > 0 or abs(d1 - d2) >= 180.0:
                 continue
 
-            t = alg.solve_illinois(
-                t1,
-                t2,
-                lambda t, edge=edge: hue_diff(self.lch(self.point(edge, t))[2], hue),
-                atol=1e-10
-            )[0]
-            if math.isnan(t):
-                t = t1 if abs(d1) < abs(d2) else t2
-            lch = self.lch(self.point(edge, t))
+            t, lch = self.solve_edge(edge, t1, t2, d1, d2, hue)
             if lch[1] > best[1]:
                 best = lch
             if check:

@@ -4,7 +4,7 @@ import math
 from coloraide.everything import ColorAll as Color
 from coloraide import gamut
 from coloraide.gamut.fit_raytrace import raytrace_box, solve_path
-from coloraide.gamut.tools import find_cusp, adaptive_hue_dependent, adaptive_hue_independent
+from coloraide.gamut.tools import find_cusp, get_cusp_finder, hue_diff, adaptive_hue_dependent, adaptive_hue_independent
 from coloraide.spaces import okhsl
 from coloraide.gamut.fit_oklch_cubic import get_hue_data, get_max_chroma, get_max_chroma_cached
 from . import util
@@ -1149,7 +1149,8 @@ class TestCusp(util.ColorAsserts, unittest.TestCase):
         """Test that the cusp has the requested hue, is in gamut, and cannot have more chroma."""
 
         for space in ('oklch', 'lch-d65', 'lchuv', 'ictcp', 'ipt', 'hct'):
-            for rgb in ('srgb', 'display-p3', 'rec2020'):
+            # Use linear spaces as small errors near zero are greatly exaggerated by some transfer functions
+            for rgb in ('srgb-linear', 'display-p3-linear', 'rec2020-linear'):
                 for h in range(0, 360, 20):
                     l, c = find_cusp(Color, space, rgb, h)
                     colors = []
@@ -1165,7 +1166,7 @@ class TestCusp(util.ColorAsserts, unittest.TestCase):
                             coords[i[2]] = c * scale * math.sin(math.radians(h))
                         colors.append(Color(space, coords))
                     with self.subTest(space=space, gamut=rgb, hue=h):
-                        self.assertTrue(colors[0].in_gamut(rgb, tolerance=1e-4))
+                        self.assertTrue(colors[0].in_gamut(rgb, tolerance=1e-5))
                         self.assertFalse(colors[1].in_gamut(rgb, tolerance=0))
 
     def test_rectangular_matches_polar(self):
@@ -1234,6 +1235,67 @@ class TestCusp(util.ColorAsserts, unittest.TestCase):
         for rgb in ('xyz-d65', 'oklab'):
             with self.assertRaises(ValueError):
                 find_cusp(Color, 'oklch', rgb, 0)
+
+    def test_conversion(self):
+        """Test that directly following the conversion chain is the same as converting a color."""
+
+        # Includes chromatic adaptation, Lab-ish spaces, channels in a different order, and HDR
+        for space in ('oklch', 'lab', 'lch', 'hct', 'jzczhz', 'xyb'):
+            for rgb, linear in (
+                ('srgb', 'srgb-linear'), ('prophoto-rgb', 'prophoto-rgb-linear'), ('rec2100-pq', 'rec2100-linear')
+            ):
+                finder = get_cusp_finder(Color, space, rgb)
+                mx = Color(rgb, [1, 1, 1]).convert(linear)[0]
+                for unit in ([1, 0.25, 0], [0, 1, 0.5], [0.75, 0, 1]):
+                    c = Color(linear, [x * mx for x in unit]).convert(space, norm=False)
+                    l, a, b = (c[i] for i in c._space.indexes())
+                    if not c._space.is_polar():
+                        a, b = math.hypot(a, b), math.degrees(math.atan2(b, a))
+                    with self.subTest(space=space, gamut=rgb, unit=unit):
+                        l2, c2, h2 = finder.lch(unit)
+                        self.assertAlmostEqual(l2, l, places=10)
+                        self.assertAlmostEqual(c2, a, places=10)
+                        self.assertAlmostEqual(hue_diff(h2, b), 0, places=9)
+
+    def test_lookup(self):
+        """Test that no segment that crosses a hue is missed when segments are looked up by hue."""
+
+        for space, rgb in (('oklch', 'srgb'), ('igpgtg', 'prophoto-rgb'), ('ipt', 'srgb'), ('lchuv', 'display-p3')):
+            finder = get_cusp_finder(Color, space, rgb)
+            # Include the hues where segments meet and whole degrees
+            hues = [s[3] for s in finder.segments] + list(range(360)) + [x + 0.37 for x in range(360)]
+            for h in hues:
+                expected = [
+                    s for s in finder.segments
+                    if hue_diff(s[3], h) * hue_diff(s[4], h) <= 0 and abs(hue_diff(s[3], h) - hue_diff(s[4], h)) < 180
+                ]
+                found = finder.lookup[math.floor(h) % 360]
+                self.assertTrue(expected)
+                self.assertTrue(all(s in found for s in expected), msg=f'{space} {rgb} {h}')
+
+    def test_hue_wrap(self):
+        """Test that equivalent hues give the same cusp."""
+
+        for h in (0, 0.25, 40, 359.75):
+            expected = find_cusp(Color, 'oklch', 'srgb', h)
+            for offset in (-720, -360, 360, 720):
+                self.assert_cusp(find_cusp(Color, 'oklch', 'srgb', h + offset), expected, places=6)
+
+    def test_tolerance(self):
+        """Test that the hue tolerance does not meaningfully affect the cusp."""
+
+        from coloraide.gamut import tools
+        from unittest import mock
+
+        for space, rgb in (('oklch', 'srgb'), ('jzczhz', 'srgb'), ('ictcp', 'rec2100-pq'), ('ipt', 'display-p3')):
+            finder = get_cusp_finder(Color, space, rgb)
+            for h in range(3, 360, 9):
+                l1, c1 = finder.find(h)
+                with mock.patch.object(tools, 'CUSP_HUE_TOLERANCE', 1e-10):
+                    l2, c2 = finder.find(h)
+                with self.subTest(space=space, gamut=rgb, hue=h):
+                    self.assertLess(abs(l1 - l2) / finder.max_light, 2e-5)
+                    self.assertLess(abs(c1 - c2) / finder.max_light, 2e-5)
 
 
 class TestHueDependent(util.ColorAsserts, unittest.TestCase):
