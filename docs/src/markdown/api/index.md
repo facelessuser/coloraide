@@ -1218,6 +1218,12 @@ Description
     Deuteranopia\ CVD | `deutan`     | `#!py 1`
     Tritanopia\ CVD   | `tritan`     | `#!py 1`
 
+    CVD\ Correction\ Filters   | Name             | Default
+    -------------------------- | ---------------- | -------
+    Protanopia\ Correction     | `protan-correct` | `#!py 1`
+    Deuteranopia\ Correction   | `deutan-correct` | `#!py 1`
+    Tritanopia\ Correction     | `tritan-correct` | `#!py 1`
+
 Parameters
 
 - 
@@ -1237,6 +1243,9 @@ Parameters
     Brettel 1997                     | `brettel`
     Viénot, Brettel, and Mollon 1999 | `vienot`
     Machado 2009                     | `machado`
+
+    CVD correction filters additionally take an optional `strength` parameter that scales how much of the correction is
+    applied. The default is `#!py 1`.
 
 Return
 

@@ -8,6 +8,7 @@
 [compositing-level-2]: https://drafts.csswg.org/compositing-2/
 [css-color-hdr-1]: https://drafts.csswg.org/css-color-hdr/
 [css-spec-convert]: https://drafts.csswg.org/css-color/#color-conversion-code
+[daltonize]: https://github.com/joergdietrich/daltonize
 [de2000]: http://www.brucelindbloom.com/index.html?Math.html
 [de76]: http://www.brucelindbloom.com/index.html?Math.html
 [de94]: http://www.brucelindbloom.com/index.html?Math.html

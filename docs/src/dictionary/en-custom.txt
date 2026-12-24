@@ -304,6 +304,7 @@ coroutine
 cp
 cubehelix
 cz
+daltonization
 daltonlens
 deregister
 deregistered

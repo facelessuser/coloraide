@@ -5,6 +5,8 @@ icon: lucide/scroll-text
 
 ## Unreleased
 
+-   **NEW**: Add `protan-correct`, `deutan-correct`, and `tritan-correct` filters which alter colors to make them easier
+    to distinguish for those with color vision deficiencies.
 -   **FIX**: Converting negative channel values from Rec. 2100 HLG no longer loses the sign, so colors outside the Rec.
     2100 gamut round trip.
 -   **FIX**: Rec. 2100 HLG system gamma should be calculated with `log10`, not the natural log. This only affects custom

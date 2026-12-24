@@ -123,6 +123,24 @@ MACHADO_TRITAN: dict[int, Matrix] = {
     10: [[ 1.255528, -0.076749, -0.178779], [-0.078411,  0.930809,  0.147602], [ 0.004733,  0.691367,  0.303900]],
 }
 
+# Matrices used to spread the error, the part of a color that is lost to the deficiency, across the linear RGB channels.
+# Protanopia and deuteranopia mainly lose the difference between red and green, so the red error is moved to the green
+# and blue channels. This is the matrix commonly used for this kind of correction (daltonization):
+# https://github.com/joergdietrich/daltonize
+CORRECT_RED = [
+    [0.0, 0.0, 0.0],
+    [0.7, 1.0, 0.0],
+    [0.7, 0.0, 1.0]
+]
+
+# Tritanopia mainly affects blue, so moving the red error does little to help. This is our own matrix which applies the
+# same idea, and the same weights, to the blue error by moving it to the red and green channels.
+CORRECT_BLUE = [
+    [1.0, 0.0, 0.7],
+    [0.0, 1.0, 0.7],
+    [0.0, 0.0, 0.0]
+]
+
 
 def brettel(color: Color, severity: float, wings: tuple[Matrix, Matrix, Vector]) -> None:
     """
@@ -288,6 +306,61 @@ class Tritan(Protan):
     BRETTEL = BRETTEL_TRITAN
     VIENOT = VIENOT_TRITAN
     MACHADO = MACHADO_TRITAN
+
+    def __init__(self, severe: str = 'brettel', anomalous: str = 'brettel', **kwargs: Any) -> None:
+        """Initialize."""
+
+        super().__init__(severe, anomalous)
+
+
+class ProtanCorrect(Protan):
+    """
+    Protanopia correction filter.
+
+    Simulate the deficiency, calculate the error between the original and the simulated color, and then add the error
+    back to the original color, spread across the channels such that the differences are easier to see.
+    """
+
+    NAME = 'protan-correct'
+
+    CORRECT: Matrix = CORRECT_RED
+
+    def filter(  # noqa: A003
+        self,
+        color: Color,
+        amount: float | None = None,
+        *,
+        strength: float = 1.0,
+        **kwargs: Any
+    ) -> None:
+        """Correct the color, `amount` is the severity of the deficiency and `strength` scales the correction."""
+
+        original = color[:-1]
+        super().filter(color, amount, **kwargs)
+        error = [a - b for a, b in zip(original, color[:-1])]
+        correction = alg.matmul_x3(self.CORRECT, error, dims=alg.D2_D1)
+        color[:-1] = [a + strength * b for a, b in zip(original, correction)]
+
+
+class DeutanCorrect(ProtanCorrect):
+    """Deuteranopia correction filter."""
+
+    NAME = 'deutan-correct'
+
+    BRETTEL = BRETTEL_DEUTAN
+    VIENOT = VIENOT_DEUTAN
+    MACHADO = MACHADO_DEUTAN
+
+
+class TritanCorrect(ProtanCorrect):
+    """Tritanopia correction filter."""
+
+    NAME = 'tritan-correct'
+
+    BRETTEL = BRETTEL_TRITAN
+    VIENOT = VIENOT_TRITAN
+    MACHADO = MACHADO_TRITAN
+    CORRECT = CORRECT_BLUE
 
     def __init__(self, severe: str = 'brettel', anomalous: str = 'brettel', **kwargs: Any) -> None:
         """Initialize."""

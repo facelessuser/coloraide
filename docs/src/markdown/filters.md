@@ -351,25 +351,120 @@ The Brettel and Viénot approach can be used for severities below 1 as well, but
 will employ simple linear interpolation between a severity 1 case and the actual color. It is probably debatable as to
 whether this approach is sufficient or not.
 
+## Color Vision Deficiency Correction
+
+> [!new] New in 8.18
+
+While simulation shows what colors may look like to someone with a CVD, correction, often called daltonization, alters
+colors with the aim of making those that would normally be confused easier to tell apart. Many devices and applications
+offer some form of this.
+
+ColorAide provides a correction filter for each deficiency: `protan-correct`, `deutan-correct`, and `tritan-correct`.
+Each one works in Linear sRGB and performs the following steps:
+
+1.  Simulate the deficiency with the related [simulation filter](#color-vision-deficiency-simulation).
+2.  Subtract the simulated color from the original color. This error is what is lost to the deficiency.
+3.  Add the error back to the original color, but spread across the channels such that it is easier to see.
+
+Protanopia and deuteranopia mostly affect the ability to tell red and green apart, so the red error is moved to the
+green and blue channels. This uses the same matrix that is found in [other implementations][daltonize].
+
+$$
+\begin{bmatrix} R' \\ G' \\ B' \end{bmatrix} =
+\begin{bmatrix} R \\ G \\ B \end{bmatrix} +
+\begin{bmatrix} 0 & 0 & 0 \\ 0.7 & 1 & 0 \\ 0.7 & 0 & 1 \end{bmatrix}
+\begin{bmatrix} R_{error} \\ G_{error} \\ B_{error} \end{bmatrix}
+$$
+
+Some implementations also use this matrix for tritanopia, but tritanopia mostly affects blue, so moving the red error
+does little to help. ColorAide instead uses its own matrix which applies the same weights to the blue error and moves it
+to the red and green channels.
+
+$$
+\begin{bmatrix} R' \\ G' \\ B' \end{bmatrix} =
+\begin{bmatrix} R \\ G \\ B \end{bmatrix} +
+\begin{bmatrix} 1 & 0 & 0.7 \\ 0 & 1 & 0.7 \\ 0 & 0 & 0 \end{bmatrix}
+\begin{bmatrix} R_{error} \\ G_{error} \\ B_{error} \end{bmatrix}
+$$
+
+Below, each pair of colors is confused by someone with the given deficiency. We show the original colors, the original
+colors as seen with the deficiency, the corrected colors, and finally the corrected colors as seen with the deficiency.
+
+/// tab | Protanopia
+```py play
+colors = [Color(c) for c in ['rgb(235 181 209)', 'rgb(104 198 211)', 'rgb(242 177 128)', 'rgb(100 195 131)']]
+corrected = [c.filter('protan-correct').clip() for c in colors]
+Steps(colors)
+Steps([c.filter('protan').clip() for c in colors])
+Steps(corrected)
+Steps([c.filter('protan').clip() for c in corrected])
+```
+///
+
+/// tab | Deuteranopia
+```py play
+colors = [Color(c) for c in ['rgb(202 162 121)', 'rgb(248 129 124)', 'rgb(173 218 181)', 'rgb(248 184 184)']]
+corrected = [c.filter('deutan-correct').clip() for c in colors]
+Steps(colors)
+Steps([c.filter('deutan').clip() for c in colors])
+Steps(corrected)
+Steps([c.filter('deutan').clip() for c in corrected])
+```
+///
+
+/// tab | Tritanopia
+```py play
+colors = [Color(c) for c in ['rgb(240 118 44)', 'rgb(255 74 216)', 'rgb(118 141 123)', 'rgb(130 133 163)']]
+corrected = [c.filter('tritan-correct').clip() for c in colors]
+Steps(colors)
+Steps([c.filter('tritan').clip() for c in colors])
+Steps(corrected)
+Steps([c.filter('tritan').clip() for c in corrected])
+```
+///
+
+As with simulation, the amount is the severity of the deficiency, and `method` can be used to control which simulation
+approach is used. A lower severity loses less of the color, and will be corrected less. Additionally, `strength` scales
+how much of the correction is applied. It is `#!py 1` by default, and `#!py 0` applies no correction.
+
+```py play
+inputs = ['red', 'orange', 'yellow', 'green', 'blue', 'indigo', 'violet']
+colors = Color.steps(inputs, steps=10, space='srgb')
+Steps(colors)
+Steps([c.filter('protan-correct', strength=0.5).clip() for c in colors])
+Steps([c.filter('protan-correct').clip() for c in colors])
+Steps([c.filter('protan-correct', 0.5).clip() for c in colors])
+```
+
+> [!warning] Correction Has Limits
+> Correction does not restore normal color vision. Someone with dichromacy still only sees two dimensions of color, so
+> separating some colors will cause others to look more alike. As an example, brown and gray become very similar with
+> `protan-correct`. Corrected colors will also look noticeably different to those without a CVD.
+>
+> Additionally, corrected colors will often be outside the sRGB gamut and will need to be clipped or gamut mapped.
+
 ## Usage Details
 
 To use filters, a filter name must be given, followed by an optional amount. If an amount is omitted, a suitable default
 will be used. The exact range a given filter accepts varies depending on the filter. If a value exceeds the filter
 range, the value will be clamped.
 
-Filters       | Name         | Default
-------------- | ------------ | -------
-Brightness    | `brightness` | `#!py3 1`
-Saturation    | `saturate`   | `#!py3 1`
-Contrast      | `contrast`   | `#!py3 1`
-Opacity       | `opacity`    | `#!py3 1`
-Invert        | `invert`     | `#!py3 1`
-Hue\ rotation | `hue-rotate` | `#!py3 0`
-Sepia         | `sepia`      | `#!py3 1`
-Grayscale     | `grayscale`  | `#!py3 1`
-Protan        | `protan`     | `#!py3 1`
-Deutan        | `deutan`     | `#!py3 1`
-Tritan        | `tritan`     | `#!py3 1`
+Filters            | Name             | Default
+------------------ | ---------------- | ---------
+Brightness         | `brightness`     | `#!py3 1`
+Saturation         | `saturate`       | `#!py3 1`
+Contrast           | `contrast`       | `#!py3 1`
+Opacity            | `opacity`        | `#!py3 1`
+Invert             | `invert`         | `#!py3 1`
+Hue\ rotation      | `hue-rotate`     | `#!py3 0`
+Sepia              | `sepia`          | `#!py3 1`
+Grayscale          | `grayscale`      | `#!py3 1`
+Protan             | `protan`         | `#!py3 1`
+Deutan             | `deutan`         | `#!py3 1`
+Tritan             | `tritan`         | `#!py3 1`
+Protan\ correction | `protan-correct` | `#!py3 1`
+Deutan\ correction | `deutan-correct` | `#!py3 1`
+Tritan\ correction | `tritan-correct` | `#!py3 1`
 
 All of the filters that are supported allow filtering in the Linear sRGB color space and will do so by default.
 Additionally, the W3C filter effects also support filtering in the sRGB color space. The CVD filters are specifically
