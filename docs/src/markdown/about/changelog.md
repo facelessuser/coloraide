@@ -3,7 +3,7 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
-## 8.18.1
+## Unreleased
 
 -   **FIX**: Converting negative channel values from Rec. 2100 HLG no longer loses the sign, so colors outside the Rec.
     2100 gamut round trip.
