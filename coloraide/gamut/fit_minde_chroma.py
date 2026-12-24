@@ -6,7 +6,7 @@ from ..cat import WHITES
 from .. import util
 import math
 from .. import algebra as alg
-from .tools import adaptive_hue_independent
+from .tools import HUE_INDEPENDENT, adaptive_lightness
 from typing import Any, TYPE_CHECKING
 
 if TYPE_CHECKING:  #pragma: no cover
@@ -32,6 +32,7 @@ def minde_chroma(
     jnd: float = 0.02,
     de_options: dict[str, Any] | None = None,
     adaptive: float = 0.0,
+    adaptive_mode: str = HUE_INDEPENDENT,
     min_convergence: float = 0.0001
 ) -> None:
     """
@@ -83,7 +84,9 @@ def minde_chroma(
     else:
         chroma, hue = (mapcolor[c], mapcolor[h]) if polar else alg.rect_to_polar(mapcolor[a], mapcolor[b])
         light = mapcolor[l]
-        alight = adaptive_hue_independent(light / max_light, max(chroma, 0.0) / max_light, adaptive) * max_light
+        alight = adaptive_lightness(
+            color, pspace, space, (light, chroma, hue), max_light, adaptive, adaptive_mode
+        )
         achroma = low = 0.0
         high = 1.0
 
@@ -164,6 +167,7 @@ class MINDEChroma(Fit):
         jnd: float | None = None,
         de_options: dict[str, Any] | None = None,
         adaptive: float = 0.0,
+        adaptive_mode: str = HUE_INDEPENDENT,
         **kwargs: Any
     ) -> None:
         """Gamut mapping via CIELCh chroma."""
@@ -175,5 +179,6 @@ class MINDEChroma(Fit):
             jnd=self.JND if jnd is None else jnd,
             de_options=self.DE_OPTIONS if de_options is None else de_options,
             adaptive=adaptive,
+            adaptive_mode=adaptive_mode,
             min_convergence=self.MIN_CONVERGENCE
         )
