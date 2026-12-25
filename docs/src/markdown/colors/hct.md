@@ -110,6 +110,9 @@ tones = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 100]
 Steps([c.clone().set('tone', tone).convert('srgb').to_string(hex=True, fit={'method': 'raytrace', 'pspace': 'hct'}) for tone in tones])
 ```
 
+> [!tip]
+> The [`tones`](../tonal.md) method can do all of this for you with `#!py3 color.tones(space='hct')`.
+
 Material Color Utilities, as they currently implement it, only works within the sRGB color space, but ColorAide
 implements HCT such that it can be used in various wide gamuts as well.
 

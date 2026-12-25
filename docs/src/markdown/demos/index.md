@@ -184,3 +184,19 @@ agrees with you.
 The Python code that reproduces the distance is provided.
 
 [Try it out](../examples/distance.html){target="_blank" rel="noopener"}
+
+## Interactive Tonal Palettes
+
+![Tonal Palettes](../images/tonal-demo.png)
+
+Choose how light everything in an app is once, then turn the hue. The colors change, but the contrast of the text does
+not. A light and a dark app are colored with the same tonal palettes, and only use different tones of them. Any of the
+tones can be dragged to see how it affects the contrast.
+
+Compare tones with only setting the lightness of a color, and see the difference at every hue at once. A slice through
+all colors of a hue shows how much chroma each tone can have. Any of the Lab-like and LCh-like spaces that work with
+tones can be used, and tones can be measured with the lightness of different spaces.
+
+The Python code that reproduces the palette is provided.
+
+[Try it out](../examples/tonal.html){target="_blank" rel="noopener"}

@@ -1301,6 +1301,46 @@ Return
 -   Returns a list of [`Color`](#color) objects.
 ///
 
+## `#!py Color.tones` {#tones}
+
+```py
+def tones(
+    self,
+    tones: Sequence[float] | None = None,
+    *,
+    space: str | None = None,
+    gamut: str = 'srgb',
+    tone_space: str | None = None,
+    tolerance: float | None = None
+) -> list[Self]:
+    ...
+```
+
+/// define
+Description
+
+-   The `tones` method generates a tonal palette from the current color. Hue and chroma are preserved in the specified
+    perceptual space, only reducing chroma to fit the gamut, while lightness is adjusted to match each tone. See
+    [Tonal Palettes](../tonal.md) for more details.
+
+    A `#!py ValueError` is raised if `space` or `tone_space` is not a Lab-like or LCh-like space.
+
+Parameters
+
+- 
+    Parameters   | Defaults         | Description
+    ------------ | ---------------- | -----------
+    `tones`      | `#!py None`      | Sequence of tones, 0 - 100, where 0 is black and 100 is SDR white. If `#!py None`, a default set of 18 tones is used.
+    `space`      | `#!py None`      | Lab-like or LCh-like space whose hue and chroma are preserved. If `#!py None`, the class object's default tonal space will be used, which is `#!py 'oklch'` by default.
+    `gamut`      | `#!py 'srgb'`    | RGB gamut that colors are fit to. HDR gamuts are limited to the SDR range.
+    `tone_space` | `#!py None`      | Lab-like or LCh-like space whose lightness is used for the tone. If `#!py None`, `#!py 'lab-d65'` is used.
+    `tolerance`  | `#!py None`      | Allowed deviation from the requested tone. The default is `#!py 1e-4`.
+
+Return
+
+-   Returns a list of [`Color`](#color) objects in the color space specified by `gamut`.
+///
+
 ## `#!py Color.layer` {#layer}
 
 ```py

@@ -1,5 +1,5 @@
 ---
-icon: lucide/swatch-book
+icon: lucide/box
 ---
 # The Color Object
 
@@ -355,6 +355,7 @@ Properties             | Defaults               | Description
 `ROUNDING`             | `#!py "digits"`        | The default [rounding mode](./strings.md#rounding) used with `PRECISION`: `digits`, `sigfig`, or `decimal`.
 `CHROMATIC_ADAPTATION` | `#!py "bradford"`      | Chromatic adaptation method used when converting between two color spaces with different white points. See [Chromatic Adaptation](./cat.md) for more information.
 `HARMONY`              | `#!py "oklch"`         | Default color space to use for calculating color harmonies. This should be a cylindrical color space.
+`TONAL`                | `#!py "oklch"`         | Default color space to use for generating tonal palettes. This should be a Lab-like or LCh-like color space.
 `CONTRAST`             | `#!py "wcag21"`        | Default contrast algorithm.
 `AVERAGE`              | `#!py "srgb-linear"`   | Default color space for averaging.
 `CCT`                  | `#!py "robertson-1968"` | Default CCT method.

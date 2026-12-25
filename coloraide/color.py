@@ -15,6 +15,7 @@ from . import filters
 from . import contrast
 from . import harmonies
 from . import temperature
+from . import tonal
 from . import util
 from . import algebra as alg
 from . import spectrum
@@ -174,6 +175,7 @@ class Color(metaclass=ColorMeta):
     INTERPOLATOR = util.DEF_INTERPOLATOR
     DELTA_E = util.DEF_DELTA_E
     HARMONY = util.DEF_HARMONY
+    TONAL = util.DEF_TONAL
     AVERAGE = util.DEF_AVERAGE
     CHROMATIC_ADAPTATION = util.DEF_CHROMATIC_ADAPTATION
     CONTRAST = util.DEF_CONTRAST
@@ -1340,6 +1342,34 @@ class Color(metaclass=ColorMeta):
             out_space = space
 
         return [c.convert(out_space, in_place=True) for c in harmonies.harmonize(self, name, space, **kwargs)]
+
+    def tones(
+        self,
+        tones: Sequence[float] | None = None,
+        *,
+        space: str | None = None,
+        gamut: str = 'srgb',
+        tone_space: str | None = None,
+        tolerance: float | None = None
+    ) -> list[Self]:
+        """
+        Generate a tonal palette from the color.
+
+        Tones are lightness values (0 - 100) where 0 is black and 100 is SDR white. CIELab D65 lightness is used
+        unless a different Lab-like or LCh-like space is specified via `tone_space`.
+
+        Hue and chroma are preserved in the specified Lab-like or LCh-like `space`, only reducing chroma to fit the
+        gamut. Colors are returned in the gamut's space. Palettes in HDR gamuts are limited to the SDR range.
+        """
+
+        return tonal.tonal_palette(
+            self,
+            tones,
+            space if space is not None else self.TONAL,
+            gamut,
+            tone_space,
+            tolerance
+        )
 
     @classmethod
     def layer(

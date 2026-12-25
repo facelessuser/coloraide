@@ -16,6 +16,7 @@ DEF_HUE_ADJ = "shorter"
 DEF_INTERPOLATE = "oklab"
 DEF_FIT = "raytrace"
 DEF_HARMONY = "oklch"
+DEF_TONAL = "oklch"
 DEF_DELTA_E = "76"
 DEF_AVERAGE = 'srgb-linear'
 DEF_CHROMATIC_ADAPTATION = "bradford"

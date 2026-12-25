@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ColorAide Tonal Palettes</title>
+  <style>
+    /* The interface is strictly achromatic so that it doesn't bias how the colors are perceived. */
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#d6d6d6, #242424);
+      --raised: light-dark(#e6e6e6, #303030);
+      --field: light-dark(#f6f6f6, #1a1a1a);
+      --line: light-dark(#a8a8a8, #505050);
+      --text: light-dark(#161616, #f0f0f0);
+      --muted: light-dark(#4c4c4c, #b4b4b4);
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Roboto Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.45 "Helvetica Neue", Helvetica, "Segoe UI", Arial, sans-serif;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    header, main, footer {
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 16px 24px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 24px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    p {
+      margin: 0;
+    }
+
+    .hint, .note, label {
+      color: var(--muted);
+    }
+
+    .note, label {
+      font-size: 13px;
+    }
+
+    main {
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+
+    #panel {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 400px;
+      gap: 24px 32px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      min-width: 0;
+    }
+
+    #panel:disabled {
+      opacity: 0.45;
+    }
+
+    #status {
+      margin-bottom: 16px;
+      padding: 8px 14px;
+      background: var(--field);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+
+    #status:empty {
+      display: none;
+    }
+
+    select, button {
+      min-width: 0;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+      color: var(--text);
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      background: var(--raised);
+    }
+
+    output, code {
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    :is(select, button, input, canvas):focus-visible {
+      outline: 2px solid var(--text);
+      outline-offset: 2px;
+    }
+
+    section {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+      align-content: start;
+      min-width: 0;
+    }
+
+    button.on, button[aria-pressed="true"] {
+      background: var(--text);
+      color: var(--bg);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      margin: 0;
+      accent-color: var(--text);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      border-radius: 6px;
+    }
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .field {
+      display: grid;
+      gap: 4px;
+    }
+
+    #apps {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .app {
+      display: grid;
+      gap: 12px;
+      align-content: start;
+      padding: 20px;
+      border-radius: 6px;
+      background: var(--page);
+      color: var(--page-text);
+    }
+
+    .app strong {
+      display: block;
+      font-size: 19px;
+      line-height: 1.25;
+    }
+
+    .app .box {
+      padding: 12px 14px;
+      border-radius: 10px;
+    }
+
+    .app .trips {
+      display: grid;
+      gap: 4px;
+      padding: 6px;
+      border-radius: 14px;
+      background: var(--card);
+      color: var(--card-text);
+    }
+
+    .app .trips p {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 9px;
+    }
+
+    .app .trips .picked {
+      background: var(--picked);
+      color: var(--picked-text);
+    }
+
+    .app .notice {
+      background: var(--notice);
+      color: var(--notice-text);
+    }
+
+    .app .alert {
+      background: var(--alert);
+      color: var(--alert-text);
+    }
+
+    .app .buy {
+      background: var(--button);
+      color: var(--button-text);
+      font-weight: 600;
+      text-align: center;
+    }
+
+    #palettes {
+      display: grid;
+      gap: 14px;
+    }
+
+    .palette {
+      display: grid;
+      grid-template-columns: 84px minmax(0, 1fr);
+      gap: 0 12px;
+    }
+
+    .palette h3 {
+      margin: 0;
+      padding-top: 9px;
+      font-size: 14px;
+      font-weight: 400;
+    }
+
+    .strip {
+      display: flex;
+      height: 40px;
+      overflow: hidden;
+      border-radius: 6px;
+    }
+
+    .strip i {
+      flex: 1;
+    }
+
+    .lane {
+      position: relative;
+      grid-column: 2;
+      height: 30px;
+    }
+
+    .lane .bar {
+      position: absolute;
+      top: 14px;
+      height: 2px;
+      background: var(--text);
+    }
+
+    .lane .says {
+      position: absolute;
+      top: 4px;
+      padding: 0 6px;
+      background: var(--bg);
+      font-size: 13px;
+      line-height: 22px;
+      white-space: nowrap;
+      transform: translateX(-50%);
+    }
+
+    .lane .low {
+      font-weight: 700;
+      text-decoration: underline;
+    }
+
+    .lane button {
+      position: absolute;
+      top: 4px;
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      border: 2px solid var(--text);
+      border-radius: 5px;
+      cursor: ew-resize;
+      touch-action: none;
+      transform: translateX(-50%);
+    }
+
+    .lane button.ink {
+      border-radius: 50%;
+    }
+
+    .ticks {
+      display: flex;
+      margin-left: 96px;
+      color: var(--muted);
+      font: 12px var(--mono);
+      text-align: center;
+    }
+
+    .ticks span {
+      flex: 1;
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 400px;
+      gap: 16px 32px;
+      align-items: start;
+    }
+
+    #board {
+      height: 330px;
+      cursor: ew-resize;
+      touch-action: none;
+    }
+
+    #slice {
+      height: 300px;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    #ranges {
+      display: grid;
+      gap: 6px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      font-size: 13px;
+    }
+
+    #ranges li {
+      display: grid;
+      grid-template-columns: 104px minmax(0, 1fr) 88px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    #ranges output {
+      text-align: right;
+    }
+
+    #ranges .scale {
+      position: relative;
+      height: 18px;
+      background: var(--field);
+      border-radius: 4px;
+    }
+
+    #ranges .scale i {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: var(--muted);
+    }
+
+    #ranges .scale b {
+      position: absolute;
+      top: 5px;
+      height: 8px;
+      min-width: 8px;
+      border-radius: 4px;
+      background: var(--text);
+      transform: translateX(-4px);
+    }
+
+    .slide {
+      display: grid;
+      grid-template-columns: 96px minmax(0, 1fr) 48px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .slide output {
+      text-align: right;
+    }
+
+    #color-row {
+      display: grid;
+      grid-template-columns: 48px minmax(0, 1fr);
+      gap: 8px;
+    }
+
+    #pick {
+      width: 48px;
+      height: 34px;
+      padding: 2px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+    }
+
+    #text {
+      min-width: 0;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+      color: inherit;
+      font: 14px var(--mono);
+    }
+
+    #text[aria-invalid="true"] {
+      border-style: dashed;
+      border-color: var(--text);
+    }
+
+    .snippet {
+      position: relative;
+    }
+
+    .snippet pre {
+      margin: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+      overflow-x: auto;
+    }
+
+    .snippet button {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+    }
+
+    .wide {
+      grid-column: 1 / -1;
+    }
+
+    footer {
+      padding-top: 24px;
+      padding-bottom: 24px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 1060px) {
+      .split {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      /* Keep the controls next to what they change */
+      #panel {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+      }
+
+      #panel > section:not(.wide) {
+        display: contents;
+      }
+
+      #panel > section > * {
+        order: 1;
+      }
+
+      #panel > section > .first {
+        order: 0;
+      }
+
+      #panel > .wide {
+        order: 2;
+      }
+    }
+
+    @media (max-width: 760px) {
+      header, main, footer {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      .split {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      #apps {
+        gap: 8px;
+      }
+
+      .app {
+        padding: 12px 10px;
+        font-size: 13px;
+      }
+
+      .app .trips p {
+        padding: 8px 6px;
+      }
+
+      .palette {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 4px;
+      }
+
+      .palette h3 {
+        padding: 0;
+      }
+
+      .lane {
+        grid-column: 1;
+      }
+
+      .ticks {
+        margin-left: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ColorAide Tonal Palettes</h1>
+    <p class="hint">Choose how light everything is once, then turn the hue. Whatever could be read before can still be read.</p>
+  </header>
+  <main>
+    <p id="status" role="status">Loading ColorAide…</p>
+    <fieldset id="panel" disabled>
+      <section aria-label="An app and its palettes">
+        <div id="apps" class="first">
+          <div class="app" id="light"></div>
+          <div class="app" id="dark"></div>
+        </div>
+        <p class="note first" id="lesson" style="min-height: 2.9em"></p>
+        <div class="buttons first">
+          <button type="button" id="spin" aria-pressed="false">Turn the hue</button>
+          <button type="button" id="gray" aria-pressed="false">Only show how light they are</button>
+        </div>
+        <div class="title-row">
+          <h2>Palettes</h2>
+          <div class="buttons" role="group" aria-label="App to change">
+            <button type="button" id="edit-light">Light app</button>
+            <button type="button" id="edit-dark">Dark app</button>
+          </div>
+        </div>
+        <p class="note">Squares are backgrounds and circles are the text on them. Drag them to use other tones.</p>
+        <div id="palettes"></div>
+        <div class="ticks" id="ticks" aria-hidden="true"></div>
+      </section>
+
+      <section aria-label="Controls">
+        <div class="field first"><label for="preset">Start with</label><select id="preset"></select></div>
+        <div class="field first">
+          <label for="text">Color</label>
+          <div id="color-row"><input type="color" id="pick" aria-label="Pick a color"><input type="text" id="text" spellcheck="false" autocomplete="off"></div>
+        </div>
+        <div class="slide first"><label for="h">Hue</label><input type="range" id="h" min="0" max="360" step="0.5"><output id="h-out" for="h"></output></div>
+        <div class="slide first"><label for="r">Chroma</label><input type="range" id="r" min="0" max="1" step="0.005"><output id="r-out" for="r"></output></div>
+        <div class="field first"><label for="space">Keep the hue and chroma of</label><select id="space"></select></div>
+        <div class="field first"><label for="how">Get each tone by</label><select id="how"></select></div>
+        <div class="field first" id="tone-row"><label for="tone">Measure tones with the lightness of</label><select id="tone"></select></div>
+        <p class="note first" id="about" style="min-height: 4.4em"></p>
+        <h2>One hue, from black to white</h2>
+        <canvas id="slice" tabindex="0" role="img" aria-label="All colors of the hue, with chroma going across and lightness going up. Use the arrow keys to move your color"></canvas>
+        <p class="note" id="facts" style="min-height: 5.8em"></p>
+      </section>
+
+      <section class="wide" aria-labelledby="hues-title">
+        <h2 id="hues-title">The same tones at every hue</h2>
+        <div class="split">
+          <div class="field">
+            <canvas id="board" tabindex="0" role="img" aria-label="The tones of every hue, with hues going across and tones going up. Use the arrow keys to change the hue"></canvas>
+            <p class="note" id="board-note"></p>
+          </div>
+          <div class="field">
+            <p class="note" id="ranges-note">The lowest and the highest contrast of text over all hues. Lines mark 3 and 4.5.</p>
+            <ul id="ranges"></ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="wide" aria-labelledby="code-title">
+        <h2 id="code-title">In Python</h2>
+        <p class="note" id="code-note" hidden></p>
+        <div class="snippet"><pre><code id="code"></code></pre><button type="button" id="copy">Copy</button></div>
+      </section>
+    </fieldset>
+  </main>
+  <footer>
+    Created with <a href="../demos/#interactive-tonal-palettes" target="_blank" rel="noopener">ColorAide</a>.
+    Copyright &copy; 2020 - 2026 <a href="https://github.com/facelessuser">Isaac Muse</a>
+  </footer>
+
+  <script type="text/plain" id="worker-python">
+import json
+import math
+from coloraide.everything import ColorAll as Color
+from coloraide.harmonies import from_cylinder, get_cylinder
+from coloraide.spaces import Labish, LChish
+
+# The colors to show in each palette, and in the chart with every hue
+STEPS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+HUES = 24
+# The slice is drawn from a few colors, but its edge needs more
+COLUMNS = 5
+EDGE = [i * 2.5 for i in range(41)]
+ERROR = Color('#d5302f')
+WHITE = Color('white')
+BLACK = Color('black')
+GAMUT = 'srgb'
+RADIUS = {}
+
+
+def spaces():
+    """
+    Get the spaces to choose from.
+
+    An LCh space gives the same palettes as the Lab space that it comes from, so only the LCh space is needed. Msh is
+    left out as it has a magnitude and not a lightness, and Helmlab's metric space is as its grays are not neutral.
+    """
+
+    skip = {'msh', 'helmlab-metric'}
+    polar = [s for s, cs in Color.CS_MAP.items() if isinstance(cs, LChish) and s not in skip]
+    bases = {Color.CS_MAP[s].BASE for s in polar}
+    flat = [s for s, cs in Color.CS_MAP.items() if isinstance(cs, Labish) and s not in skip and s not in bases]
+    return {'polar': sorted(polar), 'flat': sorted(flat)}
+
+
+def setup(gamut):
+    """Prepare for a screen."""
+
+    global GAMUT
+    GAMUT = gamut
+    return json.dumps(spaces())
+
+
+def cylinder(color):
+    """Get lightness, chroma, and hue, and what a degree of hue is."""
+
+    coords, _, scale = get_cylinder(color)
+    if color._space.is_polar():
+        coords = [coords[i] for i in color._space.indexes()]
+    return [0.0 if math.isnan(c) else c for c in coords], scale
+
+
+def make(space, l, c, h):
+    """Get a color from its lightness, chroma, and hue."""
+
+    color = Color(space, [0, 0, 0])
+    if not color._space.is_polar():
+        return from_cylinder(color, [l, c, h])
+    for i, v in zip(color._space.indexes(), (l, c, h)):
+        color[i] = v
+    return color
+
+
+def radius(space):
+    """Get the most chroma that any color on the screen has."""
+
+    if space not in RADIUS:
+        most = 0.0
+        for i in range(6):
+            for j in range(6):
+                b = j / 6
+                n = [(1, b, 0), (1 - b, 1, 0), (0, 1, b), (0, 1 - b, 1), (b, 0, 1), (1, 0, 1 - b)][i]
+                most = max(most, cylinder(Color(GAMUT, n).convert(space))[0][1])
+        RADIUS[space] = most
+    return RADIUS[space]
+
+
+def shades(color, tones, job):
+    """Get the tones of a color, or get what only setting the lightness does."""
+
+    space = job['space']
+    if job['how'] == 'tones':
+        return color.tones(tones, space=space, gamut=GAMUT, tone_space=job['tone'])
+    if job['how'] == 'hsl':
+        hsl = color.convert('srgb').fit(method='raytrace', pspace=space).convert('hsl')
+        return [hsl.clone().set('l', t / 100).convert(GAMUT) for t in tones]
+    i = color._space.lightness_index()
+    low, high = BLACK.convert(space)[i], WHITE.convert(space)[i]
+    out = []
+    for t in tones:
+        c = color.clone()
+        c[i] = low + (high - low) * t / 100
+        out.append(c.fit(GAMUT, method='raytrace', pspace=space).convert(GAMUT))
+    return out
+
+
+def show(color):
+    """Get what is needed to show a color: CSS, a gray that is as light, its luminance, and its CIE lightness."""
+
+    y = max(0.0, color.convert('xyz-d65')[1])
+    v = y * 12.92 if y <= 0.0031308 else 1.055 * y ** (1 / 2.4) - 0.055
+    g = f'{min(255, max(0, round(v * 255))):02x}'
+    l = 116 * y ** (1 / 3) - 16 if y > 216 / 24389 else y * 24389 / 27
+    css = color.to_string(hex=True) if GAMUT == 'srgb' else color.to_string(precision=4)
+    return [css, f'#{g}{g}{g}', round(y, 6), round(l, 3)]
+
+
+def family(space, l, c, h):
+    """Get the colors that each of the palettes come from."""
+
+    e, _ = cylinder(ERROR.convert(space))
+    return {
+        'primary': make(space, l, c, h),
+        'secondary': make(space, l, c * 0.35, h),
+        'tertiary': make(space, l, c * 0.6, turn(space, h, 60)),
+        'neutral': make(space, l, c * 0.07, h),
+        'error': make(space, *e)
+    }
+
+
+def turn(space, h, degrees):
+    """Turn a hue."""
+
+    full = 360 * cylinder(Color('red').convert(space))[1]
+    return (h + degrees / 360 * full) % full
+
+
+def solve(data):
+    """Get all palettes, and a slice through all colors of the hue."""
+
+    job = json.loads(data)
+    space = job['space']
+    bad = False
+    if job.get('set'):
+        try:
+            color = Color(job['set']).convert(space)
+            if any(not math.isfinite(v) for v in color.coords(nans=False)):
+                raise ValueError('Not a usable color')
+            (l, c, h), scale = cylinder(color)
+            if c < radius(space) * 1e-4:
+                # Grays have no hue, so keep the one there is
+                c, h = 0.0, job['h'] * scale
+            job['h'], job['r'] = h / scale, c / radius(space)
+        except (ValueError, OverflowError, ZeroDivisionError):
+            bad = True
+    if not job.get('set') or bad:
+        # Find what lightness has the tone that was asked for
+        scale = cylinder(Color('red').convert(space))[1]
+        c, h = job['r'] * radius(space), job['h'] * scale
+        middle = cylinder(Color('gray').convert(space))[0][0]
+        seed = make(space, middle, c, h).tones([job['t']], space=space, gamut=GAMUT)[0]
+        l = cylinder(seed.convert(space))[0][0]
+    # Use what the code on the page has
+    l, c, h = (float(f'{v:.6g}') for v in (l, c, h))
+    seeds = family(space, l, c, h)
+    primary = seeds['primary']
+    shown = primary.clone().fit(GAMUT, method='raytrace', pspace=space).convert(GAMUT)
+
+    palettes = {}
+    for name, seed in seeds.items():
+        extra = job['roles'].get(name, [])
+        colors = [show(x) for x in shades(seed, STEPS + extra, job)]
+        palettes[name] = {'steps': colors[:len(STEPS)], 'roles': dict(zip(map(str, extra), colors[len(STEPS):]))}
+
+    # Go up to the most chroma that there is, which is always past the edge
+    top = radius(space) * 1.02
+    even = {'space': space, 'how': 'tones', 'tone': 'lab-d65'}
+    grid = []
+    for i in range(COLUMNS):
+        colors = shades(make(space, l, top * i / COLUMNS, h), STEPS, even)
+        grid.append([[round(min(1, max(0, v)) * 255, 1) for v in x[:-1]] for x in colors])
+    colors = shades(make(space, l, top, h), EDGE, even)
+    edge = [min(1, cylinder(x.convert(space))[0][1] / top) for x in colors]
+    rim = [[round(min(1, max(0, v)) * 255, 1) for v in x[:-1]] for x in colors]
+    dots = []
+    for x in shades(primary, STEPS, job):
+        dots.append([min(1, cylinder(x.convert(space))[0][1] / top), x.convert('lab-d65')[0]])
+
+    own = shown.convert('lab-d65')[0]
+    tone = own
+    if job['tone'] != 'lab-d65':
+        i = shown.convert(job['tone'])._space.lightness_index()
+        low, high = BLACK.convert(job['tone'])[i], WHITE.convert(job['tone'])[i]
+        tone = (shown.convert(job['tone'])[i] - low) / (high - low) * 100
+    return json.dumps({
+        'palettes': palettes, 'grid': grid, 'edge': edge, 'rim': rim, 'dots': dots, 'want': c / top,
+        'seed': primary[:-1], 'own': own, 'at': tone, 'place': [job['h'], job['r'], own], 'bad': bad,
+        'css': show(shown), 'hex': shown.convert('srgb').fit(method='raytrace', pspace=space).to_string(hex=True)
+    })
+
+
+def hues(data):
+    """Get the tones and the contrast at every hue, one hue at a time."""
+
+    job = json.loads(data)
+    space = job['space']
+    scale = cylinder(Color('red').convert(space))[1]
+    l = cylinder(make(space, 0, 0, 0).new('lab-d65', [job['t'], 0, 0]).convert(space))[0][0]
+    c = job['r'] * radius(space)
+    for i in range(HUES):
+        seeds = family(space, l, c, i * 360 / HUES * scale)
+        colors = [show(x) for x in shades(seeds['primary'], STEPS, job)]
+        ratios = {}
+        for key, (name, tones) in job['pairs'].items():
+            if name != 'error':
+                a, b = shades(seeds[name], tones, job)
+                ratios[key] = a.contrast(b)
+        yield {'colors': colors, 'ratios': ratios}
+
+
+def step(source):
+    """Get the next part as text, or nothing if that was the last."""
+
+    part = next(source, None)
+    return None if part is None else json.dumps(part)
+  </script>
+
+  <script type="text/plain" id="worker-js">
+import {loadPyodide} from 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.mjs'
+
+let begin = null
+const started = new Promise(resolve => { begin = resolve })
+let job = null
+let wake = null
+
+self.onmessage = ({data}) => {
+  if (data.init) {
+    begin(data.init)
+    return
+  }
+  // Only the latest matters
+  job = data
+  if (wake) {
+    wake()
+    wake = null
+  }
+}
+
+const rest = ms => new Promise(resolve => setTimeout(resolve, ms))
+
+async function run() {
+  const init = await started
+  const pyodide = await loadPyodide({fullStdLib: false})
+  await pyodide.loadPackage(init.wheel)
+  pyodide.runPython(init.python)
+  const [setup, solve, hues, step] = ['setup', 'solve', 'hues', 'step'].map(n => pyodide.globals.get(n))
+  self.postMessage({type: 'ready', spaces: JSON.parse(setup(init.gamut))})
+
+  // Collect all parts, but give up as soon as there is something newer
+  async function collect(source) {
+    const parts = []
+    try {
+      while (true) {
+        const until = performance.now() + 20
+        while (performance.now() < until) {
+          const part = step(source)
+          if (part === undefined || part === null) {
+            return parts
+          }
+          parts.push(JSON.parse(part))
+        }
+        await rest(0)
+        if (job) {
+          return null
+        }
+      }
+    } finally {
+      source.destroy()
+    }
+  }
+
+  let drawn = ''
+  while (true) {
+    if (!job) {
+      await new Promise(resolve => { wake = resolve })
+    }
+    const now = job
+    job = null
+    try {
+      const result = JSON.parse(solve(JSON.stringify(now)))
+      self.postMessage({type: 'solved', result, id: now.id, space: now.space, how: now.how})
+      const [h, r, t] = result.place
+      // All hues are shown, so turning the hue changes nothing
+      const key = JSON.stringify([now.space, now.how, now.tone, now.pairs, r.toFixed(5), now.how === 'hsl' ? t.toFixed(1) : 0])
+      if (key !== drawn && !job) {
+        await Promise.race([rest(60), new Promise(resolve => { wake = resolve })])
+        wake = null
+        if (!job) {
+          const parts = await collect(hues(JSON.stringify({...now, h, r, t})))
+          if (parts) {
+            drawn = key
+            self.postMessage({type: 'hues', parts})
+          }
+        }
+      }
+    } catch (err) {
+      self.postMessage({type: 'error', message: String(err)})
+    }
+    await rest(0)
+  }
+}
+
+run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
+  </script>
+
+  <script>
+(() => {
+    let package = 'coloraide-8.19-py3-none-any.whl'
+    package = new URL(`../playground/${package}`, window.location.href).href
+
+    const $ = id => document.getElementById(id)
+    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
+
+    // What the app is made of: the palette, and the tones of the background and the text
+    const PARTS = {
+      button: {name: 'Button', palette: 'primary', light: [40, 100], dark: [80, 20]},
+      picked: {name: 'Selection', palette: 'secondary', light: [90, 30], dark: [30, 90]},
+      notice: {name: 'Notice', palette: 'tertiary', light: [90, 30], dark: [30, 90]},
+      page: {name: 'Page', palette: 'neutral', light: [98, 10], dark: [6, 90]},
+      card: {name: 'Card', palette: 'neutral', light: [92, 40], dark: [14, 75]},
+      alert: {name: 'Alert', palette: 'error', light: [40, 100], dark: [80, 20]}
+    }
+    const PALETTES = {primary: 'Primary', secondary: 'Secondary', tertiary: 'Tertiary', neutral: 'Neutral', error: 'Error'}
+    const STEPS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+    const HOW = {
+      tones: ['Solving for it (tones)', 'Lightness is adjusted until the color, after it fits the screen, is exactly as light as its tone.'],
+      set: ['Only setting the lightness of the space', 'The tone is used as the lightness of the space above, and that is it.'],
+      hsl: ['Only setting the lightness of HSL', 'The tone is used as the lightness of HSL, which pays no attention to how light a hue looks.']
+    }
+    const TONES = {
+      'lab-d65': ['CIE Lab', 'CIE Lab is the default, as its lightness comes from luminance, just like contrast does.'],
+      oklab: ['Oklab', 'It is not based on luminance alone, and its dark tones are a lot darker.'],
+      oklrab: ['Oklrab', 'Oklab, but with tones that are spread out more like the ones of CIE Lab.'],
+      jzazbz: ['Jzazbz', 'Made for high dynamic range. Its grays are close to the ones of CIE Lab, but its blues are darker.'],
+      'cam16-ucs': ['CAM16 UCS', 'It predicts how light a color looks under certain viewing conditions.']
+    }
+    const PRESETS = {
+      'One blue, two apps': {set: '#2f5bea', lesson: 'Both apps use the same five palettes, and only take different tones from them. All of the palettes but the red one come from a single color.'},
+      'Yellow, with HSL': {set: '#e8c500', how: 'hsl', lesson: 'White text on a button with a lightness of 40. That was fine for blue, but it is hard to read on yellow, as HSL thinks that both are equally light. Turn the hue to see the contrast go up and down.'},
+      'Yellow, with tones': {set: '#e8c500', lesson: 'The same yellow and the same numbers, but now 40 is always equally light. Turn the hue: the colors change, but contrast doesn’t.'},
+      'Close, but not the same': {set: '#d0409a', how: 'set', lesson: 'OkLCh is a lot better than HSL, but its lightness is not the one that contrast depends on. Dark tones are too dark, and contrast still changes a little with the hue.'},
+      'Blue that turns purple': {set: '#0000ff', space: 'lch-d65', lesson: 'Tones say how light a color is, but not what hue it has. That is up to the space, and in CIE LCh, light blues are purple. Switch to OkLCh or Evenlch to keep them blue.'},
+      'Like Material Design': {set: '#6750a4', space: 'hct', lesson: 'HCT is where the idea comes from: hue and chroma of CAM16, with the lightness of CIE Lab. In ColorAide, any space can be used like this.'},
+      'Too vivid to keep': {set: '#00e05a', lesson: 'There is no dark green or nearly white green that is this vivid. Chroma is only as low as it has to be for each tone, and the hue is kept.'},
+      'Another kind of lightness': {set: '#c2410c', tone: 'oklab', lesson: 'Tones can be measured with other spaces, too. The numbers are the same, but they mean something else, so contrast can no longer be told from them.'}
+    }
+
+    const own = side => Object.fromEntries(Object.entries(PARTS).map(([k, p]) => [k, [...p[side]]]))
+    const state = {space: 'oklch', how: 'tones', tone: 'lab-d65', h: 265, r: 0.6, t: 45, edit: 'light', gray: false, preset: '', light: own('light'), dark: own('dark')}
+    let pending = ''
+    let solved = null
+    let board = null
+    let typing = false
+    let known = []
+    let id = 0
+    let settled = 0
+    let spinning = 0
+
+    const wide = CSS.supports('color: color(display-p3 1 0 0)') && window.matchMedia('(color-gamut: p3)').matches
+    const gamut = wide ? 'display-p3' : 'srgb'
+    const screen = wide ? 'Display P3' : 'sRGB'
+
+    const source = new Blob([$('worker-js').textContent], {type: 'text/javascript'})
+    const worker = new Worker(URL.createObjectURL(source), {type: 'module'})
+    worker.postMessage({init: {wheel: package, python: $('worker-python').textContent, gamut}})
+
+    const tint = color => color[state.gray ? 1 : 0]
+    const ratio = (a, b) => (Math.max(a[2], b[2]) + 0.05) / (Math.min(a[2], b[2]) + 0.05)
+    // Never round up to something that isn't reached
+    const says = v => (Math.floor(v * 10 + 1e-6) / 10).toFixed(1)
+    const used = side => key => state[side][key].map(t => solved.palettes[PARTS[key].palette].roles[t])
+
+    // ---- The app ----
+
+    const APP = `
+      <div><strong>Island ferry</strong>Today from the east pier</div>
+      <div class="trips">
+        <p><span>16:20</span><span>42 seats left</span></p>
+        <p class="picked"><span>17:30</span><span>8 seats left</span></p>
+        <p><span>19:15</span><span>65 seats left</span></p>
+      </div>
+      <p class="box notice">Bikes ride for free this week.</p>
+      <p class="box alert">The 18:40 is cancelled.</p>
+      <p class="box buy">Buy a ticket</p>`
+
+    function paintApps() {
+      for (const side of ['light', 'dark']) {
+        const style = $(side).style
+        for (const key of Object.keys(PARTS)) {
+          const colors = used(side)(key)
+          if (colors.every(Boolean)) {
+            style.setProperty(`--${key}`, tint(colors[0]))
+            style.setProperty(`--${key}-text`, tint(colors[1]))
+          }
+        }
+      }
+    }
+
+    // ---- The palettes ----
+
+    const across = t => (t / 10 + 0.5) / STEPS.length * 100
+    const lanes = {}
+
+    function buildPalettes() {
+      $('ticks').replaceChildren(...STEPS.map(t => Object.assign(document.createElement('span'), {textContent: t})))
+      $('palettes').replaceChildren(...Object.entries(PALETTES).map(([name, title]) => {
+        const row = document.createElement('div')
+        row.className = 'palette'
+        const strip = document.createElement('div')
+        strip.className = 'strip'
+        strip.id = `strip-${name}`
+        strip.append(...STEPS.map(() => document.createElement('i')))
+        row.append(Object.assign(document.createElement('h3'), {textContent: title}), strip)
+        for (const [key, part] of Object.entries(PARTS)) {
+          if (part.palette === name) {
+            row.append(buildLane(key, part))
+          }
+        }
+        return row
+      }))
+    }
+
+    function buildLane(key, part) {
+      const lane = document.createElement('div')
+      lane.className = 'lane'
+      const [bar, text] = ['bar', 'says'].map(c => Object.assign(document.createElement('div'), {className: c}))
+      const knobs = [0, 1].map(i => {
+        const b = document.createElement('button')
+        b.type = 'button'
+        b.className = i ? 'ink' : ''
+        b.setAttribute('role', 'slider')
+        b.setAttribute('aria-label', `${part.name}, ${i ? 'text' : 'background'}`)
+        b.setAttribute('aria-valuemin', 0)
+        b.setAttribute('aria-valuemax', 100)
+        const set = t => {
+          state[state.edit][key][i] = clamp(Math.round(t), 0, 100)
+          change()
+        }
+        let grab = null
+        b.addEventListener('pointerdown', e => {
+          if (!e.button) {
+            const box = b.getBoundingClientRect()
+            grab = e.clientX - box.left - box.width / 2
+            b.setPointerCapture(e.pointerId)
+          }
+        })
+        b.addEventListener('pointermove', e => {
+          if (grab !== null && b.hasPointerCapture(e.pointerId)) {
+            const box = lane.getBoundingClientRect()
+            set(((e.clientX - grab - box.left) / box.width * STEPS.length - 0.5) * 10)
+          }
+        })
+        b.addEventListener('lostpointercapture', () => { grab = null })
+        b.addEventListener('keydown', e => {
+          const by = {ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageUp: 10, PageDown: -10}[e.key]
+          if (by) {
+            e.preventDefault()
+            set(state[state.edit][key][i] + by * (e.shiftKey ? 5 : 1))
+          } else if (e.key === 'Home' || e.key === 'End') {
+            e.preventDefault()
+            set(e.key === 'Home' ? 0 : 100)
+          }
+        })
+        return b
+      })
+      lane.append(bar, text, ...knobs)
+      lanes[key] = {bar, text, knobs}
+      return lane
+    }
+
+    function paintPalettes() {
+      for (const [name, {steps}] of Object.entries(solved.palettes)) {
+        [...$(`strip-${name}`).children].forEach((el, i) => {
+          el.style.background = tint(steps[i])
+          el.title = `${STEPS[i]}: ${steps[i][0]}`
+        })
+      }
+      for (const [key, {bar, text, knobs}] of Object.entries(lanes)) {
+        const tones = state[state.edit][key]
+        const colors = used(state.edit)(key)
+        const [low, high] = [Math.min(...tones), Math.max(...tones)]
+        bar.style.left = `${across(low)}%`
+        bar.style.width = `${across(high) - across(low)}%`
+        knobs.forEach((b, i) => {
+          b.style.left = `${across(tones[i])}%`
+          b.setAttribute('aria-valuenow', tones[i])
+          b.title = `Tone ${tones[i]}`
+          if (colors[i]) {
+            b.style.background = tint(colors[i])
+          }
+        })
+        if (colors.every(Boolean)) {
+          const v = ratio(...colors)
+          // Put it next to the tones when there is no space between them
+          const inside = high - low >= 32
+          text.style.left = inside ? `${across((low + high) / 2)}%` : ''
+          text.style.right = ''
+          text.style.transform = inside ? '' : 'none'
+          if (!inside) {
+            if (high < 55) {
+              text.style.left = `calc(${across(high)}% + 14px)`
+            } else {
+              text.style.left = 'auto'
+              text.style.right = `calc(${100 - across(low)}% + 14px)`
+            }
+          }
+          text.classList.toggle('low', v < 4.5)
+          text.textContent = `${PARTS[key].name} ${says(v)}${v < 4.5 ? ', hard to read' : ''}`
+        }
+      }
+    }
+
+    // ---- The slice ----
+
+    const slice = $('slice')
+    const surface = document.createElement('canvas')
+    const luminance = wide ? [0.22897, 0.69174, 0.07929] : [0.21264, 0.71517, 0.07219]
+    const decode = v => v <= 10.31 ? v / 3294.6 : ((v / 255 + 0.055) / 1.055) ** 2.4
+    const PAD = {left: 34, right: 10, top: 10, bottom: 24}
+
+    // Fill in what is between the colors that Python has worked out
+    function paintSlice() {
+      const [w, h] = [220, 200]
+      surface.width = w
+      surface.height = h
+      const ctx = surface.getContext('2d', {colorSpace: gamut})
+      const img = ctx.createImageData(w, h, {colorSpace: gamut})
+      const {grid, edge, rim} = solved
+      const n = grid.length
+      const mix = (a, b, u) => a.map((v, i) => v + (b[i] - v) * u)
+      for (let y = 0; y < h; y++) {
+        const t = (1 - (y + 0.5) / h) * 100
+        const [e, g] = [t / 2.5, t / 10]
+        const [ei, gi] = [Math.min(39, Math.floor(e)), Math.min(9, Math.floor(g))]
+        const end = edge[ei] + (edge[ei + 1] - edge[ei]) * (e - ei)
+        const last = mix(rim[ei], rim[ei + 1], e - ei)
+        const row = grid.map(c => mix(c[gi], c[gi + 1], g - gi))
+        for (let x = 0; x < w; x++) {
+          const c = (x + 0.5) / w
+          const cover = clamp((end - c) * w + 0.5, 0, 1)
+          if (!cover) {
+            break
+          }
+          const j = Math.floor(c * n)
+          const from = j / n
+          const next = (j + 1) / n < end && j + 1 < n ? [(j + 1) / n, row[j + 1]] : [end, last]
+          let rgb = mix(row[j], next[1], clamp((c - from) / Math.max(1e-6, next[0] - from), 0, 1))
+          if (state.gray) {
+            const l = luminance.reduce((s, v, i) => s + v * decode(rgb[i]), 0)
+            rgb = Array(3).fill(255 * (l <= 0.0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - 0.055))
+          }
+          img.data.set([...rgb, 255 * cover], (y * w + x) * 4)
+        }
+      }
+      ctx.putImageData(img, 0, 0)
+    }
+
+    function prepare(canvas) {
+      const {width, height} = canvas.getBoundingClientRect()
+      const scale = window.devicePixelRatio || 1
+      const [w, h] = [Math.round(width * scale), Math.round(height * scale)]
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w
+        canvas.height = h
+      }
+      const ctx = canvas.getContext('2d', {colorSpace: gamut})
+      ctx.setTransform(scale, 0, 0, scale, 0, 0)
+      ctx.clearRect(0, 0, width, height)
+      const style = getComputedStyle(document.body)
+      ctx.font = '12px ui-monospace, Menlo, Consolas, monospace'
+      ctx.fillStyle = style.color
+      return [ctx, width, height, style.color]
+    }
+
+    function drawSlice() {
+      const [ctx, width, height, ink] = prepare(slice)
+      const [w, h] = [width - PAD.left - PAD.right, height - PAD.top - PAD.bottom]
+      const at = (c, t) => [PAD.left + c * w, PAD.top + (1 - t / 100) * h]
+      ctx.textAlign = 'right'
+      ctx.textBaseline = 'middle'
+      for (const t of [0, 20, 40, 60, 80, 100]) {
+        ctx.fillText(t, PAD.left - 8, at(0, t)[1])
+      }
+      ctx.fillText('chroma →', width - PAD.right, height - 8)
+      ctx.textAlign = 'left'
+      ctx.fillText('↑ L*', PAD.left - 26, height - 8)
+      ctx.drawImage(surface, PAD.left, PAD.top, w, h)
+
+      // The chroma that all of them would have
+      ctx.strokeStyle = ink
+      ctx.lineWidth = 1
+      ctx.setLineDash([4, 4])
+      ctx.beginPath()
+      ctx.moveTo(...at(solved.want, 0))
+      ctx.lineTo(...at(solved.want, 100))
+      ctx.stroke()
+      ctx.setLineDash([])
+
+      const steps = solved.palettes.primary.steps
+      solved.dots.forEach(([c, t], i) => {
+        const [x, y] = at(c, t)
+        for (const [r, fill] of [[7.5, 'rgb(0 0 0 / 0.75)'], [6.5, '#fff'], [4.5, tint(steps[i])]]) {
+          ctx.beginPath()
+          ctx.arc(x, y, r, 0, 7)
+          ctx.fillStyle = fill
+          ctx.fill()
+        }
+      })
+      const [x, y] = at(Math.min(solved.want, 1), solved.own)
+      for (const [style, thick] of [['rgb(0 0 0 / 0.75)', 5], ['#fff', 2.5]]) {
+        ctx.beginPath()
+        ctx.arc(x, y, 12, 0, 7)
+        ctx.strokeStyle = style
+        ctx.lineWidth = thick
+        ctx.stroke()
+      }
+    }
+
+    // ---- Every hue ----
+
+    function drawBoard() {
+      if (!board) {
+        return
+      }
+      const [ctx, width, height] = prepare($('board'))
+      const n = board.length
+      const cell = height / STEPS.length
+      board.forEach((p, i) => p.colors.forEach((c, j) => {
+        const [x, x2] = [i, i + 1].map(v => Math.round(v * width / n))
+        const [y, y2] = [STEPS.length - 1 - j, STEPS.length - j].map(v => Math.round(v * cell))
+        ctx.fillStyle = tint(c)
+        ctx.fillRect(x, y, x2 - x, y2 - y)
+      }))
+      const x = hueAt() * width
+      for (const [style, thick] of [['rgb(0 0 0 / 0.75)', 5], ['#fff', 2]]) {
+        ctx.beginPath()
+        ctx.moveTo(x, 0)
+        ctx.lineTo(x, height)
+        ctx.strokeStyle = style
+        ctx.lineWidth = thick
+        ctx.stroke()
+      }
+    }
+
+    // The middle of a column is where its hue is
+    const hueAt = () => ((state.h / 360 * board.length + 0.5) / board.length) % 1
+
+    function paintRanges() {
+      const place = v => Math.log(v) / Math.log(21) * 100
+      const side = state.edit
+      $('ranges').replaceChildren(...Object.entries(PARTS).filter(([, p]) => p.palette !== 'error').map(([key, part]) => {
+        const all = board.map(p => p.ratios[`${side}-${key}`])
+        const [low, high] = [Math.min(...all), Math.max(...all)]
+        const li = document.createElement('li')
+        const scale = document.createElement('div')
+        scale.className = 'scale'
+        for (const v of [3, 4.5]) {
+          scale.append(Object.assign(document.createElement('i'), {style: `left: ${place(v)}%`}))
+        }
+        scale.append(Object.assign(document.createElement('b'), {style: `left: ${place(low)}%; width: calc(${place(high) - place(low)}% + 8px)`}))
+        const out = document.createElement('output')
+        out.textContent = says(low) === says(high) || high - low < 0.05 ? says(low) : `${says(low)}–${says(high)}`
+        li.append(Object.assign(document.createElement('span'), {textContent: part.name}), scale, out)
+        return li
+      }))
+      const lights = board.map(p => p.colors[5][3])
+      const [low, high] = [Math.min(...lights), Math.max(...lights)]
+      $('board-note').textContent = high - low < 0.1 ?
+        `Every row is equally light. Tone 50 has an L* of ${low.toFixed(1)} at every hue.` :
+        `The rows are not equally light. Tone 50 has an L* of ${low.toFixed(1)} to ${high.toFixed(1)}, depending on the hue.`
+    }
+
+    let queued = false
+    function schedule() {
+      if (!queued) {
+        queued = true
+        requestAnimationFrame(() => {
+          queued = false
+          if (solved) {
+            drawSlice()
+            drawBoard()
+          }
+        })
+      }
+    }
+
+    // ---- State ----
+
+    let timer = 0
+    function remember() {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        const params = new URLSearchParams()
+        for (const key of ['space', 'how', 'tone', 'edit']) {
+          params.set(key, state[key])
+        }
+        params.set('h', Number(state.h.toFixed(6)))
+        params.set('r', Number(state.r.toFixed(8)))
+        params.set('t', Number(state.t.toFixed(5)))
+        for (const side of ['light', 'dark']) {
+          const tones = Object.values(state[side]).flat().join('-')
+          if (tones !== Object.values(own(side)).flat().join('-')) {
+            params.set(side, tones)
+          }
+        }
+        if (state.gray) {
+          params.set('gray', 1)
+        }
+        window.history.replaceState(null, '', `?${params}`)
+      }, 300)
+    }
+
+    function code() {
+      const [a, b] = state[state.edit].button
+      const lines = ['from coloraide.everything import ColorAll as Color', '', `color = Color('${solved.space}', [${solved.seed.join(', ')}])`]
+      const end = gamut === 'srgb' ? 'to_string(hex=True)' : 'to_string()'
+      if (solved.how === 'tones') {
+        const options = [`space='${solved.space}'`]
+        if (wide) {
+          options.push(`gamut='${gamut}'`)
+        }
+        if (state.tone !== 'lab-d65') {
+          options.push(`tone_space='${state.tone}'`)
+        }
+        lines.push(
+          `for tone in color.tones([${STEPS.join(', ')}], ${options.join(', ')}):`, `    print(tone.${end})`, '',
+          `button, text = color.tones([${a}, ${b}], ${options.join(', ')})`
+        )
+      } else {
+        const fit = `method='raytrace', pspace='${solved.space}'`
+        if (solved.how === 'hsl') {
+          lines.push(`color = color.convert('srgb').fit(${fit}).convert('hsl')`, '', 'def tone(value):', `    return color.clone().set('l', value / 100).convert('${gamut}')`)
+        } else {
+          lines.push(
+            'i = color._space.lightness_index()', `low, high = (Color(c).convert('${solved.space}')[i] for c in ('black', 'white'))`, '',
+            'def tone(value):', '    new = color.clone()', '    new[i] = low + (high - low) * value / 100',
+            `    return new.fit('${gamut}', ${fit}).convert('${gamut}')`
+          )
+        }
+        lines.push('', `for value in [${STEPS.join(', ')}]:`, `    print(tone(value).${end})`, '', `button, text = tone(${a}), tone(${b})`)
+      }
+      lines.push('print(button.contrast(text))')
+      return lines.join('\n')
+    }
+
+    function sync() {
+      for (const key of ['preset', 'space', 'how', 'tone', 'h', 'r']) {
+        $(key).value = state[key]
+      }
+      $('h-out').textContent = `${Math.round(state.h) % 360}°`
+      $('r-out').textContent = `${Math.round(state.r * 100)}%`
+      $('tone').disabled = state.how !== 'tones'
+      $('about').textContent = state.how === 'tones' ? `${HOW.tones[1]} ${TONES[state.tone][1]}` : HOW[state.how][1]
+      $('gray').setAttribute('aria-pressed', state.gray)
+      $('spin').setAttribute('aria-pressed', !!spinning)
+      $('edit-light').setAttribute('aria-pressed', state.edit === 'light')
+      $('edit-dark').setAttribute('aria-pressed', state.edit === 'dark')
+    }
+
+    function send() {
+      const roles = {}
+      const pairs = {}
+      for (const side of ['light', 'dark']) {
+        for (const [key, tones] of Object.entries(state[side])) {
+          const {palette} = PARTS[key]
+          roles[palette] = [...new Set([...roles[palette] || [], ...tones])]
+          pairs[`${side}-${key}`] = [palette, tones]
+        }
+      }
+      const {space, how, tone, h, r, t} = state
+      id += 1
+      worker.postMessage({id, space, how, tone, h, r, t, roles, pairs, set: pending})
+    }
+
+    function change(custom = true) {
+      if (custom) {
+        state.preset = ''
+      }
+      sync()
+      send()
+      remember()
+    }
+
+    function load(name) {
+      const p = PRESETS[name]
+      stop()
+      Object.assign(state, {space: p.space || 'oklch', how: p.how || 'tones', tone: p.tone || 'lab-d65', preset: name, light: own('light'), dark: own('dark')})
+      pending = p.set
+      typing = false
+      $('lesson').textContent = p.lesson
+      change(false)
+    }
+
+    // Change the color without the text field
+    function move(values) {
+      Object.assign(state, values)
+      pending = ''
+      typing = false
+      change()
+    }
+
+    // Turn the hue, but only as fast as Python keeps up
+    function stop() {
+      cancelAnimationFrame(spinning)
+      spinning = 0
+    }
+
+    function spin(last) {
+      spinning = requestAnimationFrame(now => {
+        if (settled === id) {
+          state.h = (state.h + Math.min(100, now - last) * 0.036) % 360
+          pending = ''
+          typing = false
+          sync()
+          send()
+          remember()
+          spin(now)
+        } else {
+          spin(last)
+        }
+      })
+    }
+
+    // ---- What Python has worked out ----
+
+    function update(data) {
+      settled = data.id
+      const {result} = data
+      if (data.id === id) {
+        if (pending) {
+          pending = ''
+          $('text').setAttribute('aria-invalid', result.bad)
+          if (!result.bad) {
+            [state.h, state.r] = result.place
+          }
+          sync()
+        }
+        // What was asked for may be too vivid for its tone, but its tone stays the same
+        state.t = result.place[2]
+        remember()
+      }
+      solved = {...result, space: data.space, how: data.how}
+      $('status').textContent = ''
+      if (!typing) {
+        $('text').value = result.hex
+      }
+      $('pick').value = result.hex
+      const less = result.dots.filter(d => d[0] < result.want - 0.004).length
+      const parts = [`The ring is your color, at tone ${result.at.toFixed(0)}. The dots are the primary palette.`]
+      if (data.how === 'hsl') {
+        parts.push('HSL knows nothing about the dashed line, so chroma goes up and down with its lightness.')
+      } else {
+        parts.push(less ? `${less === 11 ? 'None of the 11 can' : `${less} of the 11 can’t`} be as vivid as the dashed line in ${screen}, so they get as much chroma as there is.` : 'All of them have the chroma that was asked for.')
+      }
+      if (state.how === 'tones') {
+        parts.push('Move the ring up or down, and the palette stays the same.')
+      }
+      $('facts').textContent = parts.join(' ')
+      $('code').textContent = code()
+      $('code-note').hidden = data.how === 'tones'
+      $('code-note').textContent = `This only sets the lightness${data.how === 'hsl' ? ' of HSL' : ''}, to compare with. Use the tones method to get tones that are equally light at every hue.`
+      paint()
+    }
+
+    function paint() {
+      paintApps()
+      paintPalettes()
+      paintSlice()
+      schedule()
+    }
+
+    // ---- Controls ----
+
+    // Follow the pointer on a canvas
+    function drag(canvas, to) {
+      canvas.addEventListener('pointerdown', e => {
+        if (!e.button) {
+          canvas.setPointerCapture(e.pointerId)
+          to(e, canvas.getBoundingClientRect())
+        }
+      })
+      canvas.addEventListener('pointermove', e => {
+        if (canvas.hasPointerCapture(e.pointerId)) {
+          to(e, canvas.getBoundingClientRect())
+        }
+      })
+    }
+
+    function keys(canvas, to) {
+      canvas.addEventListener('keydown', e => {
+        const by = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1]}[e.key]
+        if (by) {
+          e.preventDefault()
+          to(...by.map(v => v * (e.shiftKey ? 5 : 1)))
+        }
+      })
+    }
+
+    function setup(spaces) {
+      const custom = new Option('Custom', '')
+      custom.hidden = true
+      $('preset').append(custom, ...Object.keys(PRESETS).map(n => new Option(n, n)))
+      for (const [label, names] of [['LCh-like spaces', spaces.polar], ['Lab-like spaces', spaces.flat]]) {
+        const group = document.createElement('optgroup')
+        group.label = label
+        group.append(...names.map(n => new Option(n, n)))
+        $('space').append(group)
+      }
+      known = [...spaces.polar, ...spaces.flat]
+      $('how').append(...Object.entries(HOW).map(([v, [t]]) => new Option(t, v)))
+      $('tone').append(...Object.entries(TONES).map(([v, [t]]) => new Option(t, v)))
+      $('light').innerHTML = APP
+      $('dark').innerHTML = APP
+      buildPalettes()
+
+      const params = new URLSearchParams(window.location.search)
+      if (known.includes(params.get('space'))) {
+        state.space = params.get('space')
+        for (const [key, all] of [['how', HOW], ['tone', TONES], ['edit', {light: 1, dark: 1}]]) {
+          if (Object.hasOwn(all, params.get(key) || '')) {
+            state[key] = params.get(key)
+          }
+        }
+        for (const [key, lo, hi] of [['h', 0, 360], ['r', 0, 1], ['t', 0, 100]]) {
+          const value = parseFloat(params.get(key))
+          if (Number.isFinite(value)) {
+            state[key] = clamp(value, lo, hi)
+          }
+        }
+        for (const side of ['light', 'dark']) {
+          const tones = (params.get(side) || '').split('-').map(v => v === '' ? NaN : Number(v))
+          const names = Object.keys(PARTS)
+          if (tones.length === names.length * 2 && tones.every(v => Number.isInteger(v) && v >= 0 && v <= 100)) {
+            names.forEach((key, i) => { state[side][key] = tones.slice(i * 2, i * 2 + 2) })
+          }
+        }
+        state.gray = params.get('gray') === '1'
+        change()
+      } else {
+        load(Object.keys(PRESETS)[0])
+      }
+
+      $('preset').addEventListener('change', e => load(e.target.value))
+      $('space').addEventListener('change', e => {
+        // Use another space, but keep the color
+        if (!pending) {
+          pending = solved.css[0]
+        }
+        state.space = e.target.value
+        change()
+      })
+      for (const key of ['how', 'tone']) {
+        $(key).addEventListener('change', e => {
+          state[key] = e.target.value
+          change()
+        })
+      }
+      for (const key of ['h', 'r']) {
+        $(key).addEventListener('input', e => {
+          stop()
+          move({[key]: Number(e.target.value)})
+        })
+      }
+      const enter = (text, typed) => {
+        stop()
+        typing = typed
+        pending = text.trim()
+        if (pending) {
+          change()
+        }
+      }
+      $('pick').addEventListener('input', e => enter(e.target.value, false))
+      $('text').addEventListener('input', e => enter(e.target.value, true))
+      $('text').addEventListener('blur', () => {
+        typing = false
+        $('text').value = solved.hex
+        $('text').setAttribute('aria-invalid', false)
+      })
+      for (const side of ['light', 'dark']) {
+        $(`edit-${side}`).addEventListener('click', () => {
+          state.edit = side
+          sync()
+          paintPalettes()
+          if (board) {
+            paintRanges()
+          }
+          $('code').textContent = code()
+          remember()
+        })
+      }
+      $('gray').addEventListener('click', () => {
+        state.gray = !state.gray
+        sync()
+        paint()
+        remember()
+      })
+      $('spin').addEventListener('click', () => {
+        if (spinning) {
+          stop()
+        } else {
+          state.preset = ''
+          spin(performance.now())
+        }
+        sync()
+      })
+
+      drag(slice, (e, b) => {
+        stop()
+        // The hue stays the same, so only chroma and tone change
+        const c = (e.clientX - b.left - PAD.left) / (b.width - PAD.left - PAD.right)
+        const t = 1 - (e.clientY - b.top - PAD.top) / (b.height - PAD.top - PAD.bottom)
+        move({r: clamp(c * 1.02, 0, 1), t: clamp(t * 100, 0, 100)})
+      })
+      keys(slice, (x, y) => {
+        stop()
+        move({r: clamp(state.r + x * 0.01, 0, 1), t: clamp(state.t + y, 0, 100)})
+      })
+      drag($('board'), (e, b) => {
+        if (board) {
+          stop()
+          const x = clamp((e.clientX - b.left) / b.width, 0, 0.9999)
+          move({h: (x * 360 - 180 / board.length + 360) % 360})
+        }
+      })
+      keys($('board'), x => {
+        stop()
+        move({h: (state.h + x * 2 + 360) % 360})
+      })
+      $('copy').addEventListener('click', async () => {
+        let label = 'Copied'
+        try {
+          await navigator.clipboard.writeText($('code').textContent)
+        } catch (err) {
+          label = 'Failed'
+        }
+        $('copy').textContent = label
+        setTimeout(() => { $('copy').textContent = 'Copy' }, 1200)
+      })
+
+      $('panel').disabled = false
+      const watch = new ResizeObserver(schedule)
+      watch.observe(slice)
+      watch.observe($('board'))
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', schedule)
+    }
+
+    worker.onmessage = ({data}) => {
+      if (data.type === 'ready') {
+        $('status').textContent = ''
+        setup(data.spaces)
+      } else if (data.type === 'solved') {
+        update(data)
+      } else if (data.type === 'hues') {
+        board = data.parts
+        paintRanges()
+        schedule()
+      } else if (data.type === 'failed') {
+        $('status').textContent = `ColorAide could not be loaded: ${data.message}`
+      } else {
+        settled = id
+        $('status').textContent = `Something went wrong: ${data.message}`
+      }
+    }
+})()
+  </script>
+</body>
+</html>
