@@ -17,7 +17,7 @@ unavailable. Lines are drawn on the facets where colors leave the display gamut.
 
 [Try it out](../examples/colorpicker.html){target="_blank" rel="noopener"}
 
-## Interactive 3D Color Space Models
+## 3D Color Space Models
 
 ![3D Color Models](../images/3d_models.png)
 
@@ -31,7 +31,7 @@ practical reasons.
 
 [Try it out](../examples/3d_models.html){target="_blank" rel="noopener"}
 
-## Interactive Color Interpolation and Mixing
+## Color Interpolation and Mixing
 
 ![Color Interpolation and Mixing](../images/interpolation.png)
 
@@ -48,7 +48,7 @@ adjusted, and the Python code that reproduces the results is provided.
 
 [Try it out](../examples/interpolation.html){target="_blank" rel="noopener"}
 
-## Interactive Compositing and Blending
+## Compositing and Blending
 
 ![Compositing and Blending](../images/compositing.png)
 
@@ -64,7 +64,7 @@ reproduces the color at the pin is provided.
 
 [Try it out](../examples/compositing.html){target="_blank" rel="noopener"}
 
-## Interactive Contrast
+## Contrast
 
 ![Contrast](../images/contrast.png)
 
@@ -80,7 +80,7 @@ The Python code that reproduces the contrast is provided.
 
 [Try it out](../examples/contrast.html){target="_blank" rel="noopener"}
 
-## Interactive Color Temperature
+## Color Temperature
 
 ![Color Temperature](../images/temperature.jpg)
 
@@ -96,7 +96,7 @@ The room was rendered ahead of time, but all of its colors are calculated with C
 
 [Try it out](../examples/temperature.html){target="_blank" rel="noopener"}
 
-## Interactive Wavelengths
+## Wavelengths
 
 ![Wavelengths](../images/wavelengths.png)
 
@@ -111,7 +111,7 @@ The Python code that reproduces the color is provided.
 
 [Try it out](../examples/wavelengths.html){target="_blank" rel="noopener"}
 
-## Interactive Gamut Mapping
+## Gamut Mapping
 
 ![Gamut Mapping](../images/gamut-mapping-demo.jpg)
 
@@ -128,7 +128,7 @@ The Python code that reproduces the mapped color is provided.
 
 [Try it out](../examples/gamut_mapping.html){target="_blank" rel="noopener"}
 
-## Interactive Filters
+## Filters
 
 ![Filters](../images/filters-demo.png)
 
@@ -148,7 +148,7 @@ The Python code that reproduces the filtered color is provided.
 
 [Try it out](../examples/filters.html){target="_blank" rel="noopener"}
 
-## Interactive Color Harmonies
+## Color Harmonies
 
 ![Color Harmonies](../images/harmonies-demo.png)
 
@@ -166,7 +166,7 @@ The Python code that reproduces the harmony is provided.
 
 [Try it out](../examples/harmonies.html){target="_blank" rel="noopener"}
 
-## Interactive Color Distance
+## Color Distance
 
 ![Color Distance](../images/distance-demo.png)
 
@@ -185,7 +185,7 @@ The Python code that reproduces the distance is provided.
 
 [Try it out](../examples/distance.html){target="_blank" rel="noopener"}
 
-## Interactive Tonal Palettes
+## Tonal Palettes
 
 ![Tonal Palettes](../images/tonal-demo.png)
 
