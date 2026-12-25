@@ -1136,6 +1136,56 @@ class TestAlgebra(unittest.TestCase):
              -1.7999999999999998]
         )
 
+    def test_arange_partial_step(self):
+        """Test `arange` with floats when the span is not a multiple of the step."""
+
+        self.assertEqual(alg.arange(0.0, 10.0, 3.0), [0.0, 3.0, 6.0, 9.0])
+        self.assertEqual(alg.arange(10.0, 0.0, -3.0), [10.0, 7.0, 4.0, 1.0])
+        self.assertEqual(alg.arange(2.5), [0.0, 1.0, 2.0])
+        self.assertEqual(alg.arange(0.5, 1, 1), [0.5])
+
+    def test_arange_float_error(self):
+        """Test that floating point error neither drops nor adds a value in `arange`."""
+
+        # Previously, the last value was dropped in the first case. In the second, `(1.3 - 1.0) / 0.1` is
+        # slightly more than 3.
+        self.assertEqual(alg.arange(0.0, 0.3, 0.1), [0.0, 0.1, 0.2])
+        self.assertEqual(alg.arange(1.0, 1.3, 0.1), [1.0, 1.1, 1.2000000000000002])
+        # The error is larger when the end points are large compared to the step
+        self.assertEqual(alg.arange(100000.002, 100000.003, 0.001), [100000.002])
+        # A span that is larger than a multiple of the step by more than rounding error has one more value
+        self.assertEqual(alg.arange(0.0, 2.000000001, 1.0), [0.0, 1.0, 2.0])
+        self.assertEqual(len(alg.arange(0.0, 1.0 + 1e-12, 0.1)), 11)
+        # A larger rounding error that must not add a value
+        self.assertEqual(alg.arange(-0.79, 0.85, 0.82), [-0.79, 0.029999999999999916])
+        # The rounding error depends on both end points
+        self.assertEqual(alg.arange(0.03, 0.33, 0.3), [0.03])
+        self.assertEqual(alg.arange(0.33, 0.03, -0.3), [0.33])
+        # Accumulated error never produces a value at or past `stop`
+        self.assertLess(alg.arange(0.0, 1000.0000000001, 0.1)[-1], 1000.0000000001)
+        self.assertGreater(alg.arange(0.0, -1000.0000000001, -0.1)[-1], -1000.0000000001)
+
+    def test_arange_large_step(self):
+        """Test that `arange` includes `start` if it is before `stop`, no matter how large the step is."""
+
+        self.assertEqual(alg.arange(0.0, 10.0, math.inf), [0.0])
+        self.assertEqual(alg.arange(10.0, 0.0, -math.inf), [10.0])
+        self.assertEqual(alg.arange(0.0, 10.0, -math.inf), [])
+        self.assertEqual(alg.arange(10.0, 0.0, math.inf), [])
+        self.assertEqual(alg.arange(5.0, 5.0, math.inf), [])
+        # The span is within rounding error of zero steps
+        self.assertEqual(alg.arange(1.0, 1.0000000000000002, 1.0), [1.0])
+        self.assertEqual(alg.arange(1.0000000000000002, 1.0, -1.0), [1.0000000000000002])
+
+    def test_arange_empty(self):
+        """Test empty ranges and a zero step in `arange`."""
+
+        self.assertEqual(alg.arange(1.0, 0.0, 0.1), [])
+        self.assertEqual(alg.arange(0.0, 1.0, -0.1), [])
+        self.assertEqual(alg.arange(1.0, 1.0, 0.1), [])
+        with self.assertRaises(ZeroDivisionError):
+            alg.arange(0.0, 1.0, 0.0)
+
     def test_flatiter(self):
         """Test `flatiter`."""
 
