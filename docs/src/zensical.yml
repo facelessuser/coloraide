@@ -333,7 +333,7 @@ extra_css:
 extra_javascript:
   - https://cdn.jsdelivr.net/npm/ace-builds@1.45.2/src-min-noconflict/ace.js
   - https://cdn.jsdelivr.net/npm/mermaid@12.3.0/dist/mermaid.min.js
-  - playground-config-8654e3ff.js
+  - playground-config-3ede404f.js
   - https://cdn.jsdelivr.net/npm/pyodide@314.0.8/pyodide.min.js
   - assets/coloraide-extras/extra-notebook.js
   - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js

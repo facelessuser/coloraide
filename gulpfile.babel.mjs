@@ -204,7 +204,6 @@ gulp.task("scss:build:sass", () => {
 
   return gulp.src("./docs/src/scss/extra*.scss", {sourcemaps: true})
     .pipe(sass({
-      silenceDeprecations: ['legacy-js-api'],
       style: 'compressed'
     }).on("error", sass.logError))
     .pipe(postcss(plugins))

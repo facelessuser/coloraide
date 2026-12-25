@@ -3,7 +3,7 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
-## Unreleased
+## 8.19
 
 -   **NEW**: Add new spaces: `evenlab`, `evenlch`, and `evenlab-uniform`.
 -   **NEW**: Add new distancing algorithm: `evenlab`.
