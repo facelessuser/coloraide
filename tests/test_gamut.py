@@ -275,6 +275,30 @@ class TestGamut(util.ColorAsserts, unittest.TestCase):
         self.assertTrue(math.isclose(original.luminance(), scaled_lum.luminance()))
         self.assertTrue(original.wavelength()[0] == scaled_lum.wavelength()[0])
 
+    def test_scale_source_space(self):
+        """Test that the results do not depend on the space, and its white point, that the color is specified in."""
+
+        color = Color('display-p3', [0.1, 0.2, 1])
+        for method, expected in (
+            ('scale', 'rgb(14.049 49.334 255)'),
+            ('scale-luminance', 'rgb(31.983 56.959 255)')
+        ):
+            # Test with D65 and D50 spaces
+            for space in ('display-p3', 'oklab', 'lch-d65', 'lab', 'lch', 'xyz-d50', 'prophoto-rgb'):
+                with self.subTest(method=method, space=space):
+                    scaled = color.convert(space).fit('srgb', method=method)
+                    self.assertColorEqual(scaled.convert('srgb'), Color(expected))
+
+    def test_scale_luminance_d50(self):
+        """Test that luminance is preserved when using colors with a D50 white point."""
+
+        for string in ('lab(40% 20 -110)', 'lch(40% 110 280)', 'color(prophoto-rgb 0.2 0.2 0.9)', 'lch(70% 120 60)'):
+            with self.subTest(color=string):
+                color = Color(string)
+                scaled = color.clone().fit('srgb', method='scale-luminance')
+                self.assertTrue(scaled.in_gamut('srgb'))
+                self.assertTrue(math.isclose(color.luminance(), scaled.luminance(), rel_tol=1e-6))
+
     def test_scale_subtractive(self):
         """Test a subtractive space."""
 

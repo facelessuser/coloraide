@@ -171,9 +171,9 @@ def scale_rgb(
     # Convert to the target gamut
     mapcolor = color.convert(scale_space).normalize(nans=False)
 
-    # Grab the white point and the luminance of the current gamut.
+    # Grab the white point of the current gamut and the luminance relative to that white point.
     white = mapcolor._space.WHITE
-    Y = color.Y()
+    Y = color.Y(white=white)
 
     # Scale the color into gamut
     rgb = cs.from_base(mapcolor[:-1]) if coerced else mapcolor[:-1]
