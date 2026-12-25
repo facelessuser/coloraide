@@ -22,6 +22,8 @@ icon: lucide/scroll-text
     or `arange(2.5)`. A step of zero, a NaN argument, or an infinite `start` or `stop` now raises an error.
 -   **FIX**: `continuous` interpolation, and the spline interpolations derived from it, no longer spin the hue through
     many extra turns when using `longer` hue fix-ups and the last two or more colors have undefined hues.
+-   **FIX**: `continuous` interpolation, and the spline interpolations derived from it, now spread the hue evenly when
+    using `longer` hue fix-ups and the first two or more colors have undefined hues.
 
 ## 8.18
 

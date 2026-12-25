@@ -1466,7 +1466,7 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
     def test_longer_hue_trailing_undefined(self):
         """Test that trailing undefined hues are spread evenly over a single turn with the longer hue arc."""
 
-        for method in ('continuous', 'bspline', 'natural', 'monotone'):
+        for method in ('continuous', 'bspline', 'natural', 'monotone', 'catrom'):
             for count in (1, 2, 3, 5):
                 with self.subTest(method=method, count=count):
                     colors = [Color('hsl', [30, 0.8, 0.5])] + [Color('hsl', [NaN, 0, 0.5])] * count
@@ -1479,7 +1479,7 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
     def test_trailing_undefined_hue_fixups(self):
         """Test that trailing undefined hues use the last defined hue with all other hue fix-ups."""
 
-        for method in ('continuous', 'bspline', 'natural', 'monotone'):
+        for method in ('continuous', 'bspline', 'natural', 'monotone', 'catrom'):
             for hue in ('shorter', 'increasing', 'decreasing'):
                 for count in (2, 3, 5):
                     with self.subTest(method=method, hue=hue, count=count):
@@ -1487,6 +1487,73 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
                         i = Color.interpolate(colors, space='hsl', method=method, hue=hue)
                         for x in range(count + 1):
                             self.assertAlmostEqual(i(x / count)['hue'], 30)
+
+    def test_longer_hue_leading_undefined(self):
+        """Test that leading undefined hues are spread evenly over a single turn with the longer hue arc."""
+
+        for method in ('continuous', 'bspline', 'natural', 'monotone', 'catrom'):
+            for count in (1, 2, 3, 5):
+                with self.subTest(method=method, count=count):
+                    colors = [Color('hsl', [NaN, 0, 0.5])] * count + [Color('hsl', [30, 0.8, 0.5])]
+                    i = Color.interpolate(colors, space='hsl', method=method, hue='longer')
+                    # B-spline does not pass through its end points
+                    ends = 1 if method == 'bspline' else 0
+                    for x in range(ends, count + 1 - ends):
+                        self.assertAlmostEqual(i(x / count)['hue'], -330 + 360 * x / count)
+
+    def test_leading_undefined_hue_fixups(self):
+        """Test that leading undefined hues use the first defined hue with all other hue fix-ups."""
+
+        for method in ('continuous', 'bspline', 'natural', 'monotone', 'catrom'):
+            for hue in ('shorter', 'increasing', 'decreasing'):
+                for count in (1, 2, 3, 5):
+                    with self.subTest(method=method, hue=hue, count=count):
+                        colors = [Color('hsl', [NaN, 0, 0.5])] * count + [Color('hsl', [30, 0.8, 0.5])]
+                        i = Color.interpolate(colors, space='hsl', method=method, hue=hue)
+                        for x in range(count + 1):
+                            self.assertAlmostEqual(i(x / count)['hue'], 30)
+
+    def test_middle_undefined_hue_fixups(self):
+        """Test that undefined hues between two defined hues are spread evenly over the arc of the hue fix-up."""
+
+        for method in ('continuous', 'bspline', 'natural', 'monotone', 'catrom'):
+            for hue, arc in (('shorter', 70), ('longer', -290), ('increasing', 70), ('decreasing', -290)):
+                for count in (1, 2, 3, 5):
+                    with self.subTest(method=method, hue=hue, count=count):
+                        colors = [
+                            Color('hsl', [30, 0.8, 0.5]),
+                            *([Color('hsl', [NaN, 0, 0.5])] * count),
+                            Color('hsl', [100, 0.8, 0.5])
+                        ]
+                        i = Color.interpolate(colors, space='hsl', method=method, hue=hue)
+                        # B-spline does not pass through its end points
+                        ends = 1 if method == 'bspline' else 0
+                        for x in range(ends, count + 2 - ends):
+                            self.assertAlmostEqual(i(x / (count + 1))['hue'], 30 + arc * x / (count + 1))
+
+    def test_undefined_hue_reversed(self):
+        """Test that reversing the colors mirrors the size of the hue steps across undefined hues."""
+
+        cases = (
+            [30, NaN, NaN],
+            [30, NaN, NaN, NaN],
+            [30, NaN, NaN, 100],
+            [NaN, NaN, 30, NaN, NaN, NaN]
+        )
+        for method in ('continuous', 'bspline', 'natural', 'monotone', 'catrom'):
+            for hue in ('shorter', 'longer'):
+                for hues in cases:
+                    with self.subTest(method=method, hue=hue, hues=hues):
+                        colors = [Color('hsl', [h, 0.8, 0.5]) for h in hues]
+                        a = Color.interpolate(colors, space='hsl', method=method, hue=hue)
+                        b = Color.interpolate(colors[::-1], space='hsl', method=method, hue=hue)
+                        # With `longer`, undefined hues at either end always increase the hue, regardless of
+                        # the order of the colors, so only compare the size of the steps.
+                        points = [x / 20 for x in range(21)]
+                        h1 = [a(p)['hue'] for p in points]
+                        h2 = [b(1 - p)['hue'] for p in points]
+                        for x in range(20):
+                            self.assertAlmostEqual(abs(h1[x + 1] - h1[x]), abs(h2[x + 1] - h2[x]))
 
     def test_continuous_undefined_middle(self):
         """Test continuous with undefined middle."""

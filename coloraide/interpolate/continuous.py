@@ -188,7 +188,7 @@ class InterpolatorContinuous(Interpolator[AnyColor]):
                         if last is None:
                             # For hue longer, we need to simulate the behavior of resolving undefined hue before fix-up
                             if is_longer and hue_index == i:
-                                c[i] = alg.lerp(b - mx, b, point * (e - 1))
+                                c[i] = alg.lerp(b - mx, b, (e - 1) / (x - backfill))
                             # Handle all other channels and hue approaches in the default way
                             else:
                                 c[i] = b
