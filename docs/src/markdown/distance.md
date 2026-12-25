@@ -225,6 +225,38 @@ class Color(Base): ...
 Color.register([HelmlabMetric(), DEHelmlab()])
 ```
 
+### Delta E Evenlab
+
+> [!failure] The ∆E~evenlab~ distancing algorithm is **not** registered in `Color` by default
+
+Delta\ E                                 | Symmetrical           | Name            | Parameters
+---------------------------------------- | --------------------- | --------------- | --------------------
+[∆E~evenlab~][deevenlab]\ (Evenlab)      | :octicons-check-16:   | `evenlab`       |
+
+∆E~evenlab~ uses a special algorithm to compute distance in the [Evenlab](./colors/evenlab.md) color space. Close colors
+are compared with weighted lightness, chroma, and hue differences, while distant colors are compared with something closer
+to Euclidean distance. The latter gradually takes over as the distance increases.
+
+A distance of 1 is a barely visible step, but larger differences are compressed, so white compared to black is only about
+25. Because of this, large values should not be compared with those of other methods.
+
+Both the Evenlab color space and the ∆E algorithm must be registered to use.
+
+```py
+from coloraide import Color as Base
+from coloraide.distance.delta_e_evenlab import DEEvenlab
+from coloraide.spaces.evenlab import Evenlab
+
+class Color(Base): ...
+
+Color.register([Evenlab(), DEEvenlab()])
+```
+
+> [!tip] Evenlab Uniform
+> If plain Euclidean distance is needed, [Evenlab Uniform](./colors/evenlab_uniform.md) is a variant of Evenlab made for
+> that purpose and can be used with [`distance`](./api/index.md#distance). It does not use ∆E~evenlab~, and its results are
+> scaled differently.
+
 ### Delta E CAM02
 
 > [!failure] The ∆E~cam02~ distancing algorithm is **not** registered in `Color` by default

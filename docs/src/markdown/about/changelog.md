@@ -5,6 +5,8 @@ icon: lucide/scroll-text
 
 ## Unreleased
 
+-   **NEW**: Add new spaces: `evenlab`, `evenlch`, and `evenlab-uniform`.
+-   **NEW**: Add new distancing algorithm: `evenlab`.
 -   **NEW**: Add `protan-correct`, `deutan-correct`, and `tritan-correct` filters which alter colors to make them easier
     to distinguish for those with color vision deficiencies.
 -   **NEW**: The experimental adaptive lightness in MINDE chroma reduction and ray trace gamut mapping is now hue

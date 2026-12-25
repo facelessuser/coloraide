@@ -94,6 +94,8 @@ nav:
         - CAM16 SCD: colors/cam16_scd.md
         - CAM16 UCS: colors/cam16_ucs.md
         - DIN99o: colors/din99o.md
+        - Evenlab: colors/evenlab.md
+        - Evenlab Uniform: colors/evenlab_uniform.md
         - Helmgen: colors/helmgen.md
         - Helmlab Metric: colors/helmlab_metric.md
         - Hunter Lab: colors/hunter_lab.md
@@ -113,6 +115,7 @@ nav:
         - CAM02 JMh: colors/cam02.md
         - CAM16 JMh: colors/cam16.md
         - DIN99 LCh: colors/lch99o.md
+        - Evenlch: colors/evenlch.md
         - HCT: colors/hct.md
         - Hellwig JMh: colors/hellwig.md
         - Helmgenlch: colors/helmgenlch.md

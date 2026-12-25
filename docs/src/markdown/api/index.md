@@ -779,6 +779,7 @@ Description
     ∆E~cam16~                                | `cam16`         | `space="cam16-ucs"`
     ∆E~HCT~                                  | `hct`           |
     ∆E~helmlab~                              | `helmlab`       |
+    [∆E~evenlab~][deevenlab]\ (Evenlab)      | `evenlab`       |
 
 Parameters
 

@@ -699,6 +699,46 @@ class TestDistance(util.ColorAssertsPyTest):
         'color1,color2,value',
         [
             ('red', 'red', 0),
+            ('red', 'orange', 15.5981),
+            ('red', 'yellow', 24.1371),
+            ('red', 'green', 25.2942),
+            ('red', 'blue', 37.1206),
+            ('red', 'indigo', 26.342),
+            ('red', 'violet', 21.7345),
+            ('red', 'white', 22.1673),
+            ('red', 'black', 22.8931),
+            ('red', 'gray', 19.3521),
+            ('red', 'red', 0),
+            ('orange', 'red', 15.5981),
+            ('yellow', 'red', 24.1371),
+            ('green', 'red', 25.2942),
+            ('blue', 'red', 37.1206),
+            ('indigo', 'red', 26.342),
+            ('violet', 'red', 21.7345),
+            ('white', 'red', 22.1673),
+            ('black', 'red', 22.8931),
+            ('gray', 'red', 19.3521),
+            ('white', 'black', 25.1189),
+            ('#d92b4b', '#dc2d4c', 0.8526),
+            ('#808080', '#818181', 0.5175),
+            ('#0000ff', '#0000f0', 2.1702)
+        ]
+    )
+    def test_delta_e_evenlab(self, color1, color2, value):
+        """Test delta e Evenlab."""
+
+        print('color1: ', color1)
+        print('color2: ', color2)
+        self.assertCompare(
+            Color(color1).delta_e(color2, method="evenlab"),
+            value,
+            rounding=4
+        )
+
+    @pytest.mark.parametrize(
+        'color1,color2,value',
+        [
+            ('red', 'red', 0),
             ('red', 'orange', 37.32),
             ('red', 'yellow', 66.5558),
             ('red', 'green', 68.7175),
