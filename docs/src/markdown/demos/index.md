@@ -121,7 +121,8 @@ after they are mapped. Common RGB gamuts can be used as well, and so can your ow
 
 Move the pin to follow a single color. See how much its lightness, chroma, and hue change with every method, and where it
 ends up within slices of OkLCh. Ray tracing can be done in any of the Lab-like and LCh-like spaces that ColorAide
-provides, and adaptive lightness can be adjusted for the methods that support it.
+provides, and any two of them can be compared with each other. Adaptive lightness can be adjusted for the methods that
+support it.
 
 The Python code that reproduces the mapped color is provided.
 

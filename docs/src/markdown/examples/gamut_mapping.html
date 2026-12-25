@@ -452,7 +452,6 @@
 
       <section aria-label="Settings and result">
         <div class="field first"><label for="method">Method</label><select id="method"></select></div>
-        <div class="field first" id="field-space"><label for="space">Reduce chroma in</label><select id="space"></select></div>
         <div class="field first" id="field-adaptive">
           <div><label for="adaptive">Adaptive lightness</label><output id="out-adaptive"></output></div>
           <input type="range" id="adaptive" min="0" max="2" step="0.05">
@@ -573,14 +572,17 @@ def info(target):
     smaller(0.6)
 
     def similar(kind):
-        """Get the names of similar spaces."""
+        """Get ray tracing in similar spaces. It already uses OkLCh by default."""
 
-        return sorted(n for n, cs in Color.CS_MAP.items() if isinstance(cs, kind))
+        return [f'raytrace:{n}' for n, cs in sorted(Color.CS_MAP.items()) if isinstance(cs, kind) and n != 'oklch']
 
     return json.dumps({
         'methods': METHODS,
         'adaptive': ADAPTIVE,
-        'spaces': {'LCh-like': similar(LChish), 'Lab-like': similar(Labish)},
+        'variants': {
+            'raytrace in an LCh-like space': similar(LChish),
+            'raytrace in a Lab-like space': similar(Labish)
+        },
         'gamuts': {n: matrix(n) for n in GAMUTS},
         'decode': {n: [Color(n, [i / 255] * 3).convert(f'{n}-linear')[0] for i in range(256)] for n in GAMUTS},
         'oklab': {
@@ -592,9 +594,10 @@ def info(target):
 def options(method, job):
     """Get the options of a method."""
 
+    method, _, pspace = method.partition(':')
     result = {'method': method}
-    if method == 'raytrace' and job['space'] != 'oklch':
-        result['pspace'] = job['space']
+    if pspace:
+        result['pspace'] = pspace
     if method in ADAPTIVE and job['adaptive']:
         result['adaptive'] = job['adaptive']
     return result
@@ -631,7 +634,7 @@ def show(color):
 
 
 def explain(data):
-    """Map a color with every method."""
+    """Map a color with all the methods that are listed."""
 
     job = json.loads(data)
     if job['to'] == 'small':
@@ -639,7 +642,7 @@ def explain(data):
     color = Color(job['from'], job['color'])
     l, c, h = color.convert('oklch').coords(nans=False)
     rows = []
-    for method in METHODS:
+    for method in job['methods']:
         opts = options(method, job)
         result = mapped(color, job['to'], opts)
         after = result.convert('oklch').coords(nans=False)
@@ -653,6 +656,7 @@ def explain(data):
             'delta': 100 * color.delta_e(result, method='ok')
         })
     return json.dumps({
+        'methods': job['methods'],
         'rows': rows,
         'before': show(color),
         'lab': color.convert('oklab').coords(nans=False),
@@ -662,7 +666,7 @@ def explain(data):
 
 
 def strips(data):
-    """Turn a color through every hue, and map them all with every method."""
+    """Turn a color through every hue, and map them all with all the methods that are listed."""
 
     job = json.loads(data)
     if job['to'] == 'small':
@@ -671,10 +675,10 @@ def strips(data):
     steps = 36
     sweep = [Color('oklch', [l, c, 360 * i / steps]) for i in range(steps + 1)]
     out = [[show(s) for s in sweep]]
-    for method in METHODS:
+    for method in job['methods']:
         opts = options(method, job)
         out.append([show(mapped(s, job['to'], opts)) for s in sweep])
-    return json.dumps(out)
+    return json.dumps({'methods': job['methods'], 'strips': out})
   </script>
 
   <script type="text/plain" id="worker-js">
@@ -802,13 +806,15 @@ run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
     }
 
     const state = {
-      method: 'clip', left: 'original', space: 'oklch', adaptive: 0, from: display, to: 'small', size: 60, split: 0.5,
+      method: 'clip', left: 'original', adaptive: 0, from: display, to: 'small', size: 60, split: 0.5,
       x: 0.86, y: 0.17, mark: false
     }
     let about = null
     let image = null
     let explained = null
     const tables = new Map()
+    // The last few kinds of ray tracing that were used, as there are too many to list them all
+    let recent = []
 
     const source = new Blob([$('worker-js').textContent], {type: 'text/javascript'})
     const worker = new Worker(URL.createObjectURL(source), {type: 'module'})
@@ -947,9 +953,14 @@ run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
       }
     }
 
+    // `raytrace:hct` is ray tracing done in HCT
+    const parts = method => method.split(':')
+    const isAdaptive = method => about.adaptive.includes(parts(method)[0])
+    const listed = () => about.methods.flatMap(n => n === 'raytrace' ? [n, ...recent] : [n])
+
     const settings = method => ({
       method, from: state.from, to: state.to, size: state.to === 'small' ? state.size / 100 : 0,
-      space: method === 'raytrace' ? state.space : '', adaptive: about.adaptive.includes(method) ? state.adaptive : 0
+      adaptive: isAdaptive(method) ? state.adaptive : 0
     })
     const keyOf = method => JSON.stringify(settings(method))
 
@@ -1023,6 +1034,12 @@ run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
       const ctx = $('picture').getContext('2d', {colorSpace: display})
       const {width, height} = image
       const middle = Math.round(state.split * width)
+      for (const name of Object.keys(image.sides)) {
+        // These are large, so only keep what is shown
+        if (name !== state.left && name !== state.method) {
+          delete image.sides[name]
+        }
+      }
       let left = renderSide(state.left)
       let right = renderSide(state.method)
       if (state.mark) {
@@ -1115,8 +1132,8 @@ run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
         ctx.stroke()
       }
       const start = project(explained.lab)
-      const chosen = about.methods.indexOf(state.method)
-      if (!explained.fits) {
+      const chosen = explained.methods.indexOf(state.method)
+      if (!explained.fits && chosen !== -1) {
         explained.rows.forEach((row, i) => i !== chosen && dot(project(row.lab), 2, row.css))
         const end = project(explained.rows[chosen].lab)
         for (const [color, width] of [['#fff', 4], ['#000', 1.75]]) {
@@ -1229,7 +1246,7 @@ run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
       const y = Math.min(height - 1, Math.floor(state.y * height))
       const at = (y * width + x) * 4
       state.color = [0, 1, 2].map(i => data[at + i] / 255)
-      const job = {...settings(state.method), space: state.space, adaptive: state.adaptive, color: state.color}
+      const job = {...settings(state.method), methods: listed(), adaptive: state.adaptive, color: state.color}
       worker.postMessage({type: 'explain', ...job})
       // These take longer, so wait for a pause
       clearTimeout(rest)
@@ -1242,7 +1259,7 @@ run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
       clearTimeout(timer)
       timer = setTimeout(() => {
         const params = new URLSearchParams()
-        for (const key of ['method', 'left', 'space', 'adaptive', 'from', 'to', 'size']) {
+        for (const key of ['method', 'left', 'adaptive', 'from', 'to', 'size']) {
           params.set(key, state[key])
         }
         for (const key of ['x', 'y', 'split']) {
@@ -1258,13 +1275,14 @@ run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
     function code() {
       const target = state.to
       const number = v => String(Number(v.toFixed(5)))
-      const args = [`method='${state.method}'`]
+      const [method, pspace] = parts(state.method)
+      const args = [`method='${method}'`]
       const start = `color = Color('${state.from}', [${state.color.map(number).join(', ')}])`
       const lines = ['from coloraide.everything import ColorAll as Color']
-      if (state.method === 'raytrace' && state.space !== 'oklch') {
-        args.push(`pspace='${state.space}'`)
+      if (pspace) {
+        args.push(`pspace='${pspace}'`)
       }
-      if (about.adaptive.includes(state.method) && state.adaptive) {
+      if (isAdaptive(state.method) && state.adaptive) {
         args.push(`adaptive=${state.adaptive}`)
       }
       if (target === 'small') {
@@ -1301,29 +1319,95 @@ Color.register([SmallLinear(), Small()])
         lines.push('')
       }
       lines.push(start, `print(color.in_gamut('${target}'))`)
-      const space = state.method === 'raytrace' && state.space !== 'oklch' ? `.convert('${state.space}')` : ''
-      lines.push(`mapped = color${space || '.clone()'}.fit('${target}', ${args.join(', ')})`)
+      lines.push(`mapped = color${pspace ? `.convert('${pspace}')` : '.clone()'}.fit('${target}', ${args.join(', ')})`)
       lines.push(`print(mapped.convert('${display}').to_string())`, `print(color.delta_e(mapped, method='ok') * 100)`)
       return lines.join('\n')
     }
 
-    const title = method => method === 'original' ? 'Original' : method === 'raytrace' && state.space !== 'oklch' ? `raytrace (${state.space})` : method
+    const title = method => method === 'original' ? 'Original' : method === 'raytrace' ? 'raytrace (oklch)' : method.replace(/:(.*)/, ' ($1)')
+
+    // Create options for the methods
+    const choices = () => Object.entries({'': about.methods, ...about.variants}).flatMap(([label, names]) => {
+      const options = names.map(n => new Option(title(n), n))
+      if (!label) {
+        return options
+      }
+      const group = document.createElement('optgroup')
+      group.label = label
+      group.append(...options)
+      return group
+    })
+
+    // Show a row for each method, and keep the ones that are already there
+    const lines = new Map()
+    function list() {
+      for (const name of [state.left, state.method]) {
+        if (parts(name)[1] && !recent.includes(name)) {
+          recent = [...recent, name]
+        }
+      }
+      while (recent.length > 3) {
+        recent.splice(recent.findIndex(n => n !== state.left && n !== state.method), 1)
+      }
+      const names = ['original', ...listed()]
+      const body = $('methods').tBodies[0]
+      if (names.join() === [...body.rows].map(row => row.dataset.name).join()) {
+        return
+      }
+      const focused = document.activeElement
+      body.replaceChildren(...names.map(name => {
+        if (!lines.has(name)) {
+          lines.set(name, line(name))
+        }
+        return lines.get(name)
+      }))
+      if (body.contains(focused)) {
+        focused.focus()
+      }
+    }
+
+    function line(name) {
+      const row = document.createElement('tr')
+      row.dataset.name = name
+      const head = document.createElement('th')
+      head.scope = 'row'
+      if (name === 'original') {
+        head.textContent = 'Not mapped'
+      } else {
+        const button = document.createElement('button')
+        button.type = 'button'
+        button.textContent = title(name)
+        button.dataset.method = name
+        button.addEventListener('click', () => {
+          state.method = name
+          change()
+        })
+        head.append(button)
+      }
+      const cell = document.createElement('th')
+      const strip = document.createElement('div')
+      strip.className = 'strip'
+      cell.append(strip)
+      row.append(head, cell, ...[0, 1, 2, 3].map(() => document.createElement('td')))
+      return row
+    }
 
     function sync() {
-      for (const key of ['method', 'left', 'space', 'from', 'to', 'adaptive', 'size']) {
+      list()
+      const [method, pspace] = parts(state.method)
+      for (const key of ['method', 'left', 'from', 'to', 'adaptive', 'size']) {
         $(key).value = state[key]
       }
       $('out-adaptive').textContent = state.adaptive || 'Off'
       $('out-size').textContent = `${state.size}% of ${NAMES[display]}`
-      $('field-space').hidden = state.method !== 'raytrace' && state.left !== 'raytrace'
-      $('field-adaptive').hidden = !about.adaptive.includes(state.method) && !about.adaptive.includes(state.left)
+      $('field-adaptive').hidden = !isAdaptive(state.method) && !isAdaptive(state.left)
       $('field-size').hidden = state.to !== 'small'
       $('from').disabled = Boolean(image.photo)
       $('flowers').hidden = !image.photo
       $('mark').setAttribute('aria-pressed', state.mark)
       $('tag-left').textContent = title(state.left)
       $('tag-right').textContent = title(state.method)
-      $('lesson').textContent = LESSONS[state.method] + (state.method === 'clip' && !image.photo ? LESSONS.flowers : '') + (state.method === 'raytrace' && state.space !== 'oklch' ? ` Right now it uses ${state.space}, so what is kept is what that space calls lightness and hue.` : '')
+      $('lesson').textContent = LESSONS[method] + (method === 'clip' && !image.photo ? LESSONS.flowers : '') + (pspace ? ` Right now it uses ${pspace}, so what is kept is what that space calls lightness and hue.` : '')
       $('name-from').textContent = NAMES[state.from]
       $('name-to').textContent = state.to === 'small' ? `the smaller gamut (${NAMES[display]} with its primaries moved towards white)` : NAMES[state.to]
       $('shown').textContent = {srgb: 0, 'display-p3': 1, rec2020: 2}[state.from] > {srgb: 0, 'display-p3': 1}[display] ?
@@ -1354,8 +1438,12 @@ Color.register([SmallLinear(), Small()])
     }
 
     function update(data) {
+      const chosen = data.rows[data.methods.indexOf(state.method)]
+      if (!chosen) {
+        // It is on its way
+        return
+      }
       explained = data
-      const chosen = data.rows[about.methods.indexOf(state.method)]
       const others = data.rows.map(r => r.delta)
       $('css-before').style.background = data.before
       $('css-after').style.background = chosen.css
@@ -1383,13 +1471,12 @@ Color.register([SmallLinear(), Small()])
       $('side-title').textContent = `OkLCh at hue ${Math.round(data.lch[2]) % 360}°`
       $('top-title').textContent = `OkLCh at lightness ${data.lch[0].toFixed(2)}`
       const at = `${(data.lch[2] / 360 * 100).toFixed(1)}%`
-      const rows = $('methods').tBodies[0].rows
       $('methods').style.setProperty('--at', at)
       data.rows.forEach((r, i) => {
         const cells = [
           signed(r.light, 2), `${signed(r.chroma * 100, 0)}%`, r.hue === null ? '–' : `${signed(r.hue, 0)}°`, r.delta.toFixed(1)
         ]
-        cells.forEach((v, k) => { rows[i + 1].cells[k + 2].textContent = v })
+        cells.forEach((v, k) => { lines.get(data.methods[i]).cells[k + 2].textContent = v })
       })
       schedule(2)
     }
@@ -1450,8 +1537,18 @@ Color.register([SmallLinear(), Small()])
 
     function restore() {
       const params = new URLSearchParams(window.location.search)
+      const methods = [...about.methods, ...Object.values(about.variants).flat()]
+      // Older links have the space on its own
+      const space = params.get('space')
+      if (space && space !== 'oklch') {
+        for (const key of ['method', 'left']) {
+          if (params.get(key) === 'raytrace') {
+            params.set(key, `raytrace:${space}`)
+          }
+        }
+      }
       const choice = {
-        method: about.methods, left: ['original', ...about.methods], space: Object.values(about.spaces).flat(),
+        method: methods, left: ['original', ...methods],
         from: Object.keys(about.gamuts), to: ['small', 'srgb', 'display-p3']
       }
       for (const [key, list] of Object.entries(choice)) {
@@ -1474,42 +1571,12 @@ Color.register([SmallLinear(), Small()])
       await loadFlowers()
       restore()
 
-      $('method').append(...about.methods.map(n => new Option(n, n)))
-      $('left').append(new Option('Original', 'original'), ...about.methods.map(n => new Option(n, n)))
-      for (const [name, list] of Object.entries(about.spaces)) {
-        const group = document.createElement('optgroup')
-        group.label = name
-        group.append(...list.map(n => new Option(n, n)))
-        $('space').append(group)
-      }
+      $('method').append(...choices())
+      $('left').append(new Option('Original', 'original'), ...choices())
       $('from').append(...Object.keys(about.gamuts).map(n => new Option(NAMES[n], n)))
       $('to').append(...['small', 'srgb', 'display-p3'].map(n => new Option(NAMES[n], n)))
 
-      $('methods').tBodies[0].append(...['original', ...about.methods].map(name => {
-        const row = document.createElement('tr')
-        const head = document.createElement('th')
-        head.scope = 'row'
-        if (name === 'original') {
-          head.textContent = 'Not mapped'
-        } else {
-          const button = document.createElement('button')
-          button.type = 'button'
-          button.textContent = button.dataset.method = name
-          button.addEventListener('click', () => {
-            state.method = name
-            change()
-          })
-          head.append(button)
-        }
-        const cell = document.createElement('th')
-        const strip = document.createElement('div')
-        strip.className = 'strip'
-        cell.append(strip)
-        row.append(head, cell, ...[0, 1, 2, 3].map(() => document.createElement('td')))
-        return row
-      }))
-
-      for (const key of ['method', 'left', 'space', 'from', 'to']) {
+      for (const key of ['method', 'left', 'from', 'to']) {
         $(key).addEventListener('change', e => {
           state[key] = e.target.value
           change()
@@ -1630,8 +1697,9 @@ Color.register([SmallLinear(), Small()])
       } else if (data.type === 'explain') {
         update(data.result)
       } else if (data.type === 'strips') {
-        document.querySelectorAll('#methods .strip').forEach((el, i) => {
-          el.style.background = `linear-gradient(90deg, ${data.result[i].join(', ')})`
+        const {methods, strips} = data.result
+        ;['original', ...methods].forEach((name, i) => {
+          lines.get(name).querySelector('.strip').style.background = `linear-gradient(90deg, ${strips[i].join(', ')})`
         })
       } else if (data.type === 'failed') {
         $('status').textContent = `ColorAide could not be loaded: ${data.message}`
