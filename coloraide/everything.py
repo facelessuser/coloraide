@@ -46,11 +46,15 @@ from .spaces.msh import Msh
 from .spaces.helmgen import Helmgen
 from .spaces.helmgenlch import Helmgenlch
 from .spaces.helmlab_metric import HelmlabMetric
+from .spaces.evenlab import Evenlab
+from .spaces.evenlch import Evenlch
+from .spaces.evenlab_uniform import EvenlabUniform
 from .distance.delta_e_99o import DE99o
 from .distance.delta_e_cam16 import DECAM16
 from .distance.delta_e_cam02 import DECAM02
 from .distance.delta_e_hct import DEHCT
 from .distance.delta_e_helmlab import DEHelmlab
+from .distance.delta_e_evenlab import DEEvenlab
 from .gamut.fit_hct_chroma import HCTChroma
 from .gamut.fit_oklch_cubic import OkLChCubic
 from .interpolate.catmull_rom import CatmullRom
@@ -122,6 +126,9 @@ ColorAll.register(
         Helmgen(),
         HelmlabMetric(),
         Helmgenlch(),
+        Evenlab(),
+        Evenlch(),
+        EvenlabUniform(),
 
         # Delta E
         DE99o(),
@@ -129,6 +136,7 @@ ColorAll.register(
         DECAM02(),
         DEHCT(),
         DEHelmlab(),
+        DEEvenlab(),
 
         # Gamut Mapping
         HCTChroma(),

@@ -782,6 +782,7 @@ from coloraide.everything import ColorAll as Color
 # Channel names for lightness, chroma, and hue, and the limits of the first two
 SPACES = {
     'oklch': ('l', 'c', 'h', 1, 0.4),
+    'evenlch': ('l', 'c', 'h', 1, 0.55),
     'hct': ('t', 'c', 'h', 100, 120),
     'lch-d65': ('l', 'c', 'h', 100, 130),
     'hsl': ('l', 's', 'h', 1, 1)
@@ -1295,6 +1296,10 @@ void main() {
       'oklch': {
         title: 'OkLCh', chroma: 'chroma', range: [1, 0.4],
         note: 'The lines are nearly level, so lightness alone is a good hint of how much contrast a color has.'
+      },
+      'evenlch': {
+        title: 'Evenlch', chroma: 'chroma', range: [1, 0.55],
+        note: 'The lines are level, as the lightness comes from the same luminance that contrast does. Compared to LCh D65, blues stay blue when chroma is lowered.'
       },
       'hct': {
         title: 'HCT', chroma: 'chroma', range: [100, 120],

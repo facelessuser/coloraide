@@ -108,6 +108,10 @@ flowchart LR
 
     xyz-d65 --- hct
 
+    xyz-d65 --- evenlab
+        evenlab --- evenlch
+        evenlab --- evenlab-uniform
+
     xyz-d65 --- helmlab-metric
 
     xyz-d65 --- helmgen --- helmgenlch
@@ -157,6 +161,9 @@ flowchart LR
     din99o(DIN99o)
     display-p3(Display P3)
     display-p3-linear(Linear Display P3)
+    evenlab(Evenlab)
+    evenlab-uniform(Evenlab Uniform)
+    evenlch(Evenlch)
     hct(HCT)
     hellwig-hk-jmh(Hellwig H-K JMh)
     hellwig-jmh(Hellwig JMh)
@@ -236,6 +243,9 @@ flowchart LR
     click din99o "./din99o/" _self
     click display-p3 "./display_p3/" _self
     click display-p3-linear "./display_p3_linear/" _self
+    click evenlab "./evenlab/" _self
+    click evenlab-uniform "./evenlab_uniform/" _self
+    click evenlch "./evenlch/" _self
     click hct "./hct/" _self
     click hellwig-hk-jmh "./hellwig/" _self
     click hellwig-jmh "./hellwig/" _self
@@ -323,6 +333,9 @@ Color Space                                     | ID
 [DIN99o LCh](./lch99o.md)                       | `lch99o`
 [DIN99o](./din99o.md)                           | `din99o`
 [Display P3](./display_p3.md)                   | `display-p3`
+[Evenlab](./evenlab.md)                         | `evenlab`
+[Evenlab Uniform](./evenlab_uniform.md)         | `evenlab-uniform`
+[Evenlch](./evenlch.md)                         | `evenlch`
 [HCT](./hct.md)                                 | `hct`
 [Hellwig H-K JMh](./hellwig.md)                 | `hellwig-hk-jmh`
 [Hellwig JMh](./hellwig.md)                     | `hellwig-jmh`

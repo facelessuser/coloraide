@@ -476,7 +476,7 @@
         <div class="field first"><label for="preset">Start with</label><select id="preset"></select></div>
         <div class="field first"><label for="method">Method</label><select id="method"></select></div>
         <div class="field first" id="variant-row"><label for="variant">Variant</label><select id="variant"></select></div>
-        <p class="note first" id="about" style="min-height: 4.4em"></p>
+        <p class="note first"><a href="../distance/" target="_blank" rel="noopener">Read about the methods</a></p>
         <div class="field first">
           <label for="a-text">Color A</label>
           <div class="color-row"><input type="color" id="a-pick" aria-label="Pick color A"><input type="text" id="a-text" spellcheck="false" autocomplete="off"></div>
@@ -546,16 +546,10 @@ import math
 import random
 from coloraide.everything import ColorAll as Color
 from coloraide.css.color_names import name2val_map
-from coloraide.spaces import LChish
+from coloraide.spaces import Labish, LChish
 
-SPACES = [
-    'oklab', 'oklrab', 'lab-d65', 'lab', 'luv', 'hunter-lab', 'din99o', 'rlab', 'ipt', 'igpgtg', 'ictcp', 'jzazbz',
-    'helmlab-metric', 'helmgen', 'orgb', 'cam02-ucs', 'cam02-scd', 'cam02-lcd', 'cam16-ucs', 'cam16-scd',
-    'cam16-lcd', 'hct', 'cam02-jmh', 'cam16-jmh', 'hellwig-jmh', 'hellwig-hk-jmh', 'sucs', 'scam-jmh', 'zcam-jmh'
-]
-METHODS = [
-    'srgb', '76', 'cmc', '94', '99o', '2000', 'cam02', 'itp', 'cam16', 'jz', 'hyab', 'ok', 'hct', 'helmlab'
-]
+# Everything that ColorAide has, and a plain distance in sRGB to compare them with
+METHODS = ['srgb', *Color.DE_MAP]
 BASIC = [
     'black', 'silver', 'gray', 'white', 'maroon', 'red', 'purple', 'fuchsia',
     'green', 'lime', 'olive', 'yellow', 'navy', 'blue', 'teal', 'aqua'
@@ -574,10 +568,26 @@ def flat(color, space):
     cs = color._space
     l, x, y = [color.coords(nans=False)[i] for i in cs.indexes()]
     if isinstance(cs, LChish):
-        # These have an angle and a radius
-        h = math.radians(y)
+        # These have an angle and a radius, but the angle isn't always in degrees
+        h = y * math.tau / cs.channels[cs.hue_index()].high
         return [l, x * math.cos(h), x * math.sin(h)]
     return [l, x, y]
+
+
+def repeats(space):
+    """Check if an LCh space has the same map as the Lab space that it comes from."""
+
+    cs = Color.CS_MAP[space]
+    if not isinstance(cs, LChish) or not isinstance(Color.CS_MAP[cs.BASE], Labish):
+        return False
+    size = flat(Color('white'), space)[0]
+    return all(math.dist(flat(Color(c), space), flat(Color(c), cs.BASE)) < size * 1e-6 for c in ('red', 'orange', 'blue'))
+
+
+MAPS = {
+    name: sorted(s for s, cs in Color.CS_MAP.items() if isinstance(cs, kind) and not repeats(s))
+    for name, kind in (('Lab', Labish), ('LCh', LChish))
+}
 
 
 def spot(space, coords):
@@ -586,7 +596,7 @@ def spot(space, coords):
     l, x, y = coords
     cs = Color.CS_MAP[space]
     if isinstance(cs, LChish):
-        x, y = math.hypot(x, y), math.degrees(math.atan2(y, x)) % 360
+        x, y = math.hypot(x, y), math.atan2(y, x) % math.tau / math.tau * cs.channels[cs.hue_index()].high
     out = [0.0, 0.0, 0.0]
     for i, v in zip(cs.indexes(), (l, x, y)):
         out[i] = v
@@ -609,7 +619,7 @@ def setup(gamut):
 
     global GAMUT
     GAMUT = gamut
-    for space in SPACES:
+    for space in [*MAPS['Lab'], *MAPS['LCh']]:
         WHITE[space] = flat(Color('white'), space)[0]
         GRAYS[space] = [flat(Color('srgb', [i / 16] * 3), space) for i in range(17)]
         points = []
@@ -627,7 +637,7 @@ def setup(gamut):
             names[tuple(value)] = name
     PALETTES['css'] = [(n, Color(n)) for n in names.values()]
     PALETTES['basic'] = [(n, Color(n)) for n in BASIC]
-    return json.dumps({'white': WHITE, 'view': VIEW})
+    return json.dumps({'white': WHITE, 'view': VIEW, 'methods': METHODS, 'maps': MAPS})
 
 
 def shows(color):
@@ -998,24 +1008,8 @@ run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
     const $ = id => document.getElementById(id)
     const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 
-    const METHODS = {
-      srgb: ['sRGB', 'Not a ∆E at all, only how far apart the red, green, and blue values are. It is what many programs do, and it knows nothing about how colors look.'],
-      76: ['∆E 76', 'The first one, and ColorAide’s default: a straight line in CIE Lab. Fast and simple, but it makes far too much of differences between vivid colors.'],
-      cmc: ['∆E CMC', 'Made for textiles in 1984. A is the standard that B is held against, so it matters which one is which.'],
-      94: ['∆E 94', 'Corrects CIE76 by giving less weight to chroma and hue when A is vivid. As that only depends on A, the order matters.'],
-      '99o': ['∆E 99o', 'A straight line in DIN99o, which bends CIE Lab itself, so that no corrections are needed afterwards.'],
-      2000: ['∆E 2000', 'The industry standard. It adds five corrections to CIE Lab, and one of them is only there for blue. Meant for small differences.'],
-      cam02: ['∆E CAM02', 'A straight line in CAM02 UCS, which comes from a model of how colors look under different viewing conditions.'],
-      itp: ['∆E ITP', 'A straight line in ICtCp, and made for HDR video. It is scaled so that 1 is a difference that you can just about see.'],
-      cam16: ['∆E CAM16', 'Like CAM02, but with the newer CAM16 model.'],
-      jz: ['∆E Z', 'A straight line in Jzazbz, which is made for HDR. The numbers are tiny, as 1 is as bright as 10,000 nits.'],
-      hyab: ['∆E HyAB', 'Made for large differences. It adds up the difference in lightness and the difference in color, instead of taking a straight line through both.'],
-      ok: ['∆E OK', 'A straight line in Oklab. CSS uses it for gamut mapping, where 0.02 is taken as a difference that you can just about see.'],
-      hct: ['∆E HCT', 'Hue and chroma from CAM16, and lightness from CIE Lab. It was made for mapping HCT colors into a gamut.'],
-      helmlab: ['∆E Helmlab', 'A recent one, with its own color space and a formula that was fitted to what people said about pairs of colors.']
-    }
-    // Oldest first
-    const ORDER = ['srgb', '76', 'cmc', '94', '99o', '2000', 'cam02', 'itp', 'cam16', 'jz', 'hyab', 'ok', 'hct', 'helmlab']
+    const nameOf = method => method === 'srgb' ? 'sRGB' : `∆E ${method}`
+    // Methods with settings that are worth a look. The others don't have to be here.
     const VARIANTS = {
       76: [['CIE Lab D65', {}], ['CIE Lab D50', {space: 'lab'}]],
       cmc: [['2:1, is it acceptable?', {}], ['1:1, can it be seen?', {l: 1}]],
@@ -1025,20 +1019,6 @@ run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
       cam16: [['UCS, for all differences', {}], ['SCD, for small differences', {space: 'cam16-scd'}], ['LCD, for large differences', {space: 'cam16-lcd'}]],
       hyab: [['CIE Lab D65', {}], ['Oklab', {space: 'oklab'}]]
     }
-    // An LCh space that comes from a Lab space has the same map, so only the ones that don't are here
-    const MAPS = {
-      Lab: {
-        oklab: 'Oklab', oklrab: 'Oklrab', 'lab-d65': 'CIE Lab D65', lab: 'CIE Lab D50', luv: 'CIE Luv', 'hunter-lab': 'Hunter Lab',
-        din99o: 'DIN99o', rlab: 'RLAB', ipt: 'IPT', igpgtg: 'IgPgTg', ictcp: 'ICtCp', jzazbz: 'Jzazbz', 'helmlab-metric': 'Helmlab Metric',
-        helmgen: 'Helmgen', orgb: 'oRGB', 'cam02-ucs': 'CAM02 UCS', 'cam02-scd': 'CAM02 SCD', 'cam02-lcd': 'CAM02 LCD',
-        'cam16-ucs': 'CAM16 UCS', 'cam16-scd': 'CAM16 SCD', 'cam16-lcd': 'CAM16 LCD'
-      },
-      LCh: {
-        hct: 'HCT', 'cam02-jmh': 'CAM02 JMh', 'cam16-jmh': 'CAM16 JMh', 'hellwig-jmh': 'Hellwig JMh', 'hellwig-hk-jmh': 'Hellwig H-K JMh',
-        sucs: 'sUCS', 'scam-jmh': 'sCAM JMh', 'zcam-jmh': 'ZCAM JMh'
-      }
-    }
-    const SPACES = {...MAPS.Lab, ...MAPS.LCh}
     const PALETTES = {css: 'All CSS color names', basic: 'The 16 basic colors'}
     const PRESETS = {
       'All the same, says CIE76': {method: '76', space: 'lab-d65', zoom: 2.5, a: 'color(--lab-d65 64.4 32.8 44.2)', b: 'color(--lab-d65 64.4 33.5 26.2)', lesson: 'CIE76 says that all patches are 18 away, so its ring is a perfect circle on the map of CIE Lab. ∆E 2000 has them anywhere from 4.8 to 12. Which one do you believe?'},
@@ -1046,7 +1026,7 @@ run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
       'Almost gray': {method: '2000', space: 'lab-d65', zoom: 5, a: 'color(--lab-d65 60 0 0)', b: 'color(--lab-d65 60 8 0)', lesson: 'It is easy to see when gray isn’t quite gray. That is why ∆E 2000 makes this small step in CIE Lab a 9.4, while more than twice the step from a vivid orange can be as little as a 4.8.'},
       'The order matters': {method: 'cmc', space: 'lab-d65', zoom: 1.5, a: 'color(--lab-d65 55 1.8 2)', b: 'color(--lab-d65 55 31.2 13.3)', lesson: 'With CMC, this red is 39 away from the gray, but the gray is only 15 away from the red. Swap them, and see how much larger the ring gets.'},
       'Only the sRGB values': {method: 'srgb', space: 'oklab', zoom: 4, a: 'color(--oklab 0.316 0.026 -0.041)', b: 'color(--oklab 0.316 0.052 -0.041)', lesson: 'Comparing red, green, and blue values is quick, but look at the patches. ∆E 2000 finds some of these twice as far from the background as others.'},
-      'One color, seven names': {method: '2000', space: 'oklab', zoom: 1.4, a: '#955f7a', b: 'mediumvioletred', lesson: 'Scroll down to the closest colors. There is no good CSS name for this one, and the methods come up with seven different ones.'}
+      'One color, many names': {method: '2000', space: 'oklab', zoom: 1.4, a: '#955f7a', b: 'mediumvioletred', lesson: 'Scroll down to the closest colors. There is no good CSS name for this one, and the methods come up with many different ones.'}
     }
 
     const state = {method: '76', space: 'oklab', a: [0.6, 0, 0], b: [0.6, 0.1, 0], zoom: 1, view: null, every: true, palette: 'css', variants: {}, preset: ''}
@@ -1242,7 +1222,6 @@ run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
     function sync() {
       $('preset').value = state.preset
       $('method').value = state.method
-      $('about').textContent = METHODS[state.method][1]
       const list = VARIANTS[state.method]
       $('variant-row').style.display = list ? '' : 'none'
       if (list) {
@@ -1310,7 +1289,7 @@ run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
     }
 
     function facts() {
-      const name = METHODS[state.method][0]
+      const name = nameOf(state.method)
       const parts = [`${name} says that B is ${number(solved.far)} away from A.`]
       if (Math.abs(solved.back - solved.far) > 0.01 * Math.max(solved.back, solved.far)) {
         parts.push(`From B to A, it is ${number(solved.back)}, as the order matters with this one.`)
@@ -1359,7 +1338,7 @@ run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
         }
         $(`${key}-l-out`).textContent = `${Math.round(l * 100)}%`
       })
-      $('map-note').textContent = `Colors in ${SPACES[state.space]} that are as light as A. Everything on the white ring is as far from A as B is.`
+      $('map-note').textContent = `Colors in ${state.space} that are as light as A. Everything on the white ring is as far from A as B is.`
       facts()
       drawRing()
       $('code').textContent = code()
@@ -1371,7 +1350,7 @@ run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
       const had = document.activeElement && document.activeElement.dataset.method
       // All of them have the same scale
       const reach = parts.map(p => Math.max(...p.ring.filter((_, i) => p.patches[Math.floor(i / 3)]).map(q => q ? Math.hypot(q[0] - solved.a[1], q[1] - solved.a[2]) : 0), 0)).sort((a, b) => a - b)
-      const most = Math.min(reach[reach.length - 1], reach[7] * 1.9) || 1
+      const most = Math.min(reach[reach.length - 1], reach[Math.floor(reach.length / 2)] * 1.9) || 1
       const ink = solved.light > 55 ? '#000' : '#fff'
       $('all').replaceChildren(...parts.map(p => {
         const b = document.createElement('button')
@@ -1391,7 +1370,7 @@ run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
         })
         b.innerHTML = `<svg viewBox="0 0 200 200" aria-hidden="true"><rect width="200" height="200" fill="${solved.css[0]}"/><path d="${line}" fill="none" stroke="${ink}" stroke-opacity="0.5" stroke-width="1.5"/>${dots.join('')}</svg>`
         const label = document.createElement('span')
-        label.textContent = METHODS[p.method][0]
+        label.textContent = nameOf(p.method)
         const value = document.createElement('output')
         value.textContent = number(p.far)
         b.append(label, value)
@@ -1412,7 +1391,7 @@ run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
         if (!groups.has(p.name)) {
           groups.set(p.name, {css: p.css, methods: []})
         }
-        groups.get(p.name).methods.push(METHODS[p.method][0])
+        groups.get(p.name).methods.push(nameOf(p.method))
       }
       $('names').replaceChildren(...[...groups].sort((a, b) => b[1].methods.length - a[1].methods.length).map(([name, g]) => {
         const li = document.createElement('li')
@@ -1446,12 +1425,12 @@ run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
     let trial = null
 
     function drawScore() {
-      const list = ORDER.map(m => [m, score[m] || 0])
+      const list = sizes.methods.map(m => [m, score[m] || 0])
       list.sort((a, b) => b[1] - a[1])
       $('score').replaceChildren(...list.map(([m, n]) => {
         const li = document.createElement('li')
         const [name, bar, fill, out] = ['div', 'span', 'b', 'output'].map(t => document.createElement(t))
-        name.textContent = METHODS[m][0]
+        name.textContent = nameOf(m)
         fill.style.width = `${rounds ? n / rounds * 100 : 0}%`
         bar.append(fill)
         out.textContent = rounds ? `${Math.round(n / rounds * 100)}%` : '–'
@@ -1468,9 +1447,9 @@ run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
         $('verdict').textContent = 'Not counted. Here is another one.'
       } else {
         rounds++
-        const same = ORDER.filter(m => trial.votes[m] === Number(side))
+        const same = sizes.methods.filter(m => trial.votes[m] === Number(side))
         same.forEach(m => { score[m] = (score[m] || 0) + 1 })
-        $('verdict').textContent = `${rounds} ${rounds === 1 ? 'answer' : 'answers'} so far. That time, ${same.length ? join(same.map(m => METHODS[m][0])) : 'none of them'} agreed with you.`
+        $('verdict').textContent = `${rounds} ${rounds === 1 ? 'answer' : 'answers'} so far. That time, ${same.length ? join(same.map(m => nameOf(m))) : 'none of them'} agreed with you.`
         drawScore()
       }
       trial = null
@@ -1483,11 +1462,11 @@ run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
       const custom = new Option('Custom', '')
       custom.hidden = true
       $('preset').append(custom, ...Object.keys(PRESETS).map(n => new Option(n, n)))
-      $('method').append(...ORDER.map(m => new Option(METHODS[m][0], m)))
-      $('space').append(...Object.entries(MAPS).map(([name, all]) => {
+      $('method').append(...sizes.methods.map(m => new Option(nameOf(m), m)))
+      $('space').append(...Object.entries(sizes.maps).map(([name, all]) => {
         const group = document.createElement('optgroup')
         group.label = name
-        group.append(...Object.entries(all).map(([v, t]) => new Option(t, v)))
+        group.append(...all.map(v => new Option(v, v)))
         return group
       }))
       $('palette').append(...Object.entries(PALETTES).map(([v, t]) => new Option(t, v)))
@@ -1495,7 +1474,7 @@ run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
       const params = new URLSearchParams(window.location.search)
       const has = (all, key) => Object.hasOwn(all, params.get(key) || '')
       const coords = key => (params.get(key) || '').split(' ').map(parseFloat)
-      if (has(METHODS, 'method') && has(SPACES, 'space') && [...coords('a'), ...coords('b')].filter(Number.isFinite).length === 6) {
+      if (sizes.methods.includes(params.get('method')) && has(sizes.view, 'space') && [...coords('a'), ...coords('b')].filter(Number.isFinite).length === 6) {
         state.method = params.get('method')
         state.space = params.get('space')
         for (const key of ['a', 'b']) {
