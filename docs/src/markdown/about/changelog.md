@@ -24,6 +24,8 @@ icon: lucide/scroll-text
     many extra turns when using `longer` hue fix-ups and the last two or more colors have undefined hues.
 -   **FIX**: `continuous` interpolation, and the spline interpolations derived from it, now spread the hue evenly when
     using `longer` hue fix-ups and the first two or more colors have undefined hues.
+-   **FIX**: `linear` interpolation with the `specified` hue fix-up now uses the other color's hue when only one hue is
+    undefined. Previously, the hue was undefined for the entire segment, so `white` to `blue` in HSL would end with red.
 
 ## 8.18
 

@@ -520,6 +520,40 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
             Color("hsl(120, 25%, 57.5%)")
         )
 
+    def test_specified_hue_undefined(self):
+        """Test that an undefined hue takes on the defined hue when no hue fix-up is applied."""
+
+        # Hues are used as specified, so they should not be wrapped
+        for h in (240, 600, -120):
+            a, b = Color('hsl', [NaN, 0, 1]), Color('hsl', [h, 1, 0.5])
+            for method in ('linear', 'continuous'):
+                for colors in ([a, b], [b, a], [b, a, b], [a, b, a]):
+                    with self.subTest(h=h, method=method, colors=colors):
+                        i = Color.interpolate(colors, space='hsl', method=method, hue='specified')
+                        for x in range(9):
+                            self.assertAlmostEqual(i(x / 8)['hue'], h)
+
+            with self.subTest(h=h, method='weighted_mix'):
+                self.assertColorEqual(
+                    a.mix(b, space='hsl', hue='specified'),
+                    Color.weighted_mix([a, b], space='hsl', hue='specified')
+                )
+
+    def test_specified_hue_undefined_end(self):
+        """Test that interpolating from an achromatic color ends at the final color when no hue fix-up is applied."""
+
+        self.assertColorEqual(
+            Color.steps(['white', 'blue'], steps=3, space='hsl', out_space='srgb', hue='specified')[-1],
+            Color('blue')
+        )
+
+    def test_specified_hue_all_undefined(self):
+        """Test that the hue remains undefined if neither color defines it and no hue fix-up is applied."""
+
+        i = Color.interpolate(['white', 'black'], space='hsl', hue='specified')
+        for x in range(5):
+            self.assertTrue(i(x / 4).is_nan('hue'))
+
     def test_mix_progress(self):
         """Test custom progress."""
 

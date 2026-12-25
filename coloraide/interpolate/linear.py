@@ -42,6 +42,8 @@ class InterpolatorLinear(Interpolator[AnyColor]):
             c2 = c1
 
         if hue == "specified":
+            color1[index] = c1
+            color2[index] = c2
             return
 
         mx = self.max_hue
