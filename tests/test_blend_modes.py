@@ -206,9 +206,9 @@ class TestBlendModes(util.ColorAsserts, unittest.TestCase):
             (1 + 1e-15, 0.5, 1),
             (1.1, 0.5, 1),
             (1, -1e-15, 0),
-            (1.1, -0.1, -0.1),
-            (0.999, -0.1, -0.1),
-            (0, -0.1, -0.1)
+            (1.1, -0.1, 0),
+            (0.999, -0.1, 0),
+            (0, -0.1, 0)
         ):
             with self.subTest(source=source, backdrop=backdrop):
                 self.assertColorEqual(
@@ -258,9 +258,9 @@ class TestBlendModes(util.ColorAsserts, unittest.TestCase):
             (-1e-15, 0.5, 0),
             (-0.1, 0.5, 0),
             (0, 1 + 1e-15, 1),
-            (-0.1, 1.1, 1.1),
-            (0.001, 1.1, 1.1),
-            (1, 1.1, 1.1)
+            (-0.1, 1.1, 1),
+            (0.001, 1.1, 1),
+            (1, 1.1, 1)
         ):
             with self.subTest(source=source, backdrop=backdrop):
                 self.assertColorEqual(

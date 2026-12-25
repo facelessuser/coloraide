@@ -155,9 +155,10 @@ class BlendColorDodge(SeperableBlend):
     def apply(self, cb: float, cs: float) -> float:
         """Blend two values."""
 
-        # Colors can be slightly out of range due to floating point noise, so don't just check for exactly 0 or 1.
+        # The formula is only defined for channels in the range of [0, 1]. Treat channels at or beyond the limits
+        # as being at the limit, whether they are out of gamut or just off due to floating point noise.
         if cb <= 0:
-            return cb
+            return 0
         elif cs >= 1:
             return 1
         else:
@@ -170,9 +171,10 @@ class BlendColorBurn(SeperableBlend):
     def apply(self, cb: float, cs: float) -> float:
         """Blend two values."""
 
-        # Colors can be slightly out of range due to floating point noise, so don't just check for exactly 0 or 1.
+        # The formula is only defined for channels in the range of [0, 1]. Treat channels at or beyond the limits
+        # as being at the limit, whether they are out of gamut or just off due to floating point noise.
         if cb >= 1:
-            return cb
+            return 1
         elif cs <= 0:
             return 0
         else:
