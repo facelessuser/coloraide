@@ -7,8 +7,7 @@ icon: lucide/scroll-text
 
 -   **NEW**: Add new spaces: `evenlab`, `evenlch`, and `evenlab-uniform`.
 -   **NEW**: Add new distancing algorithm: `evenlab`.
--   **NEW**: Add new experimental `tones` method for generating [tonal palettes](../tonal.md) using any Lab-like or
-    LCh-like space.
+-   **NEW**: Add new experimental `tones` method for generating tonal palettes using any Lab-like or LCh-like space.
 -   **NEW**: Add `protan-correct`, `deutan-correct`, and `tritan-correct` filters which alter colors to make them easier
     to distinguish for those with color vision deficiencies.
 -   **NEW**: The experimental adaptive lightness in MINDE chroma reduction and ray trace gamut mapping is now hue
