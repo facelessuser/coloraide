@@ -153,7 +153,7 @@ def _round_location(
             d = 0
 
     else:
-        raise ValueError("Unknown rounding mode '{mode}'")
+        raise ValueError(f"Unknown rounding mode '{mode}'")
 
     if f == 0 or not math.isfinite(f):
         return 0, 0
