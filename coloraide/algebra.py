@@ -4422,23 +4422,32 @@ def ravel(array: Number | ArrayTLike[Number], *, shape: Shape | None = None) -> 
     return list(flatiter(array, shape=shape))
 
 
-def _frange(start: float, stop: float, step: float) -> Iterator[float]:
+def _frange(start: float, stop: float, step: float) -> list[float]:
     """Float range."""
 
     # Treat a count within rounding error of an integer as that integer, so an extra value isn't added.
     # The error grows with the magnitude of the end points relative to the step.
     count = (stop - start) / step
     error = 4 * math.ulp(max(abs(start), abs(stop))) / abs(step)
-    count = round(count) if math.isclose(count, round(count), rel_tol=0.0, abs_tol=error) else math.ceil(count)
+    nearest = round(count)
+    total = nearest if abs(count - nearest) <= error else math.ceil(count)
 
-    x = start
+    # `start` is always included if it is before `stop`, even if the step is so large that the count rounds to zero
     rev = step < 0.0
-    for _ in range(count):
-        # Repeated addition can drift, so stop early rather than return a value at or past `stop`
-        if x <= stop if rev else x >= stop:
-            break
-        yield x
-        x += step
+    if total == 0 and (start > stop if rev else start < stop):
+        total = 1
+
+    if total <= 0:
+        return []
+
+    values = [*it.accumulate(it.repeat(step, total - 1), initial=start)]
+
+    # Repeated addition can drift, so drop any values at or past `stop`.
+    # `start` is always before `stop` here, so there is always at least one value left.
+    while values[-1] <= stop if rev else values[-1] >= stop:
+        values.pop()
+
+    return values
 
 
 def arange(
@@ -4460,7 +4469,7 @@ def arange(
     if isinstance(start, int) and isinstance(stop, int) and isinstance(step, int):
         value = [*range(start, stop, step)]  # type: ignore[arg-type]
     else:
-        value = [*_frange(float(start), float(stop), float(step))]  # type: ignore[arg-type]
+        value = _frange(float(start), float(stop), float(step))
     return value
 
 

@@ -1165,6 +1165,18 @@ class TestAlgebra(unittest.TestCase):
         self.assertLess(alg.arange(0.0, 1000.0000000001, 0.1)[-1], 1000.0000000001)
         self.assertGreater(alg.arange(0.0, -1000.0000000001, -0.1)[-1], -1000.0000000001)
 
+    def test_arange_large_step(self):
+        """Test that `arange` includes `start` if it is before `stop`, no matter how large the step is."""
+
+        self.assertEqual(alg.arange(0.0, 10.0, math.inf), [0.0])
+        self.assertEqual(alg.arange(10.0, 0.0, -math.inf), [10.0])
+        self.assertEqual(alg.arange(0.0, 10.0, -math.inf), [])
+        self.assertEqual(alg.arange(10.0, 0.0, math.inf), [])
+        self.assertEqual(alg.arange(5.0, 5.0, math.inf), [])
+        # The span is within rounding error of zero steps
+        self.assertEqual(alg.arange(1.0, 1.0000000000000002, 1.0), [1.0])
+        self.assertEqual(alg.arange(1.0000000000000002, 1.0, -1.0), [1.0000000000000002])
+
     def test_arange_empty(self):
         """Test empty ranges and a zero step in `arange`."""
 
