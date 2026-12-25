@@ -6,7 +6,7 @@ from ..cat import WHITES
 from .. import util
 import math
 from .. import algebra as alg
-from .tools import adaptive_hue_independent
+from .tools import adaptive_lightness
 from typing import Any, TYPE_CHECKING
 
 if TYPE_CHECKING:  #pragma: no cover
@@ -68,6 +68,17 @@ def minde_chroma(
     temp = color.new(XYZ, WHITE, mapcolor[-1]).convert(pspace, in_place=True)
     max_light = temp[l]
 
+    # Calculate the lightness anchor for adaptive lightness.
+    # If there is no usable cusp, ignore adaptive lightness and use constant lightness.
+    light = alight = lightness
+    chroma, hue = (mapcolor[c], mapcolor[h]) if polar else alg.rect_to_polar(mapcolor[a], mapcolor[b])
+    if adaptive:
+        anchor = adaptive_lightness(color, pspace, space, (light, chroma, hue), adaptive)
+        if anchor is None:
+            adaptive = 0.0
+        else:
+            alight = anchor
+
     # Return white or black if lightness is out of dynamic range for lightness.
     # Extreme light case only applies to SDR, but dark case applies to all ranges.
     if not adaptive:
@@ -79,11 +90,8 @@ def minde_chroma(
             return
 
         low = 0.0
-        high, hue = (mapcolor[c], mapcolor[h]) if polar else alg.rect_to_polar(mapcolor[a], mapcolor[b])
+        high = chroma
     else:
-        chroma, hue = (mapcolor[c], mapcolor[h]) if polar else alg.rect_to_polar(mapcolor[a], mapcolor[b])
-        light = mapcolor[l]
-        alight = adaptive_hue_independent(light / max_light, max(chroma, 0.0) / max_light, adaptive) * max_light
         achroma = low = 0.0
         high = 1.0
 

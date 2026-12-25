@@ -6,10 +6,9 @@ This employs a faster approach than bisecting to reduce chroma.
 from __future__ import annotations
 import math
 from functools import lru_cache
-from .. import util
 from .. import algebra as alg
 from . import Fit, coerce_to_rgb
-from .tools import adaptive_hue_independent
+from .tools import adaptive_lightness
 from .fit_minde_chroma import minde_chroma
 from ..spaces import Space, Prism, Luminant
 from ..spaces.oklab import LMS_TO_XYZD65, OKLAB_TO_LMS3, LMS3_TO_OKLAB
@@ -20,7 +19,6 @@ from typing import Any, TYPE_CHECKING  # noqa: F401
 if TYPE_CHECKING:  #pragma: no cover
     from ..color import Color
 
-WHITE = util.xy_to_xyz(WHITES['2deg']['D65'])
 CSS_FAST_PATH = {'oklab', 'oklch'}
 TO_RGB = 'TO_RGB'
 
@@ -227,6 +225,7 @@ def css_fast_path(
     color: Color,
     cs: Space,
     pspace: str,
+    gamut: str,
     adaptive: float,
     rays: int,
     mn: float,
@@ -260,15 +259,14 @@ def css_fast_path(
     achroma[1] = 0.0
 
     # If value is provided for adaptive lightness, calculate a lightness
-    # anchor point relative to the hue independent mid point. Scale lightness and
-    # chroma by the max lightness to get lightness between 0 and 1.
+    # anchor point relative to the lightness of the cusp. If there is no usable
+    # cusp, ignore adaptive lightness and use constant lightness.
     if adaptive:
-        max_light = color.new('xyz-d65', WHITE).convert(pspace, in_place=True)[0]
-        achroma[0] = adaptive_hue_independent(
-            mapcoords[0] / max_light,
-            max(mapcoords[1], 0) / max_light,
-            adaptive
-        ) * max_light
+        alight = adaptive_lightness(color, pspace, gamut, (mapcoords[0], mapcoords[1], mapcoords[2]), adaptive)
+        if alight is None:
+            adaptive = 0.0
+        else:
+            achroma[0] = alight
 
     # Calculate achromatic anchor.
     anchor = from_oklch(achroma, m)
@@ -342,6 +340,7 @@ def generic_path(
     rspace: str,
     cs: Space,
     pspace: str,
+    gamut: str,
     adaptive: float,
     rays: int,
     mn: float,
@@ -378,15 +377,15 @@ def generic_path(
         achroma[c2] = 0.0
 
     # If value is provided for adaptive lightness, calculate a lightness
-    # anchor point relative to the hue independent mid point. Scale lightness and
-    # chroma by the max lightness to get lightness between 0 and 1.
+    # anchor point relative to the lightness of the cusp. If there is no usable
+    # cusp, ignore adaptive lightness and use constant lightness.
     if adaptive:
-        max_light = color.new('xyz-d65', WHITE).convert(pspace, in_place=True)[l]
-        achroma[l] = adaptive_hue_independent(
-            mapcolor[l] / max_light,
-            max(mapcolor[c1] if polar else alg.rect_to_polar(mapcolor[c1], mapcolor[c2])[0], 0) / max_light,
-            adaptive
-        ) * max_light
+        c, h = (mapcolor[c1], mapcolor[c2]) if polar else alg.rect_to_polar(mapcolor[c1], mapcolor[c2])
+        alight = adaptive_lightness(color, pspace, gamut, (mapcolor[l], c, h), adaptive)
+        if alight is None:
+            adaptive = 0.0
+        else:
+            achroma[l] = alight
 
     # Calculate achromatic anchor.
     anchor = cs.from_base(achroma.convert(rspace)[:-1]) if coerced else achroma.convert(rspace)[:-1]
@@ -521,6 +520,7 @@ class RayTrace(Fit):
         if pspace is None:
             pspace = self.PSPACE
         cs = color.CS_MAP[space]
+        gamut = space
 
         # Requires an RGB-ish or Prism space, preferably a linear space.
         # Coerce RGB cylinders with no defined RGB space to RGB
@@ -557,6 +557,6 @@ class RayTrace(Fit):
         # gamut mapping within an linear RGB gamut, use the CSS fast path that
         # reduces overhead and is optimized for OkLCh and linear RGB.
         if pspace in CSS_FAST_PATH and not coerced and hasattr(cs, TO_RGB):
-            css_fast_path(color, cs, pspace, adaptive, rays, mn, mx)
+            css_fast_path(color, cs, pspace, gamut, adaptive, rays, mn, mx)
         else:
-            generic_path(color, space, cs, pspace, adaptive, rays, mn, mx, coerced)
+            generic_path(color, space, cs, pspace, gamut, adaptive, rays, mn, mx, coerced)

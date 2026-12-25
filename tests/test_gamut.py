@@ -2,9 +2,11 @@
 import unittest
 import math
 from coloraide.everything import ColorAll as Color
+from coloraide import algebra as alg
 from coloraide import gamut
 from coloraide.gamut.fit_raytrace import raytrace_box, solve_path
-from coloraide.gamut.tools import adaptive_hue_independent
+from coloraide.gamut.tools import find_cusp, get_cusp_finder, hue_diff, adaptive_hue_dependent
+from coloraide.spaces import okhsl
 from coloraide.gamut.fit_oklch_cubic import get_hue_data, get_max_chroma, get_max_chroma_cached
 from . import util
 
@@ -223,14 +225,14 @@ class TestGamut(util.ColorAsserts, unittest.TestCase):
 
         self.assertColorEqual(
             Color('display-p3', [1, 1, 0]).fit('srgb', **options),
-            Color('color(display-p3 0.99215 0.99432 0.32866)')
+            Color('color(display-p3 0.99673 0.99892 0.33034)')
         )
 
         options['adaptive'] = 5
 
         self.assertColorEqual(
             Color('display-p3', [1, 1, 0]).fit('srgb', **options),
-            Color('color(display-p3 0.95641 0.95842 0.31554)')
+            Color('color(display-p3 0.9968 0.99899 0.33037)')
         )
 
     def test_minde_adaptive_lightness_lch(self):
@@ -240,14 +242,14 @@ class TestGamut(util.ColorAsserts, unittest.TestCase):
 
         self.assertColorEqual(
             Color('display-p3', [1, 1, 0]).fit('srgb', **options),
-            Color('color(display-p3 0.99215 0.99432 0.32866)')
+            Color('color(display-p3 0.99673 0.99892 0.33034)')
         )
 
         options['adaptive'] = 5
 
         self.assertColorEqual(
             Color('display-p3', [1, 1, 0]).fit('srgb', **options),
-            Color('color(display-p3 0.95641 0.95842 0.31554)')
+            Color('color(display-p3 0.9968 0.99899 0.33037)')
         )
 
     def test_scale(self):
@@ -330,14 +332,14 @@ class TestRayTrace(util.ColorAsserts, unittest.TestCase):
 
         self.assertColorEqual(
             Color('display-p3', [1, 1, 0]).fit('srgb', **options),
-            Color('color(display-p3 0.98128 0.9861 0.32546)')
+            Color('color(display-p3 0.99227 0.99714 0.32949)')
         )
 
         options['adaptive'] = 5
 
         self.assertColorEqual(
             Color('display-p3', [1, 1, 0]).fit('srgb', **options),
-            Color('color(display-p3 0.89593 0.90035 0.29412)')
+            Color('color(display-p3 0.99241 0.99728 0.32955)')
         )
 
     def test_raytrace_adaptive_lightness_lch(self):
@@ -347,14 +349,14 @@ class TestRayTrace(util.ColorAsserts, unittest.TestCase):
 
         self.assertColorEqual(
             Color('display-p3', [1, 1, 0]).fit('srgb', **options),
-            Color('color(display-p3 0.98128 0.9861 0.32546)')
+            Color('color(display-p3 0.99227 0.99714 0.32949)')
         )
 
         options['adaptive'] = 5
 
         self.assertColorEqual(
             Color('display-p3', [1, 1, 0]).fit('srgb', **options),
-            Color('color(display-p3 0.89593 0.90035 0.29412)')
+            Color('color(display-p3 0.99241 0.99728 0.32955)')
         )
 
     def test_raytrace_adaptive_lightness_generic_lab(self):
@@ -364,14 +366,14 @@ class TestRayTrace(util.ColorAsserts, unittest.TestCase):
 
         self.assertColorEqual(
             Color('display-p3', [1, 1, 0]).fit('srgb', **options),
-            Color('color(display-p3 0.97355 0.94922 0.31413)')
+            Color('color(display-p3 0.99297 0.96086 0.70165)')
         )
 
         options['adaptive'] = 5
 
         self.assertColorEqual(
             Color('display-p3', [1, 1, 0]).fit('srgb', **options),
-            Color('color(display-p3 0.83876 0.81766 0.26577)')
+            Color('color(display-p3 0.99289 0.96042 0.69339)')
         )
 
     def test_raytrace_adaptive_lightness_generic_lch(self):
@@ -381,14 +383,14 @@ class TestRayTrace(util.ColorAsserts, unittest.TestCase):
 
         self.assertColorEqual(
             Color('display-p3', [1, 1, 0]).fit('srgb', **options),
-            Color('color(display-p3 0.97355 0.94922 0.31413)')
+            Color('color(display-p3 0.99297 0.96086 0.70165)')
         )
 
         options['adaptive'] = 5
 
         self.assertColorEqual(
             Color('display-p3', [1, 1, 0]).fit('srgb', **options),
-            Color('color(display-p3 0.83876 0.81766 0.26577)')
+            Color('color(display-p3 0.99289 0.96042 0.69339)')
         )
 
     def test_edge_case_raytrace_adaptive_lightness_lch(self):
@@ -398,7 +400,7 @@ class TestRayTrace(util.ColorAsserts, unittest.TestCase):
         options = {"method": 'raytrace', "pspace": 'lchuv', "adaptive": 0.5}
         self.assertColorEqual(
             Color('rec2020-oetf', [0, 0, 0.5]).fit('srgb', **options),
-            Color('color(--rec2020-oetf 0.04751 0.04751 0.37643)')
+            Color('color(--rec2020-oetf 0.04669 0.04669 0.37272)')
         )
 
     def test_sdr_extremes_low(self):
@@ -594,16 +596,20 @@ class TestRayTrace(util.ColorAsserts, unittest.TestCase):
             self.assertCompare(c['chroma'], expected_chroma, 4)
             self.assertCompare(c['hue'], hue, 3)
 
-    def solve_adaptive(self, color, pspace, linear, mx, adaptive):
+    def solve_adaptive(self, color, pspace, rgb, linear, mx, adaptive):
         """Find the intersection of the chroma reduction path and gamut surface with simple bisection."""
 
         start = color.convert(pspace, norm=False)
         cs = start._space
         l, c1, c2 = cs.indexes()
         polar = cs.is_polar()
-        white = Color('white').convert(pspace)[l]
-        chroma = start[c1] if polar else math.hypot(start[c1], start[c2])
-        anchor = adaptive_hue_independent(start[l] / white, chroma / white, adaptive) * white
+        if polar:
+            chroma, hue = start[c1], start[c2]
+        else:
+            chroma, hue = math.hypot(start[c1], start[c2]), math.degrees(math.atan2(start[c2], start[c1]))
+        white = Color(rgb, [1, 1, 1]).convert(pspace)[l]
+        cusp = find_cusp(Color, pspace, rgb, hue)[0]
+        anchor = adaptive_hue_dependent(start[l] / white, chroma / white, cusp / white, adaptive) * white
 
         def point(t):
             """Get the point on the path."""
@@ -654,7 +660,7 @@ class TestRayTrace(util.ColorAsserts, unittest.TestCase):
                         # colors that only exceed the minimum as in gamut and never call the plugin.
                         result = color.clone()
                         Color.FIT_MAP['raytrace'].fit(result, rgb, pspace=pspace, adaptive=adaptive)
-                        expected = self.solve_adaptive(color, pspace, linear, mx, adaptive)
+                        expected = self.solve_adaptive(color, pspace, rgb, linear, mx, adaptive)
                         self.assertLess(result.delta_e(expected, method='ok'), 0.01)
 
     def test_adaptive_lightness_coerced(self):
@@ -668,7 +674,8 @@ class TestRayTrace(util.ColorAsserts, unittest.TestCase):
             result = color.clone().fit(space, method='raytrace', pspace='lchuv', adaptive=0.5)
             l1, c1, h1 = color.convert('lchuv')[:-1]
             l2, c2, h2 = result.convert('lchuv')[:-1]
-            anchor = adaptive_hue_independent(l1 / 100, c1 / 100, 0.5) * 100
+            cusp = find_cusp(Color, 'lchuv', space, h1)[0]
+            anchor = adaptive_hue_dependent(l1 / 100, c1 / 100, cusp / 100, 0.5) * 100
 
             with self.subTest(gamut=space):
                 # On the chroma reduction path
@@ -1108,3 +1115,298 @@ class TestOkLChCubic(util.ColorAsserts, unittest.TestCase):
 
         with self.assertRaises(ValueError):
             Color('rec2020', [1, 0, 0]).fit('hpluv', method='oklch-cubic')
+
+
+class TestCusp(util.ColorAsserts, unittest.TestCase):
+    """Test finding the cusp of an RGB gamut."""
+
+    def assert_cusp(self, result, expected, places=5):
+        """Compare the lightness and chroma of a cusp."""
+
+        for a, b in zip(result, expected, strict=True):
+            self.assertAlmostEqual(a, b, places=places)
+
+    def test_corners(self):
+        """Test that the hue of primary and secondary colors gives the color back."""
+
+        for space in ('oklch', 'lch-d65', 'jzczhz', 'hct', 'cam16-jmh'):
+            for name in ('red', 'yellow', 'lime', 'cyan', 'magenta'):
+                c = Color(name).convert(space)
+                l, chroma, h = (c[i] for i in c._space.indexes())
+                with self.subTest(space=space, name=name):
+                    self.assert_cusp(find_cusp(Color, space, 'srgb', h), [l, chroma])
+
+    def test_against_okhsl(self):
+        """Compare against the Oklab specific approach used in Okhsl."""
+
+        for h in range(0, 360, 3):
+            # The analytical approach does not account for the hue reversal near blue
+            if 262 < h < 265:
+                continue
+            a, b = math.cos(math.radians(h)), math.sin(math.radians(h))
+            with self.subTest(hue=h):
+                self.assert_cusp(
+                    find_cusp(Color, 'oklch', 'srgb', h),
+                    okhsl.find_cusp(a, b, okhsl.LMS_TO_SRGBL, okhsl.SRGBL_COEFF),
+                    places=3
+                )
+
+    def test_in_gamut_boundary(self):
+        """Test that the cusp has the requested hue, is in gamut, and cannot have more chroma."""
+
+        for space in ('oklch', 'lch-d65', 'lchuv', 'ictcp', 'ipt', 'hct'):
+            # Use linear spaces as small errors near zero are greatly exaggerated by some transfer functions
+            for rgb in ('srgb-linear', 'display-p3-linear', 'rec2020-linear'):
+                for h in range(0, 360, 20):
+                    l, c = find_cusp(Color, space, rgb, h)
+                    colors = []
+                    for scale in (1.0, 1.001):
+                        coords = [0.0] * 3
+                        cs = Color.CS_MAP[space]
+                        i = cs.indexes()
+                        coords[i[0]] = l
+                        if cs.is_polar():
+                            coords[i[1]], coords[i[2]] = c * scale, h
+                        else:
+                            coords[i[1]] = c * scale * math.cos(math.radians(h))
+                            coords[i[2]] = c * scale * math.sin(math.radians(h))
+                        colors.append(Color(space, coords))
+                    with self.subTest(space=space, gamut=rgb, hue=h):
+                        self.assertTrue(colors[0].in_gamut(rgb, tolerance=1e-5))
+                        self.assertFalse(colors[1].in_gamut(rgb, tolerance=0))
+
+    def test_rectangular_matches_polar(self):
+        """Test that Lab-ish and LCh-ish forms give the same results."""
+
+        for h in range(0, 360, 30):
+            self.assert_cusp(find_cusp(Color, 'oklab', 'display-p3', h), find_cusp(Color, 'oklch', 'display-p3', h))
+
+    def test_off_edge(self):
+        """Test cases where the cusp is found inside a face, not on the edge of the RGB cube."""
+
+        # Expected values were found by exhaustively searching the RGB surface
+        self.assert_cusp(find_cusp(Color, 'lchuv', 'display-p3', 264.37), [39.28586, 139.80302], places=4)
+        self.assert_cusp(find_cusp(Color, 'lchuv', 'rec2020', 259.37), [39.37568, 142.00931], places=4)
+
+    def test_hue_reversal(self):
+        """Test cases where the path along the RGB edges crosses the hue more than once."""
+
+        # Expected values were found by exhaustively searching the RGB surface
+        self.assert_cusp(find_cusp(Color, 'igpgtg', 'display-p3', 58.37), [0.57573, 0.462848], places=4)
+        self.assert_cusp(find_cusp(Color, 'igpgtg', 'prophoto-rgb', 96.37), [0.83919, 0.733191], places=3)
+
+    def test_hdr(self):
+        """Test that the cusp scales with the size of an HDR gamut."""
+
+        l1, c1 = find_cusp(Color, 'oklch', 'rec2020', 40)
+        l2, c2 = find_cusp(Color, 'oklch', 'rec2100-pq', 40)
+        self.assertAlmostEqual(c1 / l1, c2 / l2, places=5)
+        self.assertAlmostEqual(l2 / l1, (10000 / 203) ** (1 / 3), places=5)
+
+    def test_equivalent_gamuts(self):
+        """Test that spaces that share the same RGB gamut give the same results."""
+
+        expected = find_cusp(Color, 'oklch', 'srgb', 130)
+        for rgb in ('srgb-linear', 'hsl', 'cmy', 'rec709'):
+            with self.subTest(gamut=rgb):
+                self.assert_cusp(find_cusp(Color, 'oklch', rgb, 130), expected)
+
+    def test_coerced_gamut(self):
+        """Test a cylindrical gamut with no RGB space, which should be close to sRGB in this case."""
+
+        self.assert_cusp(find_cusp(Color, 'oklch', 'okhsl', 130), find_cusp(Color, 'oklch', 'srgb', 130), places=2)
+
+    def test_radians(self):
+        """Test that hue is given in the units of the space."""
+
+        c = Color('srgb', [1, 0.5, 0]).convert('msh')
+        l, s = find_cusp(Color, 'msh', 'srgb', c['h'])
+        self.assertGreater(s, c['s'] - 1e-6)
+        self.assertAlmostEqual(Color('msh', [l, s, c['h']]).convert('lab-d65').convert('msh')['h'], c['h'], places=5)
+
+    def test_undefined_hue(self):
+        """Test that an undefined hue is treated as zero."""
+
+        self.assertEqual(find_cusp(Color, 'oklch', 'srgb', math.nan), find_cusp(Color, 'oklch', 'srgb', 0))
+
+    def test_bad_space(self):
+        """Test a space that has no concept of chroma."""
+
+        with self.assertRaises(ValueError):
+            find_cusp(Color, 'srgb', 'srgb', 0)
+
+    def test_bad_gamut(self):
+        """Test a space that does not have a gamut."""
+
+        for rgb in ('xyz-d65', 'oklab'):
+            with self.assertRaises(ValueError):
+                find_cusp(Color, 'oklch', rgb, 0)
+
+    def test_conversion(self):
+        """Test that directly following the conversion chain is the same as converting a color."""
+
+        # Includes chromatic adaptation, Lab-ish spaces, channels in a different order, and HDR
+        for space in ('oklch', 'lab', 'lch', 'hct', 'jzczhz', 'xyb'):
+            for rgb, linear in (
+                ('srgb', 'srgb-linear'), ('prophoto-rgb', 'prophoto-rgb-linear'), ('rec2100-pq', 'rec2100-linear')
+            ):
+                finder = get_cusp_finder(Color, space, rgb)
+                mx = Color(rgb, [1, 1, 1]).convert(linear)[0]
+                for unit in ([1, 0.25, 0], [0, 1, 0.5], [0.75, 0, 1]):
+                    c = Color(linear, [x * mx for x in unit]).convert(space, norm=False)
+                    l, a, b = (c[i] for i in c._space.indexes())
+                    if not c._space.is_polar():
+                        a, b = math.hypot(a, b), math.degrees(math.atan2(b, a))
+                    with self.subTest(space=space, gamut=rgb, unit=unit):
+                        l2, c2, h2 = finder.lch(unit)
+                        self.assertAlmostEqual(l2, l, places=10)
+                        self.assertAlmostEqual(c2, a, places=10)
+                        self.assertAlmostEqual(hue_diff(h2, b), 0, places=9)
+
+    def test_lookup(self):
+        """Test that no segment that crosses a hue is missed when segments are looked up by hue."""
+
+        for space, rgb in (('oklch', 'srgb'), ('igpgtg', 'prophoto-rgb'), ('ipt', 'srgb'), ('lchuv', 'display-p3')):
+            finder = get_cusp_finder(Color, space, rgb)
+            # Include the hues where segments meet and whole degrees
+            hues = [s[3] for s in finder.segments] + list(range(360)) + [x + 0.37 for x in range(360)]
+            for h in hues:
+                expected = [
+                    s for s in finder.segments
+                    if hue_diff(s[3], h) * hue_diff(s[4], h) <= 0 and abs(hue_diff(s[3], h) - hue_diff(s[4], h)) < 180
+                ]
+                found = finder.lookup[math.floor(h) % 360]
+                self.assertTrue(expected)
+                self.assertTrue(all(s in found for s in expected), msg=f'{space} {rgb} {h}')
+
+    def test_hue_wrap(self):
+        """Test that equivalent hues give the same cusp."""
+
+        for h in (0, 0.25, 40, 359.75):
+            expected = find_cusp(Color, 'oklch', 'srgb', h)
+            for offset in (-720, -360, 360, 720):
+                self.assert_cusp(find_cusp(Color, 'oklch', 'srgb', h + offset), expected, places=6)
+
+    def test_tolerance(self):
+        """Test that the hue tolerance does not meaningfully affect the cusp."""
+
+        from coloraide.gamut import tools
+        from unittest import mock
+
+        for space, rgb in (('oklch', 'srgb'), ('jzczhz', 'srgb'), ('ictcp', 'rec2100-pq'), ('ipt', 'display-p3')):
+            finder = get_cusp_finder(Color, space, rgb)
+            for h in range(3, 360, 9):
+                l1, c1 = finder.find(h)
+                with mock.patch.object(tools, 'CUSP_HUE_TOLERANCE', 1e-10):
+                    l2, c2 = finder.find(h)
+                with self.subTest(space=space, gamut=rgb, hue=h):
+                    self.assertLess(abs(l1 - l2) / finder.max_light, 2e-5)
+                    self.assertLess(abs(c1 - c2) / finder.max_light, 2e-5)
+
+
+class TestAdaptiveLightness(util.ColorAsserts, unittest.TestCase):
+    """Test adaptive lightness."""
+
+    OPTIONS = {'adaptive': 0.5}
+
+    def test_formula(self):
+        """Test the calculation of the lightness anchor."""
+
+        for cusp in (0.25, 0.5, 0.9):
+            # No change if there is no chroma, or if the lightness is already the same as the cusp
+            for l in (0.0, 0.2, 0.6, 1.0):
+                self.assertAlmostEqual(adaptive_hue_dependent(l, 0.0, cusp, 0.5), l)
+            self.assertAlmostEqual(adaptive_hue_dependent(cusp, 0.4, cusp, 0.5), cusp)
+
+            # More chroma, or a larger factor, moves the anchor closer to the cusp, but never past it
+            for l in (0.0, 1.0):
+                steps = ((0.1, 0.5), (0.4, 0.5), (0.4, 5), (4, 50))
+                anchors = [adaptive_hue_dependent(l, c, cusp, a) for c, a in steps]
+                distance = [abs(x - cusp) for x in anchors]
+                self.assertEqual(distance, sorted(distance, reverse=True))
+                self.assertTrue(all((x - cusp) * (l - cusp) > 0 for x in anchors))
+
+    def test_approaches_cusp(self):
+        """Test that a very large factor sends an extremely chromatic color towards the cusp's lightness."""
+
+        for method in ('raytrace', 'minde-chroma'):
+            for h in (30, 110, 200, 300):
+                cusp = find_cusp(Color, 'oklch', 'srgb', h)
+                options = {'method': method, 'adaptive': 1000}
+                if method == 'minde-chroma':
+                    options['jnd'] = 0
+                for l in (0.35, 0.95):
+                    c = Color('oklch', [l, 5, h]).fit('srgb', **options).convert('oklch')
+                    with self.subTest(method=method, hue=h, lightness=l):
+                        self.assertAlmostEqual(c['l'], cusp[0], delta=0.03)
+                        self.assertAlmostEqual(c['c'], cusp[1], delta=0.03)
+
+    def test_methods_agree(self):
+        """Test that ray trace and MINDE chroma, with no JND, give similar results in SDR and HDR."""
+
+        for pspace in ('oklch', 'oklab', 'lch-d65', 'lab-d65', 'ictcp'):
+            for rgb in ('srgb', 'display-p3', 'rec2100-pq'):
+                for h in range(0, 360, 45):
+                    c = Color('oklch', [0.7, 0.45, h])
+                    with self.subTest(pspace=pspace, gamut=rgb, hue=h):
+                        a = c.clone().fit(rgb, method='raytrace', pspace=pspace, **self.OPTIONS)
+                        b = c.clone().fit(rgb, method='minde-chroma', pspace=pspace, jnd=0, **self.OPTIONS)
+                        self.assertTrue(a.in_gamut(rgb, tolerance=1e-6))
+                        self.assertLess(a.delta_e(b, method='ok'), 0.02)
+
+    def test_no_cusp(self):
+        """Test that adaptive lightness is ignored if the gamut cannot be treated as an RGB gamut."""
+
+        from coloraide.spaces import Space, Luminant
+        from coloraide.channels import Channel
+
+        class Box(Luminant, Space):
+            """A bounded space that is not RGB and cannot be coerced to RGB."""
+
+            BASE = 'oklab'
+            NAME = 'test-box'
+            SERIALIZE = ('--test-box',)
+            CHANNELS = (
+                Channel('l', 0.0, 1.0, bound=True),
+                Channel('a', -0.1, 0.1, bound=True),
+                Channel('b', -0.1, 0.1, bound=True)
+            )
+            WHITE = Color.CS_MAP['oklab'].WHITE
+
+            def to_base(self, coords):
+                """To Oklab."""
+
+                return coords
+
+            def from_base(self, coords):
+                """From Oklab."""
+
+                return coords
+
+        class Custom(Color):
+            """Custom color class."""
+
+        Custom.register(Box())
+        for method in ('raytrace', 'minde-chroma'):
+            c = Custom('oklch', [0.8, 0.3, 40])
+            self.assertColorEqual(
+                c.clone().fit('test-box', method=method, **self.OPTIONS),
+                c.clone().fit('test-box', method=method)
+            )
+
+    def test_unusable_cusp(self):
+        """Test that adaptive lightness is ignored if the cusp is not between black and white."""
+
+        # The cusp has a negative lightness in both of these cases
+        for pspace, rgb, hue, color in (
+            ('orgb', 'rec2020', 185, Color('orgb', [0.5, *alg.polar_to_rect(1.5, 185)])),
+            ('oklch', 'aces2065-1', 240, Color('oklch', [0.5, 1, 240]))
+        ):
+            self.assertLess(find_cusp(Color, pspace, rgb, hue)[0], 0)
+            self.assertFalse(color.in_gamut(rgb))
+            for method in ('raytrace', 'minde-chroma'):
+                with self.subTest(pspace=pspace, gamut=rgb, method=method):
+                    self.assertColorEqual(
+                        color.clone().fit(rgb, method=method, pspace=pspace, **self.OPTIONS),
+                        color.clone().fit(rgb, method=method, pspace=pspace)
+                    )
