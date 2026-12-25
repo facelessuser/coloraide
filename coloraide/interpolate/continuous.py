@@ -214,7 +214,7 @@ class InterpolatorContinuous(Interpolator[AnyColor]):
             # Replace all undefined values that occurred prior to
             # finding the current defined value that have not been backfilled
             if backfill is not None and last is not None:
-                point = (len(coords) - backfill)
+                point = 1 / (len(coords) - backfill)
                 for e, c in enumerate(coords[backfill:], 1):
                     # For hue longer, we need to simulate the behavior of resolving undefined hue before fix-up
                     if is_longer and hue_index == i:

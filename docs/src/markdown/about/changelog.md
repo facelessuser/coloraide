@@ -20,6 +20,8 @@ icon: lucide/scroll-text
     it failed to converge, most notably with dark blues in Luv/LCH~uv~. Such cases are now detected and solved directly.
 -   **FIX**: `algebra.arange()` with floats no longer drops the last value in cases such as `arange(0.0, 10.0, 3.0)`
     or `arange(2.5)`. A step of zero, a NaN argument, or an infinite `start` or `stop` now raises an error.
+-   **FIX**: `continuous` interpolation, and the spline interpolations derived from it, no longer spin the hue through
+    many extra turns when using `longer` hue fix-ups and the last two or more colors have undefined hues.
 
 ## 8.18
 
