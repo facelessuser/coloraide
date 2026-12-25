@@ -1441,6 +1441,12 @@ class TestAlgebra(unittest.TestCase):
         self.assertEqual(alg.round_to(1.00003456, -1, 'sigfig'), 1.00003456)
         self.assertEqual(alg.round_to(1.00003456, 0, 'sigfig'), 1.0)
 
+    def test_round_bad_mode(self):
+        """Test that the error for a bad rounding mode names the mode."""
+
+        with self.assertRaisesRegex(ValueError, "Unknown rounding mode 'bad'"):
+            alg.round_to(4.567, 2, 'bad')
+
     def test_rounding_to_decimal_place(self):
         """Test round to specific decimal places."""
 
