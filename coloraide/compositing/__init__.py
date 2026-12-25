@@ -69,8 +69,7 @@ def compose(
     if not colors:  # pragma: no cover
         raise ValueError('At least one color is required for compositing.')
 
-    # If we are doing non-separable, we are converting to a special space that
-    # can only be done from sRGB, so we have to force sRGB anyway.
+    # Default to sRGB, but any RGB-ish space can be used, even with non-separable blend modes.
     if space is None:
         space = 'srgb'
     if out_space is None:

@@ -268,6 +268,51 @@ class TestBlendModes(util.ColorAsserts, unittest.TestCase):
                     Color('srgb', [expected] * 3)
                 )
 
+    def test_dodge_burn_backdrop_noise(self):
+        """Test that a backdrop that is just inside the limit due to noise is treated as being at the limit."""
+
+        for blend, source, limit, noisy in (
+            ('color-dodge', 1, 0, 1e-15),
+            ('color-dodge', 1, 0, 1e-5),
+            ('color-burn', 0, 1, 1 - 1e-15),
+            ('color-burn', 0, 1, 1 - 1e-5)
+        ):
+            with self.subTest(blend=blend, noisy=noisy):
+                self.assertColorEqual(
+                    Color.layer([Color('srgb', [source] * 3), Color('srgb', [noisy] * 3)], blend=blend),
+                    Color('srgb', [limit] * 3)
+                )
+
+        # Dark and light colors that are not noise should still be blended
+        self.assertColorEqual(
+            Color.layer(['white', Color('srgb', [1 / 255] * 3)], blend='color-dodge'),
+            Color('white')
+        )
+        self.assertColorEqual(
+            Color.layer(['black', Color('srgb', [254 / 255] * 3)], blend='color-burn'),
+            Color('black')
+        )
+        self.assertColorEqual(
+            Color.layer(['white', Color('srgb', [1 / 255] * 3)], blend='color-dodge', space='srgb-linear'),
+            Color('color(srgb-linear 1 1 1)')
+        )
+
+    def test_backdrop_and_source_conversion_noise(self):
+        """Test that converting colors does not change the result."""
+
+        colors = ('white', 'black', 'gray', 'red', 'lime', 'blue', 'yellow', 'cyan', 'magenta', 'orange')
+        for blend in ('color-dodge', 'color-burn', 'hue', 'saturation'):
+            for space in ('oklab', 'oklch', 'lab', 'lch', 'display-p3', 'xyz-d65', 'srgb-linear', 'rec2020'):
+                with self.subTest(blend=blend, space=space):
+                    for source in colors:
+                        for backdrop in colors:
+                            self.assertColorEqual(
+                                Color.layer(
+                                    [Color(source).convert(space), Color(backdrop).convert(space)], blend=blend
+                                ),
+                                Color.layer([source, backdrop], blend=blend)
+                            )
+
     def test_difference(self):
         """Test difference."""
 
@@ -382,6 +427,23 @@ class TestBlendModes(util.ColorAsserts, unittest.TestCase):
         self.assertColorEqual(r5, Color('rgb(255 169.78 210.83)'))
         self.assertColorEqual(r6, Color('rgb(116.28 232.08 255)'))
         self.assertColorEqual(r7, Color('rgb(148.51 219.65 233.73)'))
+
+    def test_hue_saturation_achromatic_noise(self):
+        """Test that noise in achromatic colors is not treated as a hue."""
+
+        noisy = Color('srgb', [0.5, 0.5 + 1e-15, 0.5 - 1e-15])
+
+        for blend, layers, expected in (
+            ('hue', [noisy, 'orange'], ['color(srgb 0.5 0.5 0.5)', 'orange']),
+            ('saturation', ['red', noisy], ['red', 'color(srgb 0.5 0.5 0.5)'])
+        ):
+            with self.subTest(blend=blend):
+                result = Color.layer(layers, blend=blend)
+                self.assertColorEqual(result, Color.layer(expected, blend=blend))
+                self.assertTrue(result.is_achromatic())
+
+        # Colors that are nearly achromatic, but not noise, should still have a hue
+        self.assertFalse(Color.layer(['rgb(128 127 127)', 'orange'], blend='hue').is_achromatic())
 
     def test_saturation(self):
         """Test hue."""
