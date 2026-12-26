@@ -7,6 +7,8 @@ icon: lucide/scroll-text
 
 -   **FIX**: ∆E^\*^~94~ and ∆E^\*^~cmc~ no longer fail with an error when comparing colors that are practically the
     same.
+-   **FIX**: Fitting a color to a special gamut (`pointer-gamut`, `macadam-limits`, or `visible-spectrum`) with
+    `method='clip'` no longer fails with an error. Special gamuts use their own fitting approach and ignore `method`.
 
 ## 8.19
 

@@ -1044,14 +1044,14 @@ class Color(metaclass=ColorMeta):
         if method is None:
             method = self.FIT
 
-        # Dedicated clip method.
-        if method == 'clip':
-            return self.clip(space)
-
         # Handle special gamut requests
         if space in self.GAMUT_MAP:
             cast('Self', self.GAMUT_MAP[space].fit(self, method=method, **kwargs))
             return self
+
+        # Dedicated clip method.
+        if method == 'clip':
+            return self.clip(space)
 
         # If within gamut, just normalize hue range by calling clip.
         if self.in_gamut(space, tolerance=0):
