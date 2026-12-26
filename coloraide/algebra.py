@@ -6780,8 +6780,10 @@ def flip(
             if indexes[count] != i:
                 indexes[count] = i
                 indexes[count + 1:] = [-1] * (end - count)
+            # The innermost list has already been transformed and may be empty.
+            if count < end:
+                t = t[i]
             count += 1
-            t = t[i]
     return m
 
 
@@ -6929,6 +6931,8 @@ def roll(
             if indexes[count] != i:
                 indexes[count] = i
                 indexes[count + 1:] = [-1] * (end - count)
+            # The innermost list has already been transformed and may be empty.
+            if count < end:
+                t = t[i]
             count += 1
-            t = t[i]
     return m

@@ -3,6 +3,10 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
+## Unreleased
+
+-   **FIX**: `algebra.flip()` and `algebra.roll()` now preserve the shape of arrays with an empty last axis.
+
 ## 8.19
 
 -   **NEW**: Add new spaces: `evenlab`, `evenlch`, and `evenlab-uniform`.
