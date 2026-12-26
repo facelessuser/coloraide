@@ -200,3 +200,19 @@ tones can be used, and tones can be measured with the lightness of different spa
 The Python code that reproduces the palette is provided.
 
 [Try it out](../examples/tonal.html){target="_blank" rel="noopener"}
+
+## Paint Mixing
+
+![Paint Mixing](../images/paint-mixing-demo.png)
+
+Blue and yellow paint make green, but blue and yellow light do not. Paint on one sheet, and a second one gets the same
+strokes, but with the colors mixed as light, in sRGB, or in Oklab. Paint stays wet, so colors mix wherever they touch,
+and they can also be smeared or wiped off.
+
+Move the pin to see how much of each paint is in a mix, and what it reflects. Pick any color to get a recipe for it, and
+compare the mixes of every pair of paints. The paints can be changed to any color. What they reflect is estimated from
+their color, so real paints may mix differently.
+
+The Python code that reproduces the mix at the pin is provided.
+
+[Try it out](../examples/paint_mixing.html){target="_blank" rel="noopener"}
