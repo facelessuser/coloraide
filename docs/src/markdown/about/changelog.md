@@ -21,6 +21,7 @@ icon: lucide/scroll-text
 -   **FIX**: Fix swapped defaults in Rec. 2100 HLG black level lift function.
 -   **FIX**: Ray trace gamut mapping with adaptive lightness could return colors far from the chroma reduction path when
     it failed to converge, most notably with dark blues in Luv/LCH~uv~. Such cases are now detected and solved directly.
+-   **FIX**: `algebra.flip()` and `algebra.roll()` now preserve the shape of arrays with an empty last axis.
 -   **FIX**: `algebra.arange()` with floats no longer drops the last value in cases such as `arange(0.0, 10.0, 3.0)`
     or `arange(2.5)`. A step of zero, a NaN argument, or an infinite `start` or `stop` now raises an error.
 -   **FIX**: `continuous` interpolation, and the spline interpolations derived from it, no longer spin the hue through

@@ -4473,6 +4473,14 @@ class TestAlgebra(unittest.TestCase):
         with self.assertRaises(ValueError):
             alg.flip(m, 3)
 
+    def test_flip_empty_axes(self):
+        """Keep the shape when flipping arrays with no entries along the last axis."""
+
+        for data in ([], [[], []], [[[], []], [[], []]]):
+            for axis in (None, 0, -1):
+                with self.subTest(data=data, axis=axis):
+                    self.assertEqual(alg.flip(data, axis=axis), data)
+
     def test_flipud(self):
         """Test flip on axis 0."""
 
@@ -4563,6 +4571,14 @@ class TestAlgebra(unittest.TestCase):
             [[8, 9, 5, 6, 7],
              [3, 4, 0, 1, 2]]
         )
+
+    def test_roll_empty_axes(self):
+        """Keep the shape when rolling arrays with no entries along the last axis."""
+
+        for data in ([], [[], []], [[[], []], [[], []]]):
+            for axis in (0, -1, (0, -1)):
+                with self.subTest(data=data, axis=axis):
+                    self.assertEqual(alg.roll(data, 1, axis=axis), data)
 
     def test_ndenumerate(self):
         """Test N-D array enumeration."""
