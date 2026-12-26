@@ -3,6 +3,11 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
+## 8.19.1
+
+-   **FIX**: ∆E^\*^~94~ and ∆E^\*^~cmc~ no longer fail with an error when comparing colors that are practically the
+    same.
+
 ## 8.19
 
 -   **NEW**: Add new spaces: `evenlab`, `evenlch`, and `evenlab-uniform`.

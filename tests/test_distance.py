@@ -990,6 +990,12 @@ class TestDistanceSpecificCases(util.ColorAsserts, unittest.TestCase):
         with self.assertRaises(ValueError):
             Color('red').delta_e('orange', method="94", space="oklab")
 
+    def test_94_nearly_identical(self):
+        """Test 94 does not fail when rounding makes the hue difference negative."""
+
+        color = Color('#66b132')
+        self.assertCompare(color.delta_e(color.convert('oklch'), method="94"), 0)
+
     def test_2000_bad_space(self):
         """Test 2000 bad space."""
 
@@ -1001,6 +1007,12 @@ class TestDistanceSpecificCases(util.ColorAsserts, unittest.TestCase):
 
         with self.assertRaises(ValueError):
             Color('red').delta_e('orange', method="cmc", space="oklab")
+
+    def test_cmc_nearly_identical(self):
+        """Test CMC does not fail when rounding makes the hue difference negative."""
+
+        color = Color('#66b132')
+        self.assertCompare(color.delta_e(color.convert('oklch'), method="cmc"), 0)
 
 
 class TestClosest(util.ColorAsserts, unittest.TestCase):
