@@ -16,7 +16,8 @@
 > `g`  | [0, 1]
 > `b`  | [0, 1]
 
-![Rec. 2020](../images/rec2020.png)
+![Rec. 2020](../images/rec2020.png#only-dark)
+![Rec. 2020](../images/rec2020-light.png#only-light)
 //// figure-caption
 CIE 1931 xy Chromaticity -- Rec. 2100 Chromaticities (Same as Rec. 2020)
 ////

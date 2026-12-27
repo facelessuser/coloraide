@@ -18,7 +18,8 @@
 >
 > ^\*^ Space is not bound to the range and is only used as a reference to define percentage inputs/outputs.
 
-![Helmgen](../images/helmgen-3d.png)
+![Helmgen](../images/helmgen-3d.png#only-dark)
+![Helmgen](../images/helmgen-3d-light.png#only-light)
 //// figure-caption
 The sRGB gamut represented within the Helmgen color space.
 ////

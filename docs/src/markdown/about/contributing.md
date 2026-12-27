@@ -59,25 +59,36 @@ to improve the documentation.
 ### Diagrams
 
 Most diagrams in the documentation are generated with [ColorAide Explorer][coloraide-explorer]. Each one is described by
-a scene in `docs/scenes`, and the image in `docs/src/markdown/images` has the same name as its scene. A Chromium based
-browser or Firefox is needed to draw them.
+a scene in `docs/scenes`, and the image in `docs/src/markdown/images` has the same name as its scene. A second image,
+which ends with `-light`, is shown when the documentation uses its light theme. A Chromium based browser or Firefox is
+needed to draw them.
 
 ```
-pip install "coloraide-explorer>=0.1.0a2"
+pip install "coloraide-explorer>=0.1.0a3"
 ```
 
 Run the commands from the root of the project and with `python3 -m`, so that the local version of ColorAide is used.
 
-To generate a single diagram:
+To generate a single diagram for both themes:
 
 ```
-python3 -m coloraide_explorer render docs/scenes/oklab-3d.json -o docs/src/markdown/images/oklab-3d.png
+python3 -m coloraide_explorer render docs/scenes/oklab-3d.json -o docs/src/markdown/images --theme dark
+python3 -m coloraide_explorer render docs/scenes/oklab-3d.json -o docs/src/markdown/images --theme light --suffix=-light
 ```
 
 To generate all of them:
 
 ```
-python3 -m coloraide_explorer render --all --scenes docs/scenes -o docs/src/markdown/images
+python3 -m coloraide_explorer render --all --scenes docs/scenes -o docs/src/markdown/images --theme dark
+python3 -m coloraide_explorer render --all --scenes docs/scenes -o docs/src/markdown/images --theme light --suffix=-light
+```
+
+If a color in a scene only works for one of the themes, turn on "Per theme" next to it to have one for each. In a page,
+add both images right after each other:
+
+```
+![Oklab](../images/oklab-3d.png#only-dark)
+![Oklab](../images/oklab-3d-light.png#only-light)
 ```
 
 To view and edit scenes in the browser:

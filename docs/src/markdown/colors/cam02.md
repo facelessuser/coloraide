@@ -19,7 +19,8 @@
 > ^\*^ Space is not bound to the range and is only used as a reference to define percentage inputs/outputs in
 > relation to the Display P3 color space.
 
-![CAM02 JMh](../images/cam02-jmh-3d.png)
+![CAM02 JMh](../images/cam02-jmh-3d.png#only-dark)
+![CAM02 JMh](../images/cam02-jmh-3d-light.png#only-light)
 //// figure-caption
 The sRGB gamut represented within the CAM02 JMh color space.
 ////

@@ -18,7 +18,8 @@
 >
 > ^\*^ Range denotes _in gamut_ colors, but the color space supports an extended range beyond the gamut.
 
-![sRGB](../images/srgb.png)
+![sRGB](../images/srgb.png#only-dark)
+![sRGB](../images/srgb-light.png#only-light)
 
 //// figure-caption
 CIE 1931 xy Chromaticity -- sRGB Chromaticities

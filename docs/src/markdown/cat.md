@@ -18,7 +18,8 @@ illuminant that clarifies the assumed lighting for the given space. For instance
 illuminant of D65 (light in the shade - no direct sunlight - at noon). On the other hand, the ProPhoto RGB space uses a
 D50 illuminant (direct sunlight at noon).
 
-![White Point Compare](images/whitepoint-compare.png)
+![White Point Compare](images/whitepoint-compare.png#only-dark)
+![White Point Compare](images/whitepoint-compare-light.png#only-light)
 
 When translating a color from one illuminant to another, it is desirable to ensure that the color under the original
 illuminant appears as it should under the new illuminant, just as it would in real life. CATs are used to predict

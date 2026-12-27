@@ -129,7 +129,8 @@ ColorAide currently supports 7 theorized color harmonies: [monochromatic](#monoc
 [triadic](#triadic), [square](#tetradic-square), and [rectangular](#tetradic-rectangular). By default, all color
 harmonies are calculated with the perceptually uniform OkLCh color space, but other color spaces can be used if desired.
 
-![OkLCh Color Wheel](images/oklch-color-wheel.png)
+![OkLCh Color Wheel](images/oklch-color-wheel.png#only-dark)
+![OkLCh Color Wheel](images/oklch-color-wheel-light.png#only-light)
 
 ### Monochromatic
 
@@ -140,7 +141,8 @@ white and black via ∆E~2000~.
 The number of colors returned by the monochromatic harmony can be controlled via the `count` parameter, 5 being the
 default.
 
-![Harmony Monochromatic](images/harmony-mono.png)
+![Harmony Monochromatic](images/harmony-mono.png#only-dark)
+![Harmony Monochromatic](images/harmony-mono-light.png#only-light)
 
 ```py play
 Steps(Color('red').harmony('mono'))
@@ -155,7 +157,8 @@ Steps(Color('red').harmony('mono', count=8))
 
 Complementary harmonies use a dyad of colors at opposite ends of the color wheel.
 
-![Harmony Complementary](images/harmony-complement.png)
+![Harmony Complementary](images/harmony-complement.png#only-dark)
+![Harmony Complementary](images/harmony-complement-light.png#only-light)
 
 ```py play
 Steps(Color('red').harmony('complement'))
@@ -166,7 +169,8 @@ Steps(Color('red').harmony('complement'))
 Split Complementary is similar to complementary, but actually uses a triad of colors. Instead of just choosing one
 complement, it splits and chooses two colors on the opposite side that are close, but not adjacent.
 
-![Harmony Split Complementary](images/harmony-split-complement.png)
+![Harmony Split Complementary](images/harmony-split-complement.png#only-dark)
+![Harmony Split Complementary](images/harmony-split-complement-light.png#only-light)
 
 ```py play
 Steps(Color('red').harmony('split'))
@@ -176,7 +180,8 @@ Steps(Color('red').harmony('split'))
 
 Analogous harmonies consist of 3 adjacent colors.
 
-![Harmony Analogous](images/harmony-analogous.png)
+![Harmony Analogous](images/harmony-analogous.png#only-dark)
+![Harmony Analogous](images/harmony-analogous-light.png#only-light)
 
 ```py play
 Steps(Color('red').harmony('analogous'))
@@ -187,7 +192,8 @@ Steps(Color('red').harmony('analogous'))
 Triadic draws an equilateral triangle between 3 colors on the color wheel. For instance, the primary colors have triadic
 harmony.
 
-![Harmony Triadic](images/harmony-triadic.png)
+![Harmony Triadic](images/harmony-triadic.png#only-dark)
+![Harmony Triadic](images/harmony-triadic-light.png#only-light)
 
 ```py play
 Steps(Color('red').harmony('triad'))
@@ -198,7 +204,8 @@ Steps(Color('red').harmony('triad'))
 Tetradic color harmonies refer to a group of four colors. One tetradic color harmony can be found by drawing a square
 between four colors on the color wheel.
 
-![Harmony Tetradic](images/harmony-tetradic.png)
+![Harmony Tetradic](images/harmony-tetradic.png#only-dark)
+![Harmony Tetradic](images/harmony-tetradic-light.png#only-light)
 
 ```py play
 Steps(Color('red').harmony('square'))
@@ -209,7 +216,8 @@ Steps(Color('red').harmony('square'))
 The rectangular tetradic harmony is very similar to the square tetradic harmony except that it draws a rectangle between
 four colors instead of a square.
 
-![Harmony Tetradic Rectangular](images/harmony-tetradic-rect.png)
+![Harmony Tetradic Rectangular](images/harmony-tetradic-rect.png#only-dark)
+![Harmony Tetradic Rectangular](images/harmony-tetradic-rect-light.png#only-light)
 
 ```py play
 Steps(Color('red').harmony('rectangle'))

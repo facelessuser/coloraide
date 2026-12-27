@@ -18,7 +18,8 @@
 >
 > ^\*^ Range denotes _in gamut_ colors, but the color space supports an extended range beyond the gamut.
 
-![CMY](../images/cmy-3d.png)
+![CMY](../images/cmy-3d.png#only-dark)
+![CMY](../images/cmy-3d-light.png#only-light)
 //// figure-caption
 The sRGB gamut represented within the CMY color space.
 ////

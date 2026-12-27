@@ -16,7 +16,8 @@
 > `s`  | [0, 100]
 > `l`  | [0, 100]
 
-![HSLuv 3D](../images/hsluv-3d.png)
+![HSLuv 3D](../images/hsluv-3d.png#only-dark)
+![HSLuv 3D](../images/hsluv-3d-light.png#only-light)
 //// figure-caption
 HSLuv color space in 3D
 ////

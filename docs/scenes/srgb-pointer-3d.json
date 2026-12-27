@@ -15,7 +15,10 @@
       "type": "gamut",
       "gamut": "srgb",
       "style": "wire",
-      "color": "#aaaaaa"
+      "color": {
+        "dark": "#aaaaaa",
+        "light": "#555555"
+      }
     }
   ]
 }

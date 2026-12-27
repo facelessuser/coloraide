@@ -18,7 +18,8 @@
 >
 > ^\*^ Space is not bound to the range and is only used as a reference to define percentage inputs/outputs.
 
-![IPT](../images/ipt-3d.png)
+![IPT](../images/ipt-3d.png#only-dark)
+![IPT](../images/ipt-3d-light.png#only-light)
 //// figure-caption
 The sRGB gamut represented within the IPT color space.
 ////
