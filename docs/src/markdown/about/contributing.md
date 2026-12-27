@@ -55,3 +55,38 @@ Pull requests are welcome, and a great way to help fix bugs and add new features
 A ton of time has been spent not only creating and supporting this tool and related extensions, but also spent making
 this documentation.  If you feel it is still lacking, show your appreciation for the tool and/or extensions by helping
 to improve the documentation.
+
+### Diagrams
+
+Most diagrams in the documentation are generated with [ColorAide Explorer][coloraide-explorer]. Each one is described by
+a scene in `docs/scenes`, and the image in `docs/src/markdown/images` has the same name as its scene. A Chromium based
+browser or Firefox is needed to draw them.
+
+```
+pip install "coloraide-explorer>=0.1.0a2"
+```
+
+Run the commands from the root of the project and with `python3 -m`, so that the local version of ColorAide is used.
+
+To generate a single diagram:
+
+```
+python3 -m coloraide_explorer render docs/scenes/oklab-3d.json -o docs/src/markdown/images/oklab-3d.png
+```
+
+To generate all of them:
+
+```
+python3 -m coloraide_explorer render --all --scenes docs/scenes -o docs/src/markdown/images
+```
+
+To view and edit scenes in the browser:
+
+```
+python3 -m coloraide_explorer explore --scenes docs/scenes
+```
+
+Drawing on a different computer or in a different browser can cause tiny differences, so only commit the images that
+were meant to change.
+
+[coloraide-explorer]: https://github.com/facelessuser/coloraide-explorer
