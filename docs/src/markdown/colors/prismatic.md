@@ -20,9 +20,10 @@
 > `b`  | [0, 1]
 ////
 
-![Prismatic](../images/prismatic.png)
+![Prismatic](../images/diagrams/prismatic.png#only-dark)
+![Prismatic](../images/diagrams/prismatic-light.png#only-light)
 //// figure-caption
-Prismatic Illustrations
+A cross section of the sRGB gamut in Prismatic. Blue is what remains of one after red and green.
 ////
 
 The Prismatic model introduces a simple transform of the RGB color cube into a light/dark dimension and a 2D hue. The

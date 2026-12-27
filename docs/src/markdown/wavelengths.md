@@ -32,8 +32,8 @@ horseshoe shape of the spectrum. The intersection on that line would be the domi
 extended in the opposite direction, the intersection on the other side of the spectral locus would be the complementary
 wavelength.
 
-![Dominant and Complementary Wavelength](./images/dominant-wavelength-cyan.png#only-dark)
-![Dominant and Complementary Wavelength](./images/dominant-wavelength-cyan-light.png#only-light)
+![Dominant and Complementary Wavelength](./images/diagrams/dominant-wavelength-cyan.png#only-dark)
+![Dominant and Complementary Wavelength](./images/diagrams/dominant-wavelength-cyan-light.png#only-light)
 /// figure-caption
 Cyan has a dominant wavelength of 491 nm. On the other side of the white point is its complementary wavelength of
 611 nm.
@@ -47,8 +47,8 @@ Colors in the direction of the bottom line, often referred to as the "line of pu
 wavelength because purples cannot be defined by a pure wavelength because they do not represent monochromatic light. In
 these cases, the complementary wavelength is used. They are denoted with a negative sign.
 
-![Dominant and Complementary Wavelength](./images/dominant-wavelength-magenta.png#only-dark)
-![Dominant and Complementary Wavelength](./images/dominant-wavelength-magenta-light.png#only-light)
+![Dominant and Complementary Wavelength](./images/diagrams/dominant-wavelength-magenta.png#only-dark)
+![Dominant and Complementary Wavelength](./images/diagrams/dominant-wavelength-magenta-light.png#only-light)
 /// figure-caption
 Magenta is in the direction of the "line of purples", so it is described by its complementary wavelength of 549 nm,
 which is given as -549 nm.

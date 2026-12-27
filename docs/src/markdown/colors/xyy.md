@@ -18,8 +18,8 @@
 >
 > ^\*^ Space is not bound to the range and is used to define percentage inputs/outputs.
 
-![xyY](../images/xyy-3d.png#only-dark)
-![xyY](../images/xyy-3d-light.png#only-light)
+![xyY](../images/diagrams/xyy-3d.png#only-dark)
+![xyY](../images/diagrams/xyy-3d-light.png#only-light)
 //// figure-caption
 The sRGB gamut represented within the xyY color space.
 ////

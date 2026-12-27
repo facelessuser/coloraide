@@ -18,8 +18,8 @@
 >
 > ^\*^ Space is not bound to the above, defined range but represents a practical range for HDR color spaces.
 
-![ICtCp](../images/ictcp-3d.png#only-dark)
-![ICtCp](../images/ictcp-3d-light.png#only-light)
+![ICtCp](../images/diagrams/ictcp-3d.png#only-dark)
+![ICtCp](../images/diagrams/ictcp-3d-light.png#only-light)
 //// figure-caption
 The sRGB gamut represented within the ICtCp color space.
 ////

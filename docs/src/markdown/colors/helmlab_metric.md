@@ -18,8 +18,8 @@
 >
 > ^\*^ Space is not bound to the range and is only used as a reference to define percentage inputs/outputs.
 
-![Helmlab Metric](../images/helmlab-metric-3d.png#only-dark)
-![Helmlab Metric](../images/helmlab-metric-3d-light.png#only-light)
+![Helmlab Metric](../images/diagrams/helmlab-metric-3d.png#only-dark)
+![Helmlab Metric](../images/diagrams/helmlab-metric-3d-light.png#only-light)
 //// figure-caption
 The sRGB gamut represented within the Helmlab Metric color space.
 ////

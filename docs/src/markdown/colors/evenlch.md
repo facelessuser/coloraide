@@ -18,8 +18,8 @@
 >
 > ^\*^ Space is not bound to the range and is only used as a reference to define percentage inputs/outputs.
 
-![Evenlch](../images/evenlch-3d.png#only-dark)
-![Evenlch](../images/evenlch-3d-light.png#only-light)
+![Evenlch](../images/diagrams/evenlch-3d.png#only-dark)
+![Evenlch](../images/diagrams/evenlch-3d-light.png#only-light)
 //// figure-caption
 The sRGB gamut represented within the Evenlch color space.
 ////

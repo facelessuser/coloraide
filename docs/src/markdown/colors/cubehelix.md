@@ -20,8 +20,8 @@
 > saturation will be valid in the sRGB gamut. As seen in the 3D rendering, while the coordinates are cylindrical, the
 > shape of the space within a given gamut may not be a perfect cylinder.
 
-![Cubehelix](../images/cubehelix-3d.png#only-dark)
-![Cubehelix](../images/cubehelix-3d-light.png#only-light)
+![Cubehelix](../images/diagrams/cubehelix-3d.png#only-dark)
+![Cubehelix](../images/diagrams/cubehelix-3d-light.png#only-light)
 //// figure-caption
 The sRGB gamut represented within the Cubehelix color space.
 ////
@@ -44,8 +44,8 @@ Color.interpolate([c1, c2], space='cubehelix', hue='specified')
 
 Viewing the interpolation in 3D, we can see the spiraling of colors that gave the color scheme the name Cubehelix.
 
-![Cubehelix Interpolation](../images/cubehelix-interpolation.png#only-dark)
-![Cubehelix Interpolation](../images/cubehelix-interpolation-light.png#only-light)
+![Cubehelix Interpolation](../images/diagrams/cubehelix-interpolation.png#only-dark)
+![Cubehelix Interpolation](../images/diagrams/cubehelix-interpolation-light.png#only-light)
 /// figure-caption
 The default cubehelix color scheme in 3D.
 ///

@@ -127,6 +127,9 @@ venv.bak/
 # mkdocs documentation
 /site
 
+# Diagrams that are drawn when the documentation is built
+/docs/src/markdown/images/diagrams/
+
 # mypy
 .mypy_cache/
 .dmypy.json

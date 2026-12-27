@@ -11,31 +11,31 @@ the full spectrum of visible color. Over time, there have been multiple approach
 common being: CIE 1931, CIE 1960, or CIE 1976.
 
 /// tab | 1931 xy Chromaticity Diagram
-![1931 xy Diagram](images/1931-xy.png#only-dark)
-![1931 xy Diagram](images/1931-xy-light.png#only-light)
+![1931 xy Diagram](images/diagrams/1931-xy.png#only-dark)
+![1931 xy Diagram](images/diagrams/1931-xy-light.png#only-light)
 ///
 
 /// tab | 1960 uv Chromaticity Diagram
-![1960 uv Diagram](images/1960-uv.png#only-dark)
-![1960 uv Diagram](images/1960-uv-light.png#only-light)
+![1960 uv Diagram](images/diagrams/1960-uv.png#only-dark)
+![1960 uv Diagram](images/diagrams/1960-uv-light.png#only-light)
 ///
 
 /// tab | 1976 u'v' Chromaticity Diagram
-![1976 u'v' Diagram](images/1976-uv.png#only-dark)
-![1976 u'v' Diagram](images/1976-uv-light.png#only-light)
+![1976 u'v' Diagram](images/diagrams/1976-uv.png#only-dark)
+![1976 u'v' Diagram](images/diagrams/1976-uv-light.png#only-light)
 ///
 
 Chromaticity coordinates are an important part of color science and are often used to define characteristics of color
 spaces, including gamuts and white points. This is often why depictions of white points and gamuts are overlaid onto
 chromaticity diagrams.
 
-![sRGB Gamut](images/srgb.png#only-dark)
-![sRGB Gamut](images/srgb-light.png#only-light)
+![sRGB Gamut](images/diagrams/srgb.png#only-dark)
+![sRGB Gamut](images/diagrams/srgb-light.png#only-light)
 
 When combined with luminance, we can add depth when viewing a gamut within the chromaticity space.
 
-![sRGB Gamut 3D](images/xyy-3d.png#only-dark)
-![sRGB Gamut 3D](images/xyy-3d-light.png#only-light)
+![sRGB Gamut 3D](images/diagrams/xyy-3d.png#only-dark)
+![sRGB Gamut 3D](images/diagrams/xyy-3d-light.png#only-light)
 
 ## Getting Chromaticity Coordinates
 

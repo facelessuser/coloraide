@@ -16,8 +16,8 @@
 > `s`  | [0, 1]
 > `v`  | [0, 1]
 
-![HSV 3D](../images/hsv-3d.png#only-dark)
-![HSV 3D](../images/hsv-3d-light.png#only-light)
+![HSV 3D](../images/diagrams/hsv-3d.png#only-dark)
+![HSV 3D](../images/diagrams/hsv-3d-light.png#only-light)
 //// figure-caption
 HSV color space in 3D
 ////

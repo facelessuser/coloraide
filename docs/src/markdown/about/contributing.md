@@ -59,45 +59,39 @@ to improve the documentation.
 ### Diagrams
 
 Most diagrams in the documentation are generated with [ColorAide Explorer][coloraide-explorer]. Each one is described by
-a scene in `docs/scenes`, and the image in `docs/src/markdown/images` has the same name as its scene. A second image,
-which ends with `-light`, is shown when the documentation uses its light theme. A Chromium based browser or Firefox is
-needed to draw them.
+a scene in `docs/scenes`. The images are not kept in the repository, but are drawn in
+`docs/src/markdown/images/diagrams` when the documentation is built, and have the same name as their scene. A second
+image, which ends with `-light`, is shown when the documentation uses its light theme. A Chromium based browser or
+Firefox is needed to draw them.
+
+Previewing the documentation draws images that are missing, or that are older than their scene, as small drafts:
 
 ```
-pip install "coloraide-explorer>=0.1.0a3"
+hatch run docs:serve
 ```
 
-Run the commands from the root of the project and with `python3 -m`, so that the local version of ColorAide is used.
-
-To generate a single diagram for both themes:
-
-```
-python3 -m coloraide_explorer render docs/scenes/oklab-3d.json -o docs/src/markdown/images --theme dark
-python3 -m coloraide_explorer render docs/scenes/oklab-3d.json -o docs/src/markdown/images --theme light --suffix=-light
-```
-
-To generate all of them:
+Pull requests use drafts as well, while the published documentation always has all images drawn in full quality. To see
+what they will look like, or to draw them again after changing how ColorAide calculates colors:
 
 ```
-python3 -m coloraide_explorer render --all --scenes docs/scenes -o docs/src/markdown/images --theme dark
-python3 -m coloraide_explorer render --all --scenes docs/scenes -o docs/src/markdown/images --theme light --suffix=-light
+hatch run docs:diagrams
 ```
+
+Add `--draft` to draw all of them as drafts, and `--changed` to only draw those that are missing or older than their
+scene.
 
 If a color in a scene only works for one of the themes, turn on "Per theme" next to it to have one for each. In a page,
 add both images right after each other:
 
 ```
-![Oklab](../images/oklab-3d.png#only-dark)
-![Oklab](../images/oklab-3d-light.png#only-light)
+![Oklab](../images/diagrams/oklab-3d.png#only-dark)
+![Oklab](../images/diagrams/oklab-3d-light.png#only-light)
 ```
 
 To view and edit scenes in the browser:
 
 ```
-python3 -m coloraide_explorer explore --scenes docs/scenes
+hatch run docs:python -m coloraide_explorer explore --scenes docs/scenes
 ```
-
-Drawing on a different computer or in a different browser can cause tiny differences, so only commit the images that
-were meant to change.
 
 [coloraide-explorer]: https://github.com/facelessuser/coloraide-explorer

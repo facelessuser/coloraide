@@ -51,8 +51,6 @@ include = [
 [tool.hatch.build.targets.sdist]
 include = [
     "/docs/src/markdown/**/*.md",
-    "/docs/src/markdown/**/*.gif",
-    "/docs/src/markdown/**/*.png",
     "/docs/src/markdown/dictionary/*.txt",
     "/docs/theme/**/*.css",
     "/docs/theme/**/*.js",
@@ -162,7 +160,8 @@ dependencies = [
     "pymdown_lexers @ git+https://github.com/facelessuser/pymdown-lexers.git",
     "pyspelling",
     "build",
-    "python-minifier"
+    "python-minifier",
+    "coloraide-explorer==0.1.0a6"
 ]
 
 [[tool.hatch.envs.dev.matrix]]
@@ -174,20 +173,25 @@ tests = "pytest --cov coloraide --cov-append --cov-report term-missing --cov-rep
 lint = 'ruff check .'
 
 [tool.hatch.envs.docs.scripts]
+diagrams = "python tools/render_diagrams.py {args}"
 spellcheck = [
     "python tools/buildwheel.py",
+    "python tools/render_diagrams.py --draft --changed",
     "python -m zensical.main build -f zensical.yml --clean --strict; pyspelling -j 8"
 ]
 clean = [
     "python tools/buildwheel.py",
+    "python tools/render_diagrams.py --draft --changed",
     "python -m zensical.main build -f zensical.yml --clean"
 ]
 serve = [
     "python tools/buildwheel.py",
+    "python tools/render_diagrams.py --draft --changed",
     "python -m zensical.main serve -f zensical.yml"
 ]
 build = [
     "python tools/buildwheel.py",
+    "python tools/render_diagrams.py",
     "npm run build",
     "python -m zensical.main build -f zensical.yml --clean"
 ]

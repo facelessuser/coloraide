@@ -18,8 +18,8 @@
 >
 > ^\*^ Range denotes _in gamut_ colors, but the color space supports an extended range beyond the gamut.
 
-![Rec. 2020](../images/rec2020.png#only-dark)
-![Rec. 2020](../images/rec2020-light.png#only-light)
+![Rec. 2020](../images/diagrams/rec2020.png#only-dark)
+![Rec. 2020](../images/diagrams/rec2020-light.png#only-light)
 //// figure-caption
 CIE 1931 xy Chromaticity -- Rec. 2020 Chromaticities
 ////
