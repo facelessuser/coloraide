@@ -1,0 +1,10 @@
+{
+  "title": "Ease",
+  "view": "easing",
+  "layers": [
+    {
+      "type": "easing",
+      "easing": "ease"
+    }
+  ]
+}

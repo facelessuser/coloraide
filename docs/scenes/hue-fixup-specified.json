@@ -1,0 +1,30 @@
+{
+  "title": "Specified Hue Fix-Up",
+  "view": "2d",
+  "space": "hsl",
+  "size": [
+    800,
+    600
+  ],
+  "detail": "fine",
+  "cut": {
+    "channel": "l",
+    "at": 0.4
+  },
+  "layers": [
+    {
+      "type": "gamut"
+    },
+    {
+      "type": "interpolate",
+      "colors": [
+        "hsl(270 50 40)",
+        "hsl(780 100 40)"
+      ],
+      "space": "hsl",
+      "hue": "specified",
+      "stroke": "#202020",
+      "thickness": 0.75
+    }
+  ]
+}
