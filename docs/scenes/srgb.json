@@ -1,0 +1,23 @@
+{
+  "title": "sRGB",
+  "view": "cie",
+  "size": [
+    600,
+    800
+  ],
+  "diagram": {
+    "legend": false
+  },
+  "layers": [
+    {
+      "type": "gamut",
+      "gamut": "srgb"
+    },
+    {
+      "type": "white-points",
+      "whites": [
+        "D65"
+      ]
+    }
+  ]
+}

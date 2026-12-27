@@ -33,6 +33,10 @@ extended in the opposite direction, the intersection on the other side of the sp
 wavelength.
 
 ![Dominant and Complementary Wavelength](./images/dominant-wavelength-cyan.png)
+/// figure-caption
+Cyan has a dominant wavelength of 491 nm. On the other side of the white point is its complementary wavelength of
+611 nm.
+///
 
 It is common to see these wavelengths depicted relative to the illuminant E, but often they are calculated relative to
 the current working illuminant. It should be noted that since these wavelengths are calculated relative to a specific
@@ -43,6 +47,10 @@ wavelength because purples cannot be defined by a pure wavelength because they d
 these cases, the complementary wavelength is used. They are denoted with a negative sign.
 
 ![Dominant and Complementary Wavelength](./images/dominant-wavelength-magenta.png)
+/// figure-caption
+Magenta is in the direction of the "line of purples", so it is described by its complementary wavelength of 549 nm,
+which is given as -549 nm.
+///
 
 In ColorAide, we can call the `wavelength()` function to acquire the closest, dominant wavelength. This will return the
 dominant wavelength and two intersection points. Usually, these intersection points will be the same.

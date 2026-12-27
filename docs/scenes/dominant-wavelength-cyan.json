@@ -1,0 +1,23 @@
+{
+  "title": "Dominant Wavelength of Cyan",
+  "view": "cie",
+  "size": [
+    800,
+    800
+  ],
+  "layers": [
+    {
+      "type": "dominant-wavelength",
+      "colors": [
+        "cyan"
+      ],
+      "stroke": "#404040"
+    },
+    {
+      "type": "white-points",
+      "whites": [
+        "D65"
+      ]
+    }
+  ]
+}
