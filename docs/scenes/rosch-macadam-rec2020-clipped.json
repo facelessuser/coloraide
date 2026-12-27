@@ -1,0 +1,17 @@
+{
+  "title": "Rec. 2020 Clipped to the Rösch-MacAdam Color Solid",
+  "space": "xyy",
+  "camera": {
+    "azimuth": -115,
+    "elevation": 40,
+    "distance": 5.6
+  },
+  "detail": "fine",
+  "layers": [
+    {
+      "type": "gamut",
+      "gamut": "rec2020",
+      "within": "macadam-limits"
+    }
+  ]
+}

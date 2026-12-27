@@ -1,0 +1,56 @@
+{
+  "title": "Hue Dependent Adaptive Lightness ɑ = 0.5",
+  "view": "2d",
+  "space": "oklch",
+  "size": [
+    800,
+    600
+  ],
+  "detail": "fine",
+  "cut": {
+    "channel": "h",
+    "at": 150
+  },
+  "layers": [
+    {
+      "type": "gamut",
+      "gamut": "srgb"
+    },
+    {
+      "type": "gamut-map",
+      "colors": [
+        "oklch(0 0.4 150)",
+        "oklch(0.1 0.4 150)",
+        "oklch(0.2 0.4 150)",
+        "oklch(0.3 0.4 150)",
+        "oklch(0.4 0.4 150)",
+        "oklch(0.5 0.4 150)",
+        "oklch(0.6 0.4 150)",
+        "oklch(0.7 0.4 150)",
+        "oklch(0.8 0.4 150)",
+        "oklch(0.9 0.4 150)",
+        "oklch(1 0.4 150)",
+        "oklch(0 0.0667 150)",
+        "oklch(0 0.1333 150)",
+        "oklch(0 0.2000 150)",
+        "oklch(0 0.2667 150)",
+        "oklch(0 0.3333 150)",
+        "oklch(1 0.0667 150)",
+        "oklch(1 0.1333 150)",
+        "oklch(1 0.2000 150)",
+        "oklch(1 0.2667 150)",
+        "oklch(1 0.3333 150)"
+      ],
+      "methods": [
+        "raytrace"
+      ],
+      "path": true,
+      "options": {
+        "adaptive": 0.5
+      },
+      "labels": false,
+      "stroke": "#a0a0a0",
+      "thickness": 0.75
+    }
+  ]
+}

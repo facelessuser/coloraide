@@ -1,0 +1,21 @@
+{
+  "title": "xyY Rendered in the ProPhoto RGB Gamut and Mapped to the Visible Spectrum",
+  "space": "xyy",
+  "camera": {
+    "azimuth": 108,
+    "elevation": 40,
+    "distance": 5.6
+  },
+  "layers": [
+    {
+      "type": "gamut",
+      "gamut": "prophoto-rgb",
+      "within": "visible-spectrum"
+    },
+    {
+      "type": "gamut",
+      "gamut": "visible-spectrum",
+      "opacity": 0.25
+    }
+  ]
+}
