@@ -1075,8 +1075,9 @@ When viewed in 3D, we can see that a lot more of sRGB is sticking out.
 
 The original gamut's data is described in LCh using illuminant C. Using this color space, we can estimate the chroma
 limit for any color based on its lightness and hue. We can then reduce the chroma, preserving the lightness and hue.
-The image below shows the out of Pointer's gamut color `#!color red` (indicated by the `x`) which is clamped to the
-Pointer's gamut by reducing the chroma (indicated by the dot).
+The image below shows the out of Pointer's gamut color `#!color blue` (indicated by the outer ring) which is clamped to
+the Pointer's gamut by reducing the chroma (indicated by the inner ring). While the chroma is reduced in LCh using
+illuminant C, the results are shown in CIELCh D65.
 
 ![Pointer's Gamut Fitted](images/pointer-gamut-fit.png)
 
