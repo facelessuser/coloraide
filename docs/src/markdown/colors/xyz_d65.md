@@ -18,7 +18,8 @@
 >
 > ^\*^ Space is not bound to the range and is only used as a reference to define percentage inputs/outputs.
 
-![XYZ D65 3D](../images/xyz-d65-3d.png)
+![XYZ D65 3D](../images/xyz-d65-3d.png#only-dark)
+![XYZ D65 3D](../images/xyz-d65-3d-light.png#only-light)
 //// figure-caption
 The sRGB gamut represented within the XYZ D65 color space.
 ////

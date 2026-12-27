@@ -1,0 +1,13 @@
+{
+  "title": "sRGB Gamut Plotted in LChuv Color Space",
+  "space": "lchuv",
+  "camera": {
+    "azimuth": 300,
+    "elevation": 45
+  },
+  "layers": [
+    {
+      "type": "gamut"
+    }
+  ]
+}

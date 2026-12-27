@@ -1,0 +1,35 @@
+{
+  "title": "MINDE and Chroma Reduction in CIELCh D65 (JND 0)",
+  "view": "2d",
+  "space": "lch-d65",
+  "size": [
+    800,
+    600
+  ],
+  "detail": "fine",
+  "cut": {
+    "channel": "h",
+    "through": "color(display-p3 1 1 0)"
+  },
+  "layers": [
+    {
+      "type": "gamut",
+      "gamut": "srgb"
+    },
+    {
+      "type": "gamut-map",
+      "colors": [
+        "color(display-p3 1 1 0)"
+      ],
+      "methods": [
+        "minde-chroma"
+      ],
+      "labels": false,
+      "options": {
+        "pspace": "lch-d65",
+        "jnd": 0
+      },
+      "casing": true
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "title": "Evenly Distributed Angles",
+  "space": "hsl",
+  "camera": {
+    "azimuth": 45,
+    "elevation": 75
+  },
+  "layers": [
+    {
+      "type": "gamut",
+      "opacity": 0.2
+    },
+    {
+      "type": "average",
+      "colors": [
+        "red",
+        "green",
+        "blue"
+      ],
+      "space": "hsl"
+    }
+  ]
+}

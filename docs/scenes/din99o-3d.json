@@ -1,0 +1,13 @@
+{
+  "title": "sRGB Gamut Plotted in DIN99o Color Space",
+  "space": "din99o",
+  "camera": {
+    "azimuth": -60,
+    "elevation": 45
+  },
+  "layers": [
+    {
+      "type": "gamut"
+    }
+  ]
+}

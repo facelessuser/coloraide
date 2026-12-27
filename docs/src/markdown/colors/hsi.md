@@ -16,7 +16,8 @@
 > `s`  | [0, 1]
 > `i`  | [0, 1]
 
-![HSI](../images/hsi-3d.png)
+![HSI](../images/hsi-3d.png#only-dark)
+![HSI](../images/hsi-3d-light.png#only-light)
 //// figure-caption
 The sRGB gamut represented within the HSI color space.
 ////
@@ -25,7 +26,8 @@ The HSI model is similar to models like HSL and HSV except that it uses I for in
 It does not attempt to "fill" a cylinder by its definition of saturation leading to a very different look when we plot
 it.
 
-![HSI Slice](../images/hsi-slice.png)
+![HSI Slice](../images/hsi-slice.png#only-dark)
+![HSI Slice](../images/hsi-slice-light.png#only-light)
 
 [Learn more](https://en.wikipedia.org/wiki/HSL_and_HSV#HSI_to_RGB).
 ///

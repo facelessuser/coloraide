@@ -23,7 +23,8 @@ Name | Range^\*^
 relation to the Display P3 color space.
 ////
 
-![Hellwig JMh](../images/hellwig-jmh-3d.png)
+![Hellwig JMh](../images/hellwig-jmh-3d.png#only-dark)
+![Hellwig JMh](../images/hellwig-jmh-3d-light.png#only-light)
 //// figure-caption
 The sRGB gamut represented within the Hellwig JMh color space.
 ////
@@ -74,7 +75,8 @@ represents the JMh configuration.
 > ^\*^ Space is not bound to the range and is only used as a reference to define percentage inputs/outputs in
 > relation to the Display P3 color space.
 
-![Hellwig H-K JMh](../images/hellwig-hk-jmh-3d.png)
+![Hellwig H-K JMh](../images/hellwig-hk-jmh-3d.png#only-dark)
+![Hellwig H-K JMh](../images/hellwig-hk-jmh-3d-light.png#only-light)
 //// figure-caption
 The sRGB gamut represented within the Hellwig H-K JMh color space.
 ////

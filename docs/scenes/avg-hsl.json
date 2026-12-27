@@ -1,0 +1,24 @@
+{
+  "title": "Average of Red, Green, Yellow, and Blue in HSL",
+  "space": "hsl",
+  "camera": {
+    "azimuth": 45,
+    "elevation": 45
+  },
+  "layers": [
+    {
+      "type": "gamut",
+      "opacity": 0.2
+    },
+    {
+      "type": "average",
+      "colors": [
+        "red",
+        "green",
+        "yellow",
+        "blue"
+      ],
+      "space": "hsl"
+    }
+  ]
+}

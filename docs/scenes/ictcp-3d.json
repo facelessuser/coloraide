@@ -1,0 +1,13 @@
+{
+  "title": "sRGB Gamut Plotted in ICtCp Color Space",
+  "space": "ictcp",
+  "camera": {
+    "azimuth": 15,
+    "elevation": 45
+  },
+  "layers": [
+    {
+      "type": "gamut"
+    }
+  ]
+}

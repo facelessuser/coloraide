@@ -1,0 +1,30 @@
+{
+  "title": "1200 K and the sRGB Gamut",
+  "view": "cie",
+  "size": [
+    800,
+    600
+  ],
+  "diagram": {
+    "chromaticity": "uv-1960",
+    "legend": false,
+    "wavelengths": false
+  },
+  "layers": [
+    {
+      "type": "gamut",
+      "gamut": "srgb"
+    },
+    {
+      "type": "black-body",
+      "isotherms": [],
+      "stroke": "#606060"
+    },
+    {
+      "type": "temperature",
+      "temperatures": [
+        1200
+      ]
+    }
+  ]
+}

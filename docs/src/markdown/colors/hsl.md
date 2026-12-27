@@ -16,7 +16,8 @@
 > `s`  | [0, 1]
 > `l`  | [0, 1]
 
-![HSL 3D](../images/hsl-3d.png)
+![HSL 3D](../images/hsl-3d.png#only-dark)
+![HSL 3D](../images/hsl-3d-light.png#only-light)
 //// figure-caption
 HSL color space in 3D
 ////

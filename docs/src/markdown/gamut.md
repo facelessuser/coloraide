@@ -19,7 +19,8 @@ four different RGB color spaces, each with different gamut sizes. Display P3 con
 and extends it even further. Rec. 2020, another RGB color space, is even wider. ProPhoto is so wide that it contains
 colors that the human eye can't even see.
 
-![Gamut Comparison](images/gamut-compare.png)
+![Gamut Comparison](images/gamut-compare.png#only-dark)
+![Gamut Comparison](images/gamut-compare-light.png#only-light)
 
 In order to visually represent a color from a wider gamut color space, such as Display P3, in a more narrow color space,
 such as sRGB, a suitable color within the more narrow color space must be selected and be shown in its place. This
@@ -37,7 +38,8 @@ transparent shell, but it is outside the sRGB gamut, the color solid in the midd
 make an adjustment to ensure we don't get unexpected behavior.
 
 
-![Out of Gamut](images/out-of-gamut-3d.png)
+![Out of Gamut](images/out-of-gamut-3d.png#only-dark)
+![Out of Gamut](images/out-of-gamut-3d-light.png#only-light)
 
 
 The `in_gamut` function allows for comparing the current color's specified values against the target color space's
@@ -53,7 +55,8 @@ Color("rgb(30% 105% 0%)").in_gamut()
 On the other hand, some color spaces do not have a limit. CIELab and Oklab are such color spaces and can be represented
 in any gamut that you'd like.
 
-![Out of Gamut](images/oklab-gamuts-3d.png)
+![Out of Gamut](images/oklab-gamuts-3d.png#only-dark)
+![Out of Gamut](images/oklab-gamuts-3d-light.png#only-light)
 
 Sometimes limits will be placed on the color space's channels (as done above) for practicality, but theoretically, there
 are no exact bounds.
@@ -166,7 +169,8 @@ Gamut mapping is the process of taking a color that is out of gamut and adjustin
 the gamut. Essentially, gamut mapping takes a color that is out of gamut and maps it to some place on the target gamut
 that makes sense.
 
-![Gamut Mapping](images/gamut-map-3d.png)
+![Gamut Mapping](images/gamut-map-3d.png#only-dark)
+![Gamut Mapping](images/gamut-map-3d-light.png#only-light)
 
 There are various ways to map or compress values of an out of bound color to an in bound color, each with their own pros
 and cons. ColorAide offers a couple of methods related to gamut mapping: `#!py3 clip()` and `#!py3 fit()`.
@@ -287,7 +291,8 @@ high saturation, but unlike clipping it also preserves the dominant wavelength o
 which has a wavelength of 550 nm being gamut mapped towards the white point in the xyY color space, preserving the
 wavelength.
 
-![Scale GMA 550 nm](./images/scale-550nm.png)
+![Scale GMA 550 nm](./images/scale-550nm.png#only-dark)
+![Scale GMA 550 nm](./images/scale-550nm-light.png#only-light)
 
 ```py play
 c = Color('xyy', [0.3016037993957513, 0.6923077623715744, 0.9949500999999999])
@@ -360,11 +365,13 @@ If there is a strong requirement to preserve the luminance instead, the `preserv
 > Luminance is not perceptually uniform.
 
 /// tab | Colorfulness Preserving
-![Scaled Preserve Saturation](./images/scale-gma-saturation.png)
+![Scaled Preserve Saturation](./images/scale-gma-saturation.png#only-dark)
+![Scaled Preserve Saturation](./images/scale-gma-saturation-light.png#only-light)
 ///
 
 /// tab | Luminance Preserving
-![Scaled Preserve Luminance](./images/scale-gma-luminance.png)
+![Scaled Preserve Luminance](./images/scale-gma-luminance.png#only-dark)
+![Scaled Preserve Luminance](./images/scale-gma-luminance-light.png#only-light)
 ///
 
 ```py play
@@ -434,14 +441,16 @@ After about three _additional_ iterations (a combined total of four for the enti
 where we can stop. Finally, we can then clip off floating point math errors. With this, we will now have a more accurate
 approximation of the color we seek.
 
-![Ray Trace Gamut Mapping Example](images/raytrace-gma.png)
+![Ray Trace Gamut Mapping Example](images/raytrace-gma.png#only-dark)
+![Ray Trace Gamut Mapping Example](images/raytrace-gma-light.png#only-light)
 
 One final improvement is that during the correction step, where we adjust the surface point back onto the chroma
 reduction path, if we find a point below the gamut surface, we can adjust our anchor to be this new point, closer to the
 gamut surface, which in some spaces will help to converge closer to our ideal color than it would without the
 adjustment.
 
-![Ray Trace Gamut Mapping Example](images/raytrace-gma-improve.png)
+![Ray Trace Gamut Mapping Example](images/raytrace-gma-improve.png#only-dark)
+![Ray Trace Gamut Mapping Example](images/raytrace-gma-improve-light.png#only-light)
 
 The ray trace approach also allows specifying the number of rays to cast if you want to converge even closer. Decreasing
 rays will be faster, but regions with dramatic chroma reduction curves may be less accurate than areas with more gentle
@@ -559,11 +568,13 @@ gamut surface. Such geometric quirks aren't present in all color spaces, so in a
 noticeable difference.
 
 /// tab | JND 0
-![JND 0](images/jnd-0.png)
+![JND 0](images/jnd-0.png#only-dark)
+![JND 0](images/jnd-0-light.png#only-light)
 ///
 
 /// tab | JND 2
-![JND 2](images/jnd-2.png)
+![JND 2](images/jnd-2.png#only-dark)
+![JND 2](images/jnd-2-light.png#only-light)
 ///
 
 While MINDE chroma reduction is pretty robust, there can still be some gamuts it has a hard time with. Okhsl and Okhsv
@@ -932,21 +943,25 @@ better accounts for the geometry of the perceptual color space and helps retain 
 Below shows examples of chroma reduction in the sRGB gamut with an **ɑ** value of 0, 0.5, and 5 respectively.
 
 /// tab | Constant Lightness (ɑ = 0)
-![Adaptive Lightness ɑ = 0](images/adaptive-0.png)
+![Adaptive Lightness ɑ = 0](images/adaptive-0.png#only-dark)
+![Adaptive Lightness ɑ = 0](images/adaptive-0-light.png#only-light)
 ///
 
 /// tab | Adaptive Lightness (ɑ = 0.5)
-![Adaptive Lightness ɑ = 0.5](images/adaptive-05.png)
+![Adaptive Lightness ɑ = 0.5](images/adaptive-05.png#only-dark)
+![Adaptive Lightness ɑ = 0.5](images/adaptive-05-light.png#only-light)
 ///
 
 /// tab | Adaptive Lightness (ɑ = 5)
-![Adaptive Lightness ɑ = 5](images/adaptive-5.png)
+![Adaptive Lightness ɑ = 5](images/adaptive-5.png#only-dark)
+![Adaptive Lightness ɑ = 5](images/adaptive-5-light.png#only-light)
 ///
 
 As every hue has a different cusp, the focal point changes with hue. Below, the cusp is much lighter than in the previous
 examples, and the chroma reduction adjusts accordingly.
 
-![Adaptive Lightness ɑ = 0.5 with a different hue](images/adaptive-hue-dependent-05.png)
+![Adaptive Lightness ɑ = 0.5 with a different hue](images/adaptive-hue-dependent-05.png#only-dark)
+![Adaptive Lightness ɑ = 0.5 with a different hue](images/adaptive-hue-dependent-05-light.png#only-light)
 
 /// note
 The algorithm we use to determine anchor points relative to the cusp is described in the following
@@ -1062,23 +1077,28 @@ the research by Michael R. Pointer (1980). What this means is that every color t
 an object of any material should be inside the Pointer’s gamut. This does not include, however, those that do not
 occur naturally, such as neon lights, etc.
 
-![Pointer's Gamut](images/pointers-gamut.png)
+![Pointer's Gamut](images/pointers-gamut.png#only-dark)
+![Pointer's Gamut](images/pointers-gamut-light.png#only-light)
 
 While in the above image, it may appear that most of sRGB is in the gamut, it is important to note that the image is
 showing the maximum range of the gamut. The actual boundary will be different at different luminance levels.
 
-![Pointer's Gamut lightness Levels](images/pointer-gamut-lightness.png)
+![Pointer's Gamut lightness Levels](images/pointer-gamut-lightness.png#only-dark)
+![Pointer's Gamut lightness Levels](images/pointer-gamut-lightness-light.png#only-light)
 
 When viewed in 3D, we can see that a lot more of sRGB is sticking out.
 
-![Pointer's Gamut in 3D](images/srgb-pointer-3d.png)
+![Pointer's Gamut in 3D](images/srgb-pointer-3d.png#only-dark)
+![Pointer's Gamut in 3D](images/srgb-pointer-3d-light.png#only-light)
 
 The original gamut's data is described in LCh using illuminant C. Using this color space, we can estimate the chroma
 limit for any color based on its lightness and hue. We can then reduce the chroma, preserving the lightness and hue.
-The image below shows the out of Pointer's gamut color `#!color red` (indicated by the `x`) which is clamped to the
-Pointer's gamut by reducing the chroma (indicated by the dot).
+The image below shows the out of Pointer's gamut color `#!color blue` (indicated by the outer ring) which is clamped to
+the Pointer's gamut by reducing the chroma (indicated by the inner ring). While the chroma is reduced in LCh using
+illuminant C, the results are shown in CIELCh D65.
 
-![Pointer's Gamut Fitted](images/pointer-gamut-fit.png)
+![Pointer's Gamut Fitted](images/pointer-gamut-fit.png#only-dark)
+![Pointer's Gamut Fitted](images/pointer-gamut-fit-light.png#only-light)
 
 The gamuts previously discussed are bound by a color space's limits, but the Pointer's gamut applies to colors more
 generally and was created from observed data via research. Because it doesn't quite fit with the color space gamut API,
@@ -1113,20 +1133,24 @@ this solid.
 The solid encompasses the full range of visible spectrum at the base, but, as luminance increases, it becomes smaller
 and smaller.
 
-![MacAdam limits at Luminance Levels](images/macadam-limits-lightness.png).
+![MacAdam limits at Luminance Levels](images/macadam-limits-lightness.png#only-dark)
+![MacAdam limits at Luminance Levels](images/macadam-limits-lightness-light.png#only-light)
 
 Looking at the shape in 3D, we can get a full visualization of its geometry. 
 
-![Rösch-MacAdam Color Solid](images/rosch-macadam.png)
+![Rösch-MacAdam Color Solid](images/rosch-macadam.png#only-dark)
+![Rösch-MacAdam Color Solid](images/rosch-macadam-light.png#only-light)
 
 Some color spaces can exceed these MacAdam limits as can be seen with Rec. 2020 colors at higher luminance. The below
 image shows the Rösch-MacAdam color solid and Rec. 2020 gamut rendered within xyY.
 
-![Rösch-MacAdam Color Solid](images/rosch-macadam-rec2020.png)
+![Rösch-MacAdam Color Solid](images/rosch-macadam-rec2020.png#only-dark)
+![Rösch-MacAdam Color Solid](images/rosch-macadam-rec2020-light.png#only-light)
 
 If we were to clip all the Rec. 2020 colors outside the color solid, we would have something similar to the image below.
 
-![Rösch-MacAdam Color Solid](images/rosch-macadam-rec2020-clipped.png)
+![Rösch-MacAdam Color Solid](images/rosch-macadam-rec2020-clipped.png#only-dark)
+![Rösch-MacAdam Color Solid](images/rosch-macadam-rec2020-clipped-light.png#only-light)
 
 ColorAide provides an approximation of this gamut via a 3D LUT in the D65 illuminant, and provides the special gamut
 name `macadam-limits` that can be used in `in_gamut()` or `fit()` to check if a color is within the MacAdam limits or
@@ -1155,7 +1179,8 @@ coordinates. This includes both reflective and emissive colors, but the luminanc
 just clamped between the ranges 0 - 1, regardless of the saturation of the color.
 
 
-![Rec. 2020 Within the Visible Spectrum](images/visible-spectrum-3d.png)
+![Rec. 2020 Within the Visible Spectrum](images/visible-spectrum-3d.png#only-dark)
+![Rec. 2020 Within the Visible Spectrum](images/visible-spectrum-3d-light.png#only-light)
 
 We can check if a color is within the visible spectrum by using the special gamut name `visible-spectrum`.
 
@@ -1167,11 +1192,13 @@ We can also use `fit()` to adjust colors to fit within the visible spectrum. The
 and the adjustments approximate the best point within the gamut, so colors should be _close_.
 
 /// tab | ProPhoto
-![ProPhoto RGB Outside the Visible Spectrum](images/visible-spectrum-prophoto-oog.png)
+![ProPhoto RGB Outside the Visible Spectrum](images/visible-spectrum-prophoto-oog.png#only-dark)
+![ProPhoto RGB Outside the Visible Spectrum](images/visible-spectrum-prophoto-oog-light.png#only-light)
 ///
 
 /// tab | ProPhoto Adjusted
-![ProPhoto RGB Inside the Visible Spectrum](images/visible-spectrum-prophoto-ig.png)
+![ProPhoto RGB Inside the Visible Spectrum](images/visible-spectrum-prophoto-ig.png#only-dark)
+![ProPhoto RGB Inside the Visible Spectrum](images/visible-spectrum-prophoto-ig-light.png#only-light)
 ///
 
 ```py play

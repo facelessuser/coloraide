@@ -1,0 +1,13 @@
+{
+  "title": "HSV Color Space",
+  "space": "hsv",
+  "camera": {
+    "azimuth": -60,
+    "elevation": 45
+  },
+  "layers": [
+    {
+      "type": "gamut"
+    }
+  ]
+}

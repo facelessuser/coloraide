@@ -1,0 +1,24 @@
+{
+  "title": "sRGB Gamut and Pointer's Gamut Rendering in Luv",
+  "space": "luv",
+  "camera": {
+    "azimuth": -15,
+    "elevation": 35,
+    "distance": 5.6
+  },
+  "layers": [
+    {
+      "type": "gamut",
+      "gamut": "pointer-gamut"
+    },
+    {
+      "type": "gamut",
+      "gamut": "srgb",
+      "style": "wire",
+      "color": {
+        "dark": "#aaaaaa",
+        "light": "#555555"
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "title": "sRGB Gamut Plotted in Helmgenlch Color Space",
+  "space": "helmgenlch",
+  "camera": {
+    "azimuth": -60,
+    "elevation": 45
+  },
+  "layers": [
+    {
+      "type": "gamut"
+    }
+  ]
+}

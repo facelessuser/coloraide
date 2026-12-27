@@ -16,7 +16,8 @@
 > `s`  | [0, 1]
 > `l`  | [0, 1]
 
-![Okhsl 3D](../images/okhsl-3d.png)
+![Okhsl 3D](../images/okhsl-3d.png#only-dark)
+![Okhsl 3D](../images/okhsl-3d-light.png#only-light)
 //// figure-caption
 Okhsl color space in 3D
 ////

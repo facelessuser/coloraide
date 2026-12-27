@@ -1,0 +1,13 @@
+{
+  "title": "Okhsv Color Space",
+  "space": "okhsv",
+  "camera": {
+    "azimuth": -60,
+    "elevation": 45
+  },
+  "layers": [
+    {
+      "type": "gamut"
+    }
+  ]
+}
