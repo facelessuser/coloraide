@@ -1,6 +1,5 @@
 scipy
 numpy
-shapely
 pillow
 matplotlib
 plotly
