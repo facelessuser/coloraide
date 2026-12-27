@@ -37,6 +37,9 @@ def main():
     )
     args = parser.parse_args()
 
+    # With only one scene, a folder that doesn't exist would be taken for the name of an image
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+
     # Draw both themes at the same time
     processes = []
     for theme, suffix in THEMES.items():
