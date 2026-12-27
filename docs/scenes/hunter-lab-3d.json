@@ -1,0 +1,13 @@
+{
+  "title": "sRGB Gamut Plotted in Hunter Lab Color Space",
+  "space": "hunter-lab",
+  "camera": {
+    "azimuth": -30,
+    "elevation": 5
+  },
+  "layers": [
+    {
+      "type": "gamut"
+    }
+  ]
+}

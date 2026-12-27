@@ -1,0 +1,13 @@
+{
+  "title": "sRGB Gamut Plotted in XYZ D65 Color Space",
+  "space": "xyz-d65",
+  "camera": {
+    "azimuth": -60,
+    "elevation": 45
+  },
+  "layers": [
+    {
+      "type": "gamut"
+    }
+  ]
+}

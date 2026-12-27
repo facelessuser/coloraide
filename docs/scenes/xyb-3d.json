@@ -1,0 +1,13 @@
+{
+  "title": "sRGB Gamut Plotted in XYB Color Space",
+  "space": "xyb",
+  "camera": {
+    "azimuth": 45,
+    "elevation": 45
+  },
+  "layers": [
+    {
+      "type": "gamut"
+    }
+  ]
+}

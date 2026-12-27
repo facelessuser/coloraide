@@ -1,0 +1,13 @@
+{
+  "title": "sRGB Gamut Plotted in Evenlch Color Space",
+  "space": "evenlch",
+  "camera": {
+    "azimuth": 300,
+    "elevation": 45
+  },
+  "layers": [
+    {
+      "type": "gamut"
+    }
+  ]
+}

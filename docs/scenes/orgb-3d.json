@@ -1,0 +1,13 @@
+{
+  "title": "sRGB Gamut Plotted in oRGB Color Space",
+  "space": "orgb",
+  "camera": {
+    "azimuth": -90,
+    "elevation": 80
+  },
+  "layers": [
+    {
+      "type": "gamut"
+    }
+  ]
+}

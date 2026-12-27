@@ -1,0 +1,13 @@
+{
+  "title": "sRGB Gamut Plotted in Munsell Color Space",
+  "space": "munsell",
+  "camera": {
+    "azimuth": -60,
+    "elevation": 45
+  },
+  "layers": [
+    {
+      "type": "gamut"
+    }
+  ]
+}

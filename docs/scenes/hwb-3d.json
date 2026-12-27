@@ -1,0 +1,17 @@
+{
+  "title": "HWB Color Space",
+  "space": "hwb",
+  "camera": {
+    "azimuth": 340,
+    "elevation": 30
+  },
+  "layers": [
+    {
+      "type": "gamut"
+    }
+  ],
+  "cut": {
+    "channel": "h",
+    "at": 30
+  }
+}

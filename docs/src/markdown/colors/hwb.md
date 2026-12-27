@@ -18,7 +18,7 @@
 
 ![HWB 3D](../images/hwb-3d.png)
 //// figure-caption
-HWB color space in 3D
+HWB color space in 3D, cut in half to show how the hues at 30˚ and 210˚ mix with white and black
 ////
 
 HWB is a cylindrical-coordinate representation of points in an [RGB](./srgb.md) color model, similar to HSL and HSV. It
