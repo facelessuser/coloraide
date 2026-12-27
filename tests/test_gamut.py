@@ -1019,6 +1019,17 @@ class TestVisibleSpectrum(util.ColorAsserts, unittest.TestCase):
             Color('rec2020', [0, 0, 1])
         )
 
+    def test_fit_visible_spectrum_in_gamut(self):
+        """Test that colors fit to the visible spectrum are in the visible spectrum."""
+
+        for xy_tolerance in (1e-3, 0, 1e-2):
+            for x in range(0, 90, 10):
+                for y in range(5, 95, 10):
+                    color = Color('xyy', [x / 100, y / 100, 0.2])
+                    with self.subTest(color=color.to_string(), xy_tolerance=xy_tolerance):
+                        color.fit('visible-spectrum', xy_tolerance=xy_tolerance)
+                        self.assertTrue(color.in_gamut('visible-spectrum', xy_tolerance=xy_tolerance))
+
     def test_fit_visible_spectrum_clip(self):
         """Test that the `clip` method gives the same result as the default when fitting the visible spectrum."""
 
