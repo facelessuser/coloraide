@@ -6,6 +6,8 @@ icon: lucide/scroll-text
 ## Unreleased
 
 -   **FIX**: `algebra.flip()` and `algebra.roll()` now preserve the shape of arrays with an empty last axis.
+-   **FIX**: `algebra.flip()` and `algebra.roll()` now raise a `ValueError` for any axis that is out of bounds. Previously,
+    negative axes that were too low could be silently ignored.
 -   **FIX**: ∆E^\*^~94~ and ∆E^\*^~cmc~ no longer fail with an error when comparing colors that are practically the
     same.
 -   **FIX**: Fitting a color to a special gamut (`pointer-gamut`, `macadam-limits`, or `visible-spectrum`) with

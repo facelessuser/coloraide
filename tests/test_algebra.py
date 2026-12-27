@@ -4481,6 +4481,23 @@ class TestAlgebra(unittest.TestCase):
                 with self.subTest(data=data, axis=axis):
                     self.assertEqual(alg.flip(data, axis=axis), data)
 
+    def test_flip_axis_out_of_bounds(self):
+        """Test that flip rejects any axis that is out of bounds, reporting the axis as given."""
+
+        for data, axis, bad in (
+            ([1, 2], -2, -2),
+            ([1, 2], 1, 1),
+            ([], -2, -2),
+            ([[1, 2], [3, 4]], -3, -3),
+            ([[1, 2], [3, 4]], -5, -5),
+            ([[1, 2], [3, 4]], 2, 2),
+            ([[1, 2], [3, 4]], (1, -3), -3),
+            ([[1, 2], [3, 4]], (0, 2), 2)
+        ):
+            with self.subTest(data=data, axis=axis):
+                with self.assertRaisesRegex(ValueError, f'Axis {bad} out of bounds'):
+                    alg.flip(data, axis=axis)
+
     def test_flipud(self):
         """Test flip on axis 0."""
 
@@ -4579,6 +4596,23 @@ class TestAlgebra(unittest.TestCase):
             for axis in (0, -1, (0, -1)):
                 with self.subTest(data=data, axis=axis):
                     self.assertEqual(alg.roll(data, 1, axis=axis), data)
+
+    def test_roll_axis_out_of_bounds(self):
+        """Test that roll rejects any axis that is out of bounds, reporting the axis as given."""
+
+        for data, axis, bad in (
+            ([1, 2], -2, -2),
+            ([1, 2], 1, 1),
+            ([], -2, -2),
+            ([[1, 2], [3, 4]], -3, -3),
+            ([[1, 2], [3, 4]], -5, -5),
+            ([[1, 2], [3, 4]], 2, 2),
+            ([[1, 2], [3, 4]], (1, -3), -3),
+            ([[1, 2], [3, 4]], (0, 2), 2)
+        ):
+            with self.subTest(data=data, axis=axis):
+                with self.assertRaisesRegex(ValueError, f'Axis {bad} out of bounds'):
+                    alg.roll(data, 1, axis=axis)
 
     def test_ndenumerate(self):
         """Test N-D array enumeration."""

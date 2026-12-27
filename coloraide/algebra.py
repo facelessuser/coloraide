@@ -6746,15 +6746,15 @@ def flip(
     if not s:
         return a  # type: ignore[return-value]
 
-    # Adjust axes
+    # Adjust axes and check if they are within bounds
     if axis is None:
         axes = set(range(l))
-    elif isinstance(axis, int):
-        axes = {l + axis if axis < 0 else axis}
     else:
         axes = set()
-        for ai in axis:
-            ai = l + ai if ai < 0 else ai
+        for ax in ([axis] if isinstance(axis, int) else axis):
+            if not -l <= ax < l:
+                raise ValueError(f'Axis {ax} out of bounds of dimension {l}')
+            ai = l + ax if ax < 0 else ax
             if ai in axes:
                 raise ValueError('Repeated axis')
             axes.add(ai)
@@ -6762,11 +6762,6 @@ def flip(
     m: ArrayT[Number] = ascopy(a)  # type: ignore[arg-type]
     indexes = [-1] * l
     end = l - 1
-
-    # Check if axes are within bounds
-    for ax in axes:
-        if ax > end:
-            raise ValueError(f'Axis {ax} out of bounds of dimension {l}')
 
     # Flip the axes
     for idx in ndindex(s[:-1] + (1,)):  # type: ignore[misc]
@@ -6911,6 +6906,8 @@ def roll(
     new_axes: VectorT[int] = []
     for i, j in broadcast(shift, axes):
         i, j = i, j
+        if not -l <= j < l:
+            raise ValueError(f'Axis {j} out of bounds of dimension {l}')
         if j < 0:
             j = l + j
         _sign = sgn(i)
