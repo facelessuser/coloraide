@@ -16,7 +16,8 @@
 > `g`  | [0, 65504]
 > `b`  | [0, 65504]
 
-![ACEScg](../images/acescg.png)
+![ACEScg](../images/acescg.png#only-dark)
+![ACEScg](../images/acescg-light.png#only-light)
 //// figure-caption
 CIE 1931 xy Chromaticity -- ACES AP1 Chromaticities
 ////

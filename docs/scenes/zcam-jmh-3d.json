@@ -1,0 +1,13 @@
+{
+  "title": "sRGB Gamut Plotted in ZCAM JMh Color Space",
+  "space": "zcam-jmh",
+  "camera": {
+    "azimuth": 320,
+    "elevation": 45
+  },
+  "layers": [
+    {
+      "type": "gamut"
+    }
+  ]
+}

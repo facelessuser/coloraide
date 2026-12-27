@@ -16,7 +16,8 @@
 > `s`  | [0, 1]
 > `v`  | [0, 1]
 
-![Okhsv 3D](../images/okhsv-3d.png)
+![Okhsv 3D](../images/okhsv-3d.png#only-dark)
+![Okhsv 3D](../images/okhsv-3d-light.png#only-light)
 //// figure-caption
 Okhsv color space in 3D
 ////

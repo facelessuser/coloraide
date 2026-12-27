@@ -1,0 +1,13 @@
+{
+  "title": "sRGB Gamut Plotted in CIELCh D65 Color Space",
+  "space": "lch-d65",
+  "camera": {
+    "azimuth": 300,
+    "elevation": 45
+  },
+  "layers": [
+    {
+      "type": "gamut"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "title": "sRGB Gamut Plotted in OkLrCh Color Space",
+  "space": "oklrch",
+  "camera": {
+    "azimuth": 300,
+    "elevation": 45
+  },
+  "layers": [
+    {
+      "type": "gamut"
+    }
+  ]
+}

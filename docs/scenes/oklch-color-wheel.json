@@ -1,0 +1,18 @@
+{
+  "title": "OkLCh Color Wheel",
+  "view": "2d",
+  "space": "oklch",
+  "detail": "fine",
+  "cut": {
+    "channel": "l",
+    "through": "red"
+  },
+  "plane": {
+    "even": true
+  },
+  "layers": [
+    {
+      "type": "gamut"
+    }
+  ]
+}

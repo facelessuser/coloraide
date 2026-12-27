@@ -8,7 +8,8 @@ expressed as the temperature (in Kelvins) something would need to be heated to g
 
 This response can be modeled with a Planckian or black body locus/curve and is often shown in chromaticity diagrams.
 
-![Black body curve](images/blackbody.png)
+![Black body curve](images/blackbody.png#only-dark)
+![Black body curve](images/blackbody-light.png#only-light)
 //// figure-caption
 1960 Chromaticity Diagram with black body curve in the range of 1,000K - 100,000K
 ////
@@ -62,7 +63,8 @@ connect a number of colors that are close to the locus with the same temperature
 uv point is away from the associated uv point on the black body curve, positive being above the curve and negative
 being below the curve.
 
-![Isotherms](images/isotherms.png)
+![Isotherms](images/isotherms.png#only-dark)
+![Isotherms](images/isotherms-light.png#only-light)
 /// figure-caption
 1960 Chromaticity Diagram with black body curve and isotherms indicating +/- 0.03 ∆~uv~.
 ///
@@ -97,7 +99,8 @@ Keep in mind that if the color is not in the display gamut it will need to be ga
 will not exhibit the same temperature. How far off it is will depend on the disparity of the gamut sizes and how the
 color was gamut mapped.
 
-![Out of gamut CCT](images/cct-gamut.png)
+![Out of gamut CCT](images/cct-gamut.png#only-dark)
+![Out of gamut CCT](images/cct-gamut-light.png#only-light)
 /// figure-caption
 CCT of 1200K in relation to the sRGB gamut.
 ///

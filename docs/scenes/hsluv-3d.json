@@ -1,0 +1,13 @@
+{
+  "title": "HSLuv Color Space",
+  "space": "hsluv",
+  "camera": {
+    "azimuth": -60,
+    "elevation": 45
+  },
+  "layers": [
+    {
+      "type": "gamut"
+    }
+  ]
+}

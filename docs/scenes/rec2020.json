@@ -1,0 +1,23 @@
+{
+  "title": "Rec. 2020",
+  "view": "cie",
+  "size": [
+    600,
+    800
+  ],
+  "diagram": {
+    "legend": false
+  },
+  "layers": [
+    {
+      "type": "gamut",
+      "gamut": "rec2020"
+    },
+    {
+      "type": "white-points",
+      "whites": [
+        "D65"
+      ]
+    }
+  ]
+}

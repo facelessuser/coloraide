@@ -1,0 +1,14 @@
+{
+  "title": "RYB Color Space",
+  "space": "ryb",
+  "camera": {
+    "azimuth": -60,
+    "elevation": 45
+  },
+  "layers": [
+    {
+      "type": "gamut",
+      "gamut": "ryb"
+    }
+  ]
+}

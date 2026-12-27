@@ -1,0 +1,13 @@
+{
+  "title": "sRGB Gamut Plotted in sUCS Color Space",
+  "space": "sucs",
+  "camera": {
+    "azimuth": 320,
+    "elevation": 45
+  },
+  "layers": [
+    {
+      "type": "gamut"
+    }
+  ]
+}

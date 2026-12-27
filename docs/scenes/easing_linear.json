@@ -1,0 +1,10 @@
+{
+  "title": "Linear",
+  "view": "easing",
+  "layers": [
+    {
+      "type": "easing",
+      "easing": "linear"
+    }
+  ]
+}

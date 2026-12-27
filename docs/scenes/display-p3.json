@@ -1,0 +1,23 @@
+{
+  "title": "Display P3",
+  "view": "cie",
+  "size": [
+    600,
+    800
+  ],
+  "diagram": {
+    "legend": false
+  },
+  "layers": [
+    {
+      "type": "gamut",
+      "gamut": "display-p3"
+    },
+    {
+      "type": "white-points",
+      "whites": [
+        "D65"
+      ]
+    }
+  ]
+}

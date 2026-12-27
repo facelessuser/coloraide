@@ -809,6 +809,16 @@ class TestPointerGamut(util.ColorAsserts, unittest.TestCase):
 
         self.assertColorEqual(Color('red').fit('pointer-gamut'), Color('rgb(244 46.539 23.139)'))
 
+    def test_fit_pointer_gamut_clip(self):
+        """Test that the `clip` method gives the same result as the default when fitting Pointer's gamut."""
+
+        color = Color('oklch(70% 0.4 150)')
+        self.assertFalse(color.in_gamut('pointer-gamut'))
+        self.assertColorEqual(
+            color.clone().fit('pointer-gamut', method='clip'),
+            color.clone().fit('pointer-gamut')
+        )
+
     def test_pointer_boundary_too_light(self):
         """Test when pointer boundary is request is too light."""
 
@@ -884,6 +894,16 @@ class TestMacadamLimits(util.ColorAsserts, unittest.TestCase):
         self.assertColorEqual(
             Color('rec2020', [0, 1, 0]).fit('macadam-limits'),
             Color('color(rec2020 0.46617 0.96758 0.46617)')
+        )
+
+    def test_fit_macadam_limits_clip(self):
+        """Test that the `clip` method gives the same result as the default when fitting the Macadam limits."""
+
+        color = Color('oklch(70% 0.4 150)')
+        self.assertFalse(color.in_gamut('macadam-limits'))
+        self.assertColorEqual(
+            color.clone().fit('macadam-limits', method='clip'),
+            color.clone().fit('macadam-limits')
         )
 
     def test_macadam_limits_too_light(self):
@@ -997,6 +1017,27 @@ class TestVisibleSpectrum(util.ColorAsserts, unittest.TestCase):
         self.assertColorEqual(
             Color('rec2020', [0, 0, 1]).fit('visible-spectrum'),
             Color('rec2020', [0, 0, 1])
+        )
+
+    def test_fit_visible_spectrum_in_gamut(self):
+        """Test that colors fit to the visible spectrum are in the visible spectrum."""
+
+        for xy_tolerance in (1e-3, 0, 1e-2):
+            for x in range(0, 90, 10):
+                for y in range(5, 95, 10):
+                    color = Color('xyy', [x / 100, y / 100, 0.2])
+                    with self.subTest(color=color.to_string(), xy_tolerance=xy_tolerance):
+                        color.fit('visible-spectrum', xy_tolerance=xy_tolerance)
+                        self.assertTrue(color.in_gamut('visible-spectrum', xy_tolerance=xy_tolerance))
+
+    def test_fit_visible_spectrum_clip(self):
+        """Test that the `clip` method gives the same result as the default when fitting the visible spectrum."""
+
+        color = Color('oklch(70% 0.4 150)')
+        self.assertFalse(color.in_gamut('visible-spectrum'))
+        self.assertColorEqual(
+            color.clone().fit('visible-spectrum', method='clip'),
+            color.clone().fit('visible-spectrum')
         )
 
     def test_ignore_luminance(self):

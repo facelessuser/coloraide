@@ -1,0 +1,26 @@
+{
+  "title": "Out of Gamut Colors",
+  "space": "oklab",
+  "camera": {
+    "azimuth": -45,
+    "elevation": 45,
+    "distance": 5.6
+  },
+  "layers": [
+    {
+      "type": "gamut",
+      "gamut": "srgb"
+    },
+    {
+      "type": "gamut",
+      "gamut": "display-p3",
+      "opacity": 0.25
+    },
+    {
+      "type": "colors",
+      "colors": [
+        "color(display-p3 1 0 0)"
+      ]
+    }
+  ]
+}

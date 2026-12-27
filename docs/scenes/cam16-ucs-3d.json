@@ -1,0 +1,13 @@
+{
+  "title": "sRGB Gamut Plotted in CAM16 UCS Color Space",
+  "space": "cam16-ucs",
+  "camera": {
+    "azimuth": -60,
+    "elevation": 45
+  },
+  "layers": [
+    {
+      "type": "gamut"
+    }
+  ]
+}

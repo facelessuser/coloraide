@@ -153,7 +153,7 @@ if __name__ == "__main__":
         demos = [
             'colorpicker', '3d_models', 'interpolation', 'compositing', 'contrast',
             'temperature', 'wavelengths', 'gamut_mapping', 'filters', 'harmonies', 'distance',
-            'tonal'
+            'tonal', 'paint_mixing', 'color_maps'
         ]
         for demo in demos:
             colorpicker = ''

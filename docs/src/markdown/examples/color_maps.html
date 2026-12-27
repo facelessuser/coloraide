@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ColorAide Color Maps</title>
+  <style>
+    /* The interface is strictly achromatic so that it doesn't bias how the colors are perceived. */
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#d6d6d6, #242424);
+      --raised: light-dark(#e6e6e6, #303030);
+      --field: light-dark(#f6f6f6, #1a1a1a);
+      --line: light-dark(#a8a8a8, #505050);
+      --text: light-dark(#161616, #f0f0f0);
+      --muted: light-dark(#4c4c4c, #b4b4b4);
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Roboto Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.45 "Helvetica Neue", Helvetica, "Segoe UI", Arial, sans-serif;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    header, main, footer {
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 16px 24px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 24px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    p {
+      margin: 0;
+    }
+
+    .hint, .note, label {
+      color: var(--muted);
+    }
+
+    .note, label {
+      font-size: 13px;
+    }
+
+    main {
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+
+    #panel {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 400px;
+      gap: 24px 32px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      min-width: 0;
+    }
+
+    #panel:disabled {
+      opacity: 0.45;
+    }
+
+    #status {
+      margin-bottom: 16px;
+      padding: 8px 14px;
+      background: var(--field);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+
+    #status:empty {
+      display: none;
+    }
+
+    select, button {
+      min-width: 0;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+      color: var(--text);
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      background: var(--raised);
+    }
+
+    output, code {
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    :is(select, button, input, canvas):focus-visible {
+      outline: 2px solid var(--text);
+      outline-offset: 2px;
+    }
+
+    section {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+      align-content: start;
+      min-width: 0;
+    }
+
+    button.on, button[aria-pressed="true"] {
+      background: var(--text);
+      color: var(--bg);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      margin: 0;
+      accent-color: var(--text);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      border-radius: 6px;
+    }
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .field {
+      display: grid;
+      gap: 4px;
+    }
+
+    button:disabled, select:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    #both {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 16px;
+    }
+
+    #both h2 {
+      display: flex;
+      align-items: center;
+      min-height: 34px;
+      font-size: 15px;
+    }
+
+    #both canvas {
+      touch-action: none;
+    }
+
+    #both .data {
+      height: auto;
+      cursor: crosshair;
+    }
+
+    #both .strip {
+      height: 34px;
+      cursor: ew-resize;
+    }
+
+    #stops {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    #stops div {
+      position: relative;
+      flex: 1 0 40px;
+      max-width: 80px;
+    }
+
+    #stops input {
+      display: block;
+      width: 100%;
+      height: 40px;
+      padding: 2px;
+      border: 1px solid var(--line);
+      border-radius: 6px 6px 0 0;
+      background: var(--field);
+    }
+
+    #stops button {
+      width: 100%;
+      height: 24px;
+      padding: 0;
+      border-top: 0;
+      border-radius: 0 0 6px 6px;
+      font-size: 13px;
+      line-height: 1;
+    }
+
+    .check {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .check input {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      accent-color: var(--text);
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px 32px;
+      align-items: start;
+    }
+
+    .split > div {
+      display: grid;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    #light, #speed {
+      height: 170px;
+      cursor: ew-resize;
+      touch-action: none;
+    }
+
+    #visions {
+      display: grid;
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      font-size: 13px;
+    }
+
+    #visions li {
+      display: grid;
+      gap: 4px;
+    }
+
+    #visions .seen {
+      position: relative;
+      height: 36px;
+      border-radius: 6px;
+    }
+
+    #visions .seen i {
+      position: absolute;
+      top: 6px;
+      bottom: 6px;
+      width: 10px;
+      border: 2px solid #fff;
+      border-radius: 5px;
+      box-shadow: 0 0 0 1.5px rgb(0 0 0 / 0.75);
+      transform: translateX(-50%);
+    }
+
+    #visions strong {
+      font-size: 14px;
+    }
+
+    #list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    #list li {
+      flex: 1 1 76px;
+      font: 12px var(--mono);
+    }
+
+    #list i {
+      display: block;
+      height: 46px;
+      margin-bottom: 4px;
+      border-radius: 6px;
+    }
+
+    .slide {
+      display: grid;
+      grid-template-columns: 96px minmax(0, 1fr) 48px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .slide output {
+      text-align: right;
+    }
+
+    #color-row {
+      display: grid;
+      grid-template-columns: 48px minmax(0, 1fr);
+      gap: 8px;
+    }
+
+    #pick {
+      width: 48px;
+      height: 34px;
+      padding: 2px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+    }
+
+    #text {
+      min-width: 0;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+      color: inherit;
+      font: 14px var(--mono);
+    }
+
+    #text[aria-invalid="true"] {
+      border-style: dashed;
+      border-color: var(--text);
+    }
+
+    .snippet {
+      position: relative;
+    }
+
+    .snippet pre {
+      margin: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+      overflow-x: auto;
+    }
+
+    .snippet button {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+    }
+
+    .wide {
+      grid-column: 1 / -1;
+    }
+
+    footer {
+      padding-top: 24px;
+      padding-bottom: 24px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 1060px) {
+      /* Keep the controls next to what they change */
+      #panel {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+      }
+
+      #panel > section:not(.wide) {
+        display: contents;
+      }
+
+      #panel > section > * {
+        order: 1;
+      }
+
+      #panel > section > .first {
+        order: 0;
+      }
+
+      #panel > .wide {
+        order: 2;
+      }
+    }
+
+    @media (max-width: 760px) {
+      header, main, footer {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      #both {
+        gap: 8px;
+      }
+
+      .split {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ColorAide Color Maps</h1>
+    <p class="hint">A color map turns numbers into colors. A bad one hides what is in the data, or shows what isn’t there.</p>
+  </header>
+  <main>
+    <p id="status" role="status">Loading ColorAide…</p>
+    <fieldset id="panel" disabled>
+      <section aria-label="Data with two color maps">
+        <div id="both" class="first">
+          <h2>Your color map</h2>
+          <select id="other" aria-label="What to compare with"></select>
+          <canvas class="data" id="data-mine" width="560" height="400" role="img" aria-label="The data with your color map"></canvas>
+          <canvas class="data" id="data-other" width="560" height="400" role="img" aria-label="The same data with another color map"></canvas>
+          <canvas class="strip" id="strip-mine" tabindex="0" role="slider" aria-label="Value to find in the data" aria-valuemin="0" aria-valuemax="1"></canvas>
+          <canvas class="strip" id="strip-other" role="img" aria-label="The other color map"></canvas>
+        </div>
+        <p id="value" class="note first" style="min-height: 1.45em"></p>
+        <p class="note first" id="lesson" style="min-height: 2.9em"></p>
+        <p id="says" class="first" style="min-height: 4.4em"></p>
+        <div class="buttons first" id="sets" role="group" aria-label="Data">
+          <button type="button" data-set="ripples">Ripples</button>
+          <button type="button" data-set="hills">Hills</button>
+          <button type="button" data-set="anomaly">Above and below</button>
+          <button type="button" data-set="own">Your own photo</button>
+          <input type="file" id="file" accept="image/*" hidden>
+        </div>
+      </section>
+
+      <section aria-label="Controls">
+        <div class="field first"><label for="preset">Start with</label><select id="preset"></select></div>
+        <div class="field first"><label>Colors</label><div id="stops"></div></div>
+        <div class="buttons first">
+          <button type="button" id="add">Add a color</button>
+          <button type="button" id="reverse">Turn around</button>
+        </div>
+        <div class="field first"><label for="space">Interpolate in</label><select id="space"></select></div>
+        <div class="field first"><label for="method">Interpolation</label><select id="method"></select></div>
+        <div class="field first"><label for="hue">Hue</label><select id="hue"></select></div>
+        <div class="field first"><label for="even">Make every step equally different</label><select id="even"></select></div>
+        <label class="check first"><input type="checkbox" id="middle"> Keep the middle in the middle</label>
+        <p class="note first" id="middle-note">For data where the middle means something, like zero.</p>
+        <div class="slide first"><label for="steps">Steps</label><input type="range" id="steps" min="2" max="16" step="1"><output id="steps-out" for="steps"></output></div>
+      </section>
+
+      <section class="wide">
+        <div class="split">
+          <div>
+            <h2>How light it is</h2>
+            <canvas id="light" role="img" aria-label="Lightness along your color map"></canvas>
+            <p class="note" id="light-note" style="min-height: 2.9em"></p>
+            <h2>How quickly it changes</h2>
+            <canvas id="speed" role="img" aria-label="How much the color changes at every value of your color map"></canvas>
+            <p class="note" id="speed-note" style="min-height: 2.9em"></p>
+          </div>
+          <div>
+            <h2>Can everyone tell the values apart?</h2>
+            <p class="note">Marked are the two values that look the most alike, out of all that are about a fifth of the map or more apart.</p>
+            <ul id="visions"></ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="wide" aria-labelledby="list-title">
+        <h2 id="list-title">The colors</h2>
+        <ol id="list"></ol>
+      </section>
+
+      <section class="wide" aria-labelledby="code-title">
+        <h2 id="code-title">In Python</h2>
+        <div class="snippet"><pre><code id="code"></code></pre><button type="button" id="copy">Copy</button></div>
+      </section>
+    </fieldset>
+  </main>
+  <footer>
+    Created with <a href="../demos/#color-maps" target="_blank" rel="noopener">ColorAide</a>.
+    Copyright &copy; 2020 - 2026 <a href="https://github.com/facelessuser">Isaac Muse</a>
+  </footer>
+
+  <script type="text/plain" id="worker-python">
+import json
+import math
+from bisect import bisect_right
+from coloraide.everything import ColorAll as Color
+from coloraide.spaces import Labish
+
+# How many steps to walk along a map to see how quickly it changes, and how many colors the page needs
+WALK = 128
+SIZE = 256
+SAMPLES = 32
+
+
+def setup():
+    """Get what there is to choose from."""
+
+    groups = {'polar': [], 'lab': [], 'other': []}
+    for name, cs in Color.CS_MAP.items():
+        groups['polar' if cs.is_polar() else 'lab' if isinstance(cs, Labish) else 'other'].append(name)
+    return json.dumps({'spaces': {k: sorted(v) for k, v in groups.items()}, 'distances': sorted(Color.DE_MAP)})
+
+
+def lightness(color):
+    """Get the CIE lightness."""
+
+    return color.convert('lab-d65')[0]
+
+
+def scale(spec):
+    """Get a function that gives the color for any value from 0 to 1, and where each value comes from."""
+
+    source = Color.interpolate(spec['colors'], space=spec['space'], method=spec['method'], hue=spec['hue'])
+
+    def at(t):
+        return source(t).convert('srgb').fit()
+
+    if not spec['even']:
+        return at, lambda t: t
+
+    # Walk along the map, and keep track of how far the colors have changed
+    walk = [at(i / WALK) for i in range(WALK + 1)]
+    total = [0.0]
+    for a, b in zip(walk, walk[1:]):
+        if spec['even'] == 'lightness':
+            change = abs(lightness(a) - lightness(b))
+        else:
+            change = a.delta_e(b, method=spec['even'])
+        total.append(total[-1] + (change if math.isfinite(change) else 0.0))
+    middle = total[WALK // 2]
+
+    def place(t):
+        if spec['middle']:
+            goal = middle * 2 * t if t < 0.5 else middle + (total[-1] - middle) * (2 * t - 1)
+        else:
+            goal = total[-1] * t
+        i = min(max(bisect_right(total, goal) - 1, 0), WALK - 1)
+        change = total[i + 1] - total[i]
+        return (i + ((goal - total[i]) / change if change else 0)) / WALK
+
+    return (lambda t: at(place(t))), place
+
+
+def see(color, vision):
+    """Get what a color looks like to someone else."""
+
+    if not vision:
+        return color
+    if vision == 'gray':
+        return Color('lab-d65', [lightness(color), 0, 0]).convert('srgb').clip()
+    return color.filter(vision).convert('srgb').clip()
+
+
+def sample(spec):
+    """Get everything about one map."""
+
+    get, place = scale(spec)
+    colors = [see(get(i / SIZE), spec.get('vision')) for i in range(SIZE + 1)]
+    change = [a.delta_e(b, method='2000') for a, b in zip(colors, colors[1:])]
+    count = len(spec['colors'])
+    lands = []
+    for i in range(count):
+        # Find where each of the colors has ended up
+        goal, low, high = i / (count - 1), 0.0, 1.0
+        for _ in range(12):
+            mid = (low + high) / 2
+            low, high = (mid, high) if place(mid) < goal else (low, mid)
+        lands.append(round((low + high) / 2, 4))
+    steps = spec['steps'] or 9
+    return {
+        'rgb': [round(min(1, max(0, v)) * 255) for c in colors for v in c[:-1]],
+        'light': [round(lightness(c), 2) for c in colors], 'change': [round(v, 4) for v in change], 'lands': lands,
+        'list': [see(get(i / (steps - 1)), spec.get('vision')).to_string(hex=True) for i in range(steps)]
+    }
+
+
+def solve(data):
+    """Get both maps."""
+
+    job = json.loads(data)
+    return json.dumps({'mine': sample(job['mine']), 'other': sample(job['other'])})
+
+
+def visions(data):
+    """See which values look alike, for one kind of vision at a time."""
+
+    get, _ = scale(json.loads(data)['mine'])
+    colors = [get(i / SAMPLES) for i in range(SAMPLES + 1)]
+    far = SAMPLES // 5
+    for vision in ('', 'protan', 'deutan', 'tritan', 'gray'):
+        seen = [see(c, vision) for c in colors]
+        labs = [c.convert('oklab')[:-1] for c in seen]
+        # Compare what seems the closest
+        pairs = [(math.dist(labs[i], labs[j]), i, j) for i in range(SAMPLES + 1) for j in range(i + far, SAMPLES + 1)]
+        close = [(seen[i].delta_e(seen[j], method='2000'), i, j) for _, i, j in sorted(pairs)[:12]]
+        distance, i, j = min(close)
+        yield {
+            'vision': vision, 'colors': [c.to_string(hex=True) for c in seen], 'distance': distance,
+            'pair': [i / SAMPLES, j / SAMPLES]
+        }
+
+
+def step(source):
+    """Get the next part as text, or nothing if that was the last."""
+
+    part = next(source, None)
+    return None if part is None else json.dumps(part)
+  </script>
+
+  <script type="text/plain" id="worker-js">
+import {loadPyodide} from 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.mjs'
+
+let job = null
+let wake = null
+let begin = null
+const started = new Promise(resolve => { begin = resolve })
+
+self.onmessage = ({data}) => {
+  if (data.init) {
+    begin(data.init)
+    return
+  }
+  // Only the latest matters
+  job = data
+  if (wake) {
+    wake()
+    wake = null
+  }
+}
+
+const rest = ms => new Promise(resolve => setTimeout(resolve, ms))
+
+async function run() {
+  const init = await started
+  const pyodide = await loadPyodide({fullStdLib: false})
+  await pyodide.loadPackage(init.wheel)
+  pyodide.runPython(init.python)
+  const [setup, solve, visions, step] = ['setup', 'solve', 'visions', 'step'].map(n => pyodide.globals.get(n))
+  self.postMessage({type: 'ready', result: JSON.parse(setup())})
+
+  while (true) {
+    if (!job) {
+      await new Promise(resolve => { wake = resolve })
+    }
+    const now = job
+    job = null
+    const text = JSON.stringify(now)
+    try {
+      self.postMessage({type: 'solved', job: now, result: JSON.parse(solve(text))})
+      await rest(0)
+      // One kind of vision at a time, but only if there is nothing newer to do
+      const source = visions(text)
+      const parts = []
+      while (!job) {
+        const part = step(source)
+        if (part === undefined || part === null) {
+          self.postMessage({type: 'visions', parts})
+          break
+        }
+        parts.push(JSON.parse(part))
+        await rest(0)
+      }
+      source.destroy()
+    } catch (err) {
+      self.postMessage({type: 'error', message: String(err)})
+    }
+    await rest(0)
+  }
+}
+
+run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
+  </script>
+
+  <script>
+(() => {
+    let package = 'coloraide-8.19-py3-none-any.whl'
+    package = new URL(`../playground/${package}`, window.location.href).href
+
+    const $ = id => document.getElementById(id)
+    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
+
+    const map = (colors, space = 'srgb', more = {}) => ({colors, space, method: 'linear', hue: 'shorter', even: '', middle: false, steps: 0, ...more})
+    const RAINBOW = map(['#00007f', '#0000ff', '#007fff', '#00ffff', '#7fff7f', '#ffff00', '#ff7f00', '#ff0000', '#7f0000'])
+    const OTHERS = {
+      raw: ['Yours, without equal steps'],
+      smooth: ['Yours, without separate colors'],
+      protan: ['Yours, as seen with protanopia'],
+      deutan: ['Yours, as seen with deuteranopia'],
+      tritan: ['Yours, as seen with tritanopia'],
+      gray: ['Yours, without color'],
+      rainbow: ['The classic rainbow', RAINBOW],
+      viridis: ['Like Viridis', map(['#440154', '#3b528b', '#21918c', '#5ec962', '#fde725'], 'oklab', {method: 'monotone', even: '2000'})],
+      grays: ['Black to white', map(['#000000', '#ffffff'], 'lab-d65')],
+      flag: ['Blue, white, and red', map(['#0000ff', '#ffffff', '#ff0000'])]
+    }
+    const VISIONS = {
+      '': 'Typical vision', protan: 'Protanopia, without red cones', deutan: 'Deuteranopia, without green cones',
+      tritan: 'Tritanopia, without blue cones', gray: 'Without any color, like in print'
+    }
+    const METHODS = {
+      linear: 'Linear', monotone: 'Monotone', catrom: 'Catmull-Rom', natural: 'Natural spline', bspline: 'B-spline', spectral: 'Spectral, like paint'
+    }
+    const HUES = {shorter: 'The short way around', longer: 'The long way around', increasing: 'Always up', decreasing: 'Always down'}
+    const PRESETS = {
+      'The rainbow': {...RAINBOW, set: 'ripples', other: 'grays', lesson: 'The ripples are equally strong from left to right, and only get weaker toward the top. The rainbow hides them in green and in red, and makes up bright bands in cyan and yellow.'},
+      'The rainbow, made even': {...RAINBOW, even: '2000', set: 'ripples', other: 'raw', lesson: 'The same colors, but each step is now equally different. The ripples can be seen everywhere, and the bands are mostly gone. It still gets lighter and darker again, though.'},
+      'Dark to light': {...map(['#1b2a6b', '#f7e27a'], 'oklch', {even: '2000'}), set: 'hills', other: 'rainbow', lesson: 'Only two colors, and OkLCh finds what is in between. Lighter is always higher, so the hills make sense without a legend. In the rainbow, the shape is hard to see.'},
+      'Fire': {...map(['#000000', '#ff0000', '#ffff00', '#ffffff'], 'srgb', {even: '2000'}), set: 'hills', other: 'raw', lesson: 'Black, red, yellow, and white is a common map for heat. Without equal steps, there is almost no difference between the highest values, as yellow is nearly as light as white.'},
+      'Above and below zero': {...map(['#3b4cc0', '#dddddd', '#b40426'], 'msh', {even: '2000', middle: true}), set: 'anomaly', other: 'flag', lesson: 'With data that has a middle, both sides should stand out equally. Msh was made for this. With plain red and blue, blue is a lot darker than red, and so it seems to matter more.'},
+      'Red and green': {...map(['#1a9850', '#ffffbf', '#d73027'], 'oklab', {even: '2000', middle: true}), set: 'anomaly', other: 'deutan', lesson: 'Green for good and red for bad is popular, but about one in twelve men have trouble with telling them apart. Try blue instead of green.'},
+      'In a few steps': {...map(['#f1eef6', '#045a8d'], 'oklab', {even: '2000', steps: 6}), set: 'hills', other: 'smooth', lesson: 'With only a few steps, it is easier to find a color in the legend, and the edges become contour lines. More than seven or so are hard to tell apart.'}
+    }
+
+    const [W, H] = [560, 400]
+    const state = {...RAINBOW, set: 'ripples', other: 'grays', preset: ''}
+    let maps = null
+    let values = null
+    let focus = null
+    let polar = new Set()
+    let known = {spaces: [], distances: []}
+
+    const source = new Blob([$('worker-js').textContent], {type: 'text/javascript'})
+    const worker = new Worker(URL.createObjectURL(source), {type: 'module'})
+    worker.postMessage({init: {wheel: package, python: $('worker-python').textContent}})
+
+    // ---- The data ----
+
+    const DATA = {
+      // A steady rise from left to right, with ripples that are the strongest at the bottom
+      ripples(x, y) {
+        return 0.04 + x * 0.92 + 0.04 * y ** 2 * Math.sin(x * W / 9 * 2 * Math.PI / 1.4)
+      },
+      hills(x, y) {
+        const [u, v] = [x * 1.4, y]
+        let sum = 0
+        for (const [cx, cy, size, high] of [[0.42, 0.42, 0.2, 1], [0.98, 0.62, 0.26, 0.82], [0.75, 0.2, 0.13, 0.5], [0.18, 0.85, 0.2, 0.45], [1.25, 0.15, 0.18, 0.55]]) {
+          sum += high * Math.exp(-((u - cx) ** 2 + (v - cy) ** 2) / (2 * size * size) * 1.4)
+        }
+        // Ridges and valleys, at smaller and smaller sizes
+        let [f, a] = [5, 0.1]
+        for (let i = 0; i < 5; i++) {
+          const [p, q] = [u * f + i * 1.7, v * f + i * 2.3]
+          sum += a * Math.sin(p + 1.3 * Math.sin(q * 0.9 + i)) * Math.cos(q + 1.1 * Math.sin(p * 0.8))
+          f *= 1.9
+          a *= 0.52
+        }
+        return sum
+      },
+      anomaly(x, y) {
+        const [u, v] = [x * 1.4, y]
+        let sum = 0
+        for (const [cx, cy, size, high] of [[0.35, 0.35, 0.2, 1], [1.05, 0.65, 0.2, -1], [0.4, 0.88, 0.13, -0.5], [1.12, 0.17, 0.13, 0.5], [0.72, 0.5, 0.08, 0.2], [0.75, 0.15, 0.08, -0.2]]) {
+          sum += high * Math.exp(-((u - cx) ** 2 + (v - cy) ** 2) / (2 * size * size))
+        }
+        return sum + 0.05 * Math.sin(u * 13 + 2 * Math.sin(v * 7)) * Math.cos(v * 11 + Math.sin(u * 9))
+      }
+    }
+
+    function fill(set) {
+      const raw = new Float32Array(W * H)
+      for (let y = 0, k = 0; y < H; y++) {
+        for (let x = 0; x < W; x++, k++) {
+          raw[k] = DATA[set]((x + 0.5) / W, (y + 0.5) / H)
+        }
+      }
+      use(raw, set === 'anomaly' ? 1.05 : 0, set === 'ripples')
+    }
+
+    // Get the data to go from 0 to 1. With a middle, zero has to end up there
+    function use(raw, around = 0, asis = false) {
+      let [low, high] = [Infinity, -Infinity]
+      for (const v of raw) {
+        low = Math.min(low, v)
+        high = Math.max(high, v)
+      }
+      if (around) {
+        [low, high] = [-around, around]
+      } else if (asis) {
+        [low, high] = [0, 1]
+      }
+      values = raw.map(v => clamp((v - low) / (high - low || 1), 0, 1))
+      schedule()
+    }
+
+    async function open(file) {
+      try {
+        const img = await createImageBitmap(file)
+        const canvas = new OffscreenCanvas(W, H)
+        const ctx = canvas.getContext('2d')
+        const size = Math.max(W / img.width, H / img.height)
+        ctx.fillStyle = '#fff'
+        ctx.fillRect(0, 0, W, H)
+        ctx.drawImage(img, (W - img.width * size) / 2, (H - img.height * size) / 2, img.width * size, img.height * size)
+        const {data} = ctx.getImageData(0, 0, W, H)
+        const decode = Array.from({length: 256}, (_, v) => v <= 10.31 ? v / 3294.6 : ((v / 255 + 0.055) / 1.055) ** 2.4)
+        // How light every spot is
+        use(Float32Array.from({length: W * H}, (_, i) => Math.cbrt(0.2126 * decode[data[i * 4]] + 0.7152 * decode[data[i * 4 + 1]] + 0.0722 * decode[data[i * 4 + 2]])))
+        choose('own')
+        $('status').textContent = ''
+      } catch (err) {
+        $('status').textContent = 'This picture could not be opened.'
+      }
+    }
+
+    function choose(set) {
+      state.set = set
+      for (const b of $('sets').querySelectorAll('button')) {
+        b.setAttribute('aria-pressed', b.dataset.set === set)
+      }
+    }
+
+    // ---- Drawing ----
+
+    // Which of the colors a value has
+    const index = (v, steps) => steps ? Math.round(Math.min(steps - 1, Math.floor(v * steps)) / (steps - 1) * 256) : Math.round(v * 256)
+
+    function paint(id, {rgb}, steps) {
+      const ctx = $(id).getContext('2d')
+      const img = ctx.createImageData(W, H)
+      const words = new Uint32Array(img.data.buffer)
+      const table = Uint32Array.from({length: 257}, (_, i) => {
+        const [r, g, b] = rgb.slice(i * 3, i * 3 + 3)
+        return (255 << 24 | b << 16 | g << 8 | r) >>> 0
+      })
+      const pick = Uint32Array.from({length: 1025}, (_, i) => table[index(i / 1024, steps)])
+      for (let k = 0; k < words.length; k++) {
+        const v = values[k]
+        words[k] = focus !== null && Math.abs(v - focus) > 0.03 ? 0xff6e6e6e : pick[Math.round(v * 1024)]
+      }
+      ctx.putImageData(img, 0, 0)
+    }
+
+    function prepare(id) {
+      const canvas = $(id)
+      const {width, height} = canvas.getBoundingClientRect()
+      const ratio = window.devicePixelRatio || 1
+      const [w, h] = [Math.round(width * ratio), Math.round(height * ratio)]
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w
+        canvas.height = h
+      }
+      const ctx = canvas.getContext('2d')
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+      ctx.clearRect(0, 0, width, height)
+      return [ctx, width, height]
+    }
+
+    const css = ({rgb}, i) => `rgb(${rgb[i * 3]} ${rgb[i * 3 + 1]} ${rgb[i * 3 + 2]})`
+
+    function marker(ctx, x, top, bottom) {
+      for (const [style, thick] of [['rgb(0 0 0 / 0.75)', 5], ['#fff', 2]]) {
+        ctx.beginPath()
+        ctx.moveTo(x, top)
+        ctx.lineTo(x, bottom)
+        ctx.strokeStyle = style
+        ctx.lineWidth = thick
+        ctx.stroke()
+      }
+    }
+
+    function drawStrip(id, m, steps, lands) {
+      const [ctx, width, height] = prepare(id)
+      const deep = height - 8
+      for (let x = 0; x < width; x++) {
+        ctx.fillStyle = css(m, index((x + 0.5) / width, steps))
+        ctx.fillRect(x, 0, 1.5, deep)
+      }
+      if (lands) {
+        ctx.fillStyle = getComputedStyle(document.body).color
+        for (const t of lands) {
+          const x = clamp(t * width, 5, width - 5)
+          ctx.beginPath()
+          ctx.moveTo(x, deep + 1)
+          ctx.lineTo(x + 5, height)
+          ctx.lineTo(x - 5, height)
+          ctx.fill()
+        }
+      }
+      if (focus !== null) {
+        marker(ctx, clamp(focus * width, 2, width - 2), 0, deep)
+      }
+    }
+
+    const LEFT = 34
+    function drawChart(id, mine, other, top, base) {
+      const [ctx, width, height] = prepare(id)
+      const [w, bottom] = [width - LEFT - 2, height - 4]
+      const y = v => bottom - clamp(v / top, 0, 1) * (bottom - 8)
+      const muted = getComputedStyle($('light-note')).color
+      const line = getComputedStyle($('space')).borderTopColor
+      const n = mine.length
+      for (let x = 0; x < w; x++) {
+        const i = Math.min(n - 1, Math.floor(x / w * n))
+        ctx.fillStyle = css(maps.mine, Math.round((x + 0.5) / w * 256))
+        ctx.fillRect(LEFT + x, y(mine[i]), 1.5, bottom - y(mine[i]))
+      }
+      ctx.font = '12px ui-monospace, Menlo, Consolas, monospace'
+      ctx.textAlign = 'right'
+      ctx.textBaseline = 'middle'
+      ctx.strokeStyle = line
+      ctx.lineWidth = 1
+      ctx.strokeRect(LEFT, 8, w, bottom - 8)
+      ctx.fillStyle = muted
+      for (const [v, text] of base) {
+        ctx.fillText(text, LEFT - 6, clamp(y(v), 10, height - 8))
+      }
+      const trace = (list, style, thick) => {
+        ctx.beginPath()
+        list.forEach((v, i) => ctx.lineTo(LEFT + (i + 0.5) / list.length * w, y(v)))
+        ctx.strokeStyle = style
+        ctx.lineWidth = thick
+        ctx.stroke()
+      }
+      trace(other, '#000', 4)
+      trace(other, '#fff', 1.75)
+      if (focus !== null) {
+        marker(ctx, LEFT + focus * w, 8, bottom)
+      }
+    }
+
+    // Get the average of neighbors, as single steps are too small to be exact
+    const smooth = list => list.map((_, i) => {
+      const part = list.slice(Math.max(0, i - 4), i + 5)
+      return part.reduce((a, b) => a + b, 0) / part.length
+    })
+
+    function draw() {
+      if (!maps || !values) {
+        return
+      }
+      const {mine, other, steps, otherSteps} = maps
+      paint('data-mine', mine, steps)
+      paint('data-other', other, otherSteps)
+      drawStrip('strip-mine', mine, steps, mine.lands)
+      drawStrip('strip-other', other, otherSteps)
+      drawChart('light', mine.light, other.light, 100, [[0, '0'], [50, '50'], [100, '100']])
+      const [a, b] = [mine.change, other.change].map(smooth)
+      const mean = a.reduce((x, y) => x + y, 0) / a.length
+      const scaled = [a.map(v => v / mean), b.map(v => v / (b.reduce((x, y) => x + y, 0) / b.length))]
+      drawChart('speed', ...scaled, Math.max(2, ...scaled.flat()) * 1.03, [[0, '0'], [1, '1×']])
+      const at = $('strip-mine')
+      at.setAttribute('aria-valuenow', focus === null ? 0 : focus.toFixed(2))
+      $('value').textContent = focus === null ? 'Point at the data or at a color map to find all places with the same value.' :
+        `Everything with a value close to ${focus.toFixed(2)}.`
+    }
+
+    let queued = false
+    function schedule() {
+      if (!queued) {
+        queued = true
+        requestAnimationFrame(() => {
+          queued = false
+          draw()
+        })
+      }
+    }
+
+    // ---- What it means ----
+
+    // Count how often lightness turns around, and ignore small bumps
+    function turns(light) {
+      let [count, way, edge] = [0, 0, light[0]]
+      for (const v of light) {
+        if (way >= 0 && v > edge || way <= 0 && v < edge) {
+          if (Math.abs(v - edge) > 2 || way) {
+            way = way || Math.sign(v - edge)
+            edge = v
+          }
+        } else if (Math.abs(v - edge) > 2) {
+          count += 1
+          way = -way
+          edge = v
+        }
+      }
+      return [count, way]
+    }
+
+    // How much quicker the quickest part is than the slowest
+    function rate(change) {
+      const list = smooth(change)
+      const [low, high] = [Math.min(...list), Math.max(...list)]
+      return high < 1e-4 ? 0 : low < high / 100 ? Infinity : high / low
+    }
+
+    function explain() {
+      const {mine} = maps
+      const by = rate(mine.change)
+      const [count, way] = turns(mine.light)
+      const range = Math.max(...mine.light) - Math.min(...mine.light)
+      const parts = []
+      if (!by) {
+        parts.push('It is the same color everywhere.')
+      } else if (by === Infinity) {
+        parts.push('In some parts, the color hardly changes at all, so whatever is in the data there can’t be seen.')
+      } else if (by < 1.5) {
+        parts.push('The color changes about equally everywhere, so differences in the data look as large as they are.')
+      } else {
+        parts.push(`Some parts change ${by.toFixed(by < 10 ? 1 : 0)} times as quickly as others, so differences in the data look larger there than they are.`)
+      }
+      if (by) {
+        parts.push(range < 10 ? 'It is about equally light everywhere, so small details are hard to see.' :
+          count === 0 ? `It only gets ${way > 0 ? 'lighter' : 'darker'}, so it is clear which values are higher.` :
+            count === 1 ? 'Its lightness turns around once. That is good for data with a middle, but not for anything else.' :
+              `Its lightness turns around ${count} times, so it is hard to tell which values are higher.`)
+      }
+      $('says').textContent = parts.join(' ')
+      const name = OTHERS[state.other][0]
+      $('light-note').textContent = `The L* of CIE Lab. The line is for the map on the right: ${name.charAt(0).toLowerCase()}${name.slice(1)}.`
+      $('speed-note').textContent = `Measured with ∆E 2000, and compared to the average of each map. ${state.even && state.even !== '2000' ? 'As the steps are made equal in another way, it is not quite flat here.' : 'The flatter, the better.'}`
+    }
+
+    function showVisions(parts) {
+      $('visions').replaceChildren(...parts.map(({vision, colors, distance, pair}) => {
+        const li = document.createElement('li')
+        const seen = Object.assign(document.createElement('div'), {className: 'seen'})
+        seen.style.background = `linear-gradient(to right in srgb, ${colors.join(', ')})`
+        seen.append(...pair.map(t => {
+          const i = document.createElement('i')
+          i.style.left = `clamp(7px, ${t * 100}%, calc(100% - 7px))`
+          return i
+        }))
+        const how = distance < 3 ? 'look about the same' : distance < 8 ? 'are hard to tell apart' : distance < 15 ? 'can be told apart' : 'are easy to tell apart'
+        const text = document.createElement('span')
+        text.append(Object.assign(document.createElement('strong'), {textContent: VISIONS[vision]}), document.createElement('br'),
+          `${pair.map(t => t.toFixed(2)).join(' and ')} ${how} (∆E 2000 of ${distance.toFixed(1)}).`)
+        li.append(text, seen)
+        return li
+      }))
+    }
+
+    function code() {
+      const {colors, space, method, hue, even, middle, steps} = maps.spec
+      const options = [`space='${space}'`]
+      if (method !== 'linear') {
+        options.push(`method='${method}'`)
+      }
+      if (hue !== 'shorter') {
+        options.push(`hue='${hue}'`)
+      }
+      const count = steps || 9
+      const lines = [
+        ...even ? ['from bisect import bisect_right'] : [], 'from coloraide.everything import ColorAll as Color', '',
+        `colors = [${colors.map(c => `'${c}'`).join(', ')}]`, `scale = Color.interpolate(colors, ${options.join(', ')})`, ''
+      ]
+      if (even) {
+        const change = even === 'lightness' ? `abs(a.convert('lab-d65')['l'] - b.convert('lab-d65')['l'])` : `a.delta_e(b, method='${even}')`
+        lines.push(
+          '# Walk along the colors, and keep track of how far they have changed', 'walk = [scale(i / 128).convert(\'srgb\').fit() for i in range(129)]',
+          'total = [0.0]', 'for a, b in zip(walk, walk[1:]):', `    total.append(total[-1] + ${change})`, '', '',
+          'def color_map(value):', '    """Get the color of a value from 0 to 1."""', '',
+          ...middle ? ['    # Do both halves on their own', '    if value < 0.5:', '        goal = total[64] * 2 * value', '    else:', '        goal = total[64] + (total[-1] - total[64]) * (2 * value - 1)'] : ['    goal = total[-1] * value'],
+          '    i = min(max(bisect_right(total, goal) - 1, 0), 127)', '    change = total[i + 1] - total[i]',
+          '    return scale((i + ((goal - total[i]) / change if change else 0)) / 128).convert(\'srgb\').fit()', '', ''
+        )
+      } else {
+        lines.push('', 'def color_map(value):', '    """Get the color of a value from 0 to 1."""', '', '    return scale(value).convert(\'srgb\').fit()', '', '')
+      }
+      lines.push(`print([color_map(i / ${count - 1}).to_string(hex=True) for i in range(${count})])`)
+      return lines.join('\n')
+    }
+
+    // ---- State ----
+
+    let timer = 0
+    function remember() {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        const params = new URLSearchParams()
+        params.set('colors', state.colors.map(c => c.slice(1)).join('-'))
+        for (const key of ['space', 'method', 'hue', 'even', 'steps', 'other']) {
+          params.set(key, state[key])
+        }
+        if (state.middle) {
+          params.set('middle', 1)
+        }
+        if (state.set !== 'own') {
+          params.set('set', state.set)
+        }
+        window.history.replaceState(null, '', `?${params}`)
+      }, 300)
+    }
+
+    function showStops() {
+      const {colors} = state
+      const had = [...$('stops').children].findIndex(d => d.contains(document.activeElement))
+      if ($('stops').children.length !== colors.length) {
+        $('stops').replaceChildren(...colors.map((_, i) => {
+          const div = document.createElement('div')
+          const input = Object.assign(document.createElement('input'), {type: 'color'})
+          input.setAttribute('aria-label', `Color ${i + 1}`)
+          input.addEventListener('input', () => {
+            state.colors = state.colors.with(i, input.value)
+            change()
+          })
+          const b = Object.assign(document.createElement('button'), {type: 'button', textContent: '✕'})
+          b.setAttribute('aria-label', `Remove color ${i + 1}`)
+          b.addEventListener('click', () => {
+            state.colors = state.colors.toSpliced(i, 1)
+            change()
+          })
+          div.append(input, b)
+          return div
+        }))
+        if (had >= 0) {
+          $('stops').children[Math.min(had, colors.length - 1)].firstChild.focus()
+        }
+      }
+      [...$('stops').children].forEach((div, i) => {
+        div.children[0].value = colors[i]
+        div.children[1].disabled = colors.length < 3
+      })
+      $('add').disabled = colors.length > 9
+    }
+
+    function sync() {
+      for (const key of ['preset', 'space', 'method', 'hue', 'even', 'other']) {
+        $(key).value = state[key]
+      }
+      $('hue').disabled = !polar.has(state.space) || state.method === 'spectral'
+      $('space').disabled = state.method === 'spectral'
+      $('middle').checked = state.middle
+      $('middle').disabled = !state.even
+      $('steps').value = state.steps || 16
+      $('steps-out').textContent = state.steps || 'Smooth'
+      showStops()
+    }
+
+    const spec = () => Object.fromEntries(['colors', 'space', 'method', 'hue', 'even', 'middle', 'steps'].map(k => [k, state[k]]))
+
+    function send() {
+      const mine = spec()
+      const {other} = state
+      const second = OTHERS[other][1] || (other === 'raw' ? {...mine, even: ''} : other === 'smooth' ? {...mine, steps: 0} : {...mine, vision: other})
+      worker.postMessage({mine, other: second})
+    }
+
+    function change(custom = true) {
+      if (custom) {
+        state.preset = ''
+      }
+      sync()
+      send()
+      remember()
+    }
+
+    function load(name) {
+      const {lesson, set, ...rest} = PRESETS[name]
+      Object.assign(state, rest, {preset: name})
+      $('lesson').textContent = lesson
+      focus = null
+      choose(set)
+      fill(set)
+      change(false)
+    }
+
+    function update({job, result}) {
+      maps = {...result, spec: job.mine, steps: job.mine.steps, otherSteps: job.other.steps}
+      $('status').textContent = ''
+      $('list').replaceChildren(...result.mine.list.map(c => {
+        const li = document.createElement('li')
+        const i = document.createElement('i')
+        i.style.background = c
+        li.append(i, c)
+        return li
+      }))
+      explain()
+      $('code').textContent = code()
+      schedule()
+    }
+
+    // ---- Controls ----
+
+    function find(value) {
+      focus = value === null ? null : clamp(value, 0, 1)
+      schedule()
+    }
+
+    function setup({spaces, distances}) {
+      const custom = Object.assign(new Option('Custom', ''), {hidden: true})
+      $('preset').append(custom, ...Object.keys(PRESETS).map(n => new Option(n, n)))
+      for (const [key, label] of [['polar', 'With a hue'], ['lab', 'Lab-like'], ['other', 'Others']]) {
+        const group = document.createElement('optgroup')
+        group.label = label
+        group.append(...spaces[key].map(n => new Option(n, n)))
+        $('space').append(group)
+      }
+      polar = new Set(spaces.polar)
+      known = {spaces: Object.values(spaces).flat(), distances: ['', 'lightness', ...distances]}
+      $('method').append(...Object.entries(METHODS).map(([v, t]) => new Option(t, v)))
+      $('hue').append(...Object.entries(HUES).map(([v, t]) => new Option(t, v)))
+      $('even').append(...known.distances.map(v => new Option(v === '' ? 'No' : v === 'lightness' ? 'In lightness only' : `With ∆E ${v}`, v)))
+      for (const [label, keys] of [['Your own', ['raw', 'smooth', 'protan', 'deutan', 'tritan', 'gray']], ['Other maps', ['rainbow', 'viridis', 'grays', 'flag']]]) {
+        const group = document.createElement('optgroup')
+        group.label = label
+        group.append(...keys.map(k => new Option(OTHERS[k][0], k)))
+        $('other').append(group)
+      }
+
+      const params = new URLSearchParams(window.location.search)
+      const colors = (params.get('colors') || '').split('-')
+      if (colors.length > 1 && colors.length < 11 && colors.every(c => /^[0-9a-f]{6}$/i.test(c))) {
+        Object.assign(state, map(colors.map(c => `#${c.toLowerCase()}`)))
+        const lists = {space: known.spaces, method: Object.keys(METHODS), hue: Object.keys(HUES), even: known.distances, other: Object.keys(OTHERS)}
+        for (const [key, all] of Object.entries(lists)) {
+          if (all.includes(params.get(key))) {
+            state[key] = params.get(key)
+          }
+        }
+        const steps = Number(params.get('steps'))
+        state.steps = Number.isInteger(steps) && steps > 1 && steps < 16 ? steps : 0
+        state.middle = params.get('middle') === '1'
+        const set = Object.hasOwn(DATA, params.get('set') || '') ? params.get('set') : 'hills'
+        choose(set)
+        fill(set)
+        change()
+      } else {
+        load(Object.keys(PRESETS)[0])
+      }
+
+      $('preset').addEventListener('change', e => load(e.target.value))
+      for (const key of ['space', 'method', 'hue', 'even']) {
+        $(key).addEventListener('change', e => {
+          state[key] = e.target.value
+          change()
+        })
+      }
+      $('other').addEventListener('change', e => {
+        state.other = e.target.value
+        change(false)
+      })
+      $('middle').addEventListener('change', e => {
+        state.middle = e.target.checked
+        change()
+      })
+      $('steps').addEventListener('input', e => {
+        const steps = Number(e.target.value)
+        state.steps = steps > 15 ? 0 : steps
+        change()
+      })
+      $('add').addEventListener('click', () => {
+        // Take what is already there, halfway to the last one
+        const {colors: list} = state
+        const {lands, rgb} = maps.mine
+        const at = Math.round((lands.at(-2) + lands.at(-1)) / 2 * 256) * 3
+        const color = `#${rgb.slice(at, at + 3).map(v => v.toString(16).padStart(2, '0')).join('')}`
+        state.colors = list.toSpliced(-1, 0, color)
+        change()
+      })
+      $('reverse').addEventListener('click', () => {
+        state.colors = state.colors.toReversed()
+        change()
+      })
+      for (const b of $('sets').querySelectorAll('button')) {
+        b.addEventListener('click', () => {
+          if (b.dataset.set === 'own') {
+            $('file').click()
+          } else {
+            choose(b.dataset.set)
+            fill(b.dataset.set)
+            remember()
+          }
+        })
+      }
+      $('file').addEventListener('change', e => {
+        if (e.target.files[0]) {
+          open(e.target.files[0])
+        }
+        e.target.value = ''
+      })
+
+      // Find a value in the data
+      const reading = {
+        'data-mine': (x, y) => values[clamp(Math.floor(y * H), 0, H - 1) * W + clamp(Math.floor(x * W), 0, W - 1)], 'strip-mine': x => x
+      }
+      reading['data-other'] = reading['data-mine']
+      reading['strip-other'] = reading['strip-mine']
+      reading.light = reading.speed = (x, y, width) => (x * width - LEFT) / (width - LEFT - 2)
+      for (const [name, read] of Object.entries(reading)) {
+        const canvas = $(name)
+        const spot = e => {
+          const b = canvas.getBoundingClientRect()
+          find(read((e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height, b.width))
+        }
+        canvas.addEventListener('pointerdown', e => {
+          canvas.setPointerCapture(e.pointerId)
+          spot(e)
+        })
+        canvas.addEventListener('pointermove', e => {
+          if (e.pointerType === 'mouse' || canvas.hasPointerCapture(e.pointerId)) {
+            spot(e)
+          }
+        })
+        canvas.addEventListener('pointerleave', () => find(null))
+      }
+      $('strip-mine').addEventListener('keydown', e => {
+        const by = {ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1}[e.key]
+        if (by) {
+          e.preventDefault()
+          find((focus ?? 0.5) + by * (e.shiftKey ? 0.1 : 0.02))
+        } else if (e.key === 'Escape') {
+          find(null)
+        }
+      })
+      $('strip-mine').addEventListener('blur', () => find(null))
+      for (const id of ['data-mine', 'data-other']) {
+        $(id).addEventListener('dragover', e => e.preventDefault())
+        $(id).addEventListener('drop', e => {
+          e.preventDefault()
+          if (e.dataTransfer.files[0]) {
+            open(e.dataTransfer.files[0])
+          }
+        })
+      }
+      $('copy').addEventListener('click', async () => {
+        let label = 'Copied'
+        try {
+          await navigator.clipboard.writeText($('code').textContent)
+        } catch (err) {
+          label = 'Failed'
+        }
+        $('copy').textContent = label
+        setTimeout(() => { $('copy').textContent = 'Copy' }, 1200)
+      })
+
+      $('panel').disabled = false
+      $('status').textContent = ''
+      const watch = new ResizeObserver(schedule)
+      for (const id of ['strip-mine', 'light']) {
+        watch.observe($(id))
+      }
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', schedule)
+    }
+
+    worker.onmessage = ({data}) => {
+      if (data.type === 'ready') {
+        setup(data.result)
+      } else if (data.type === 'solved') {
+        update(data)
+      } else if (data.type === 'visions') {
+        showVisions(data.parts)
+      } else if (data.type === 'failed') {
+        $('status').textContent = `ColorAide could not be loaded: ${data.message}`
+      } else {
+        $('status').textContent = `Something went wrong: ${data.message}`
+      }
+    }
+})()
+  </script>
+</body>
+</html>

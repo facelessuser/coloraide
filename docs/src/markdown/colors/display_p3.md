@@ -18,7 +18,8 @@
 >
 > ^\*^ Range denotes _in gamut_ colors, but the color space supports an extended range beyond the gamut.
 
-![Display P3](../images/display-p3.png)
+![Display P3](../images/display-p3.png#only-dark)
+![Display P3](../images/display-p3-light.png#only-light)
 //// figure-caption
 CIE 1931 xy Chromaticity -- Display P3 Chromaticities
 ////

@@ -75,7 +75,10 @@ class DECMC(DeltaE):
         # We never reference `dh` until the very end, and when we do, we square it
         # before using it, so we don't need the square root as described in the
         # algorithm. Instead we can just leave the result as is.
-        dh = da ** 2 + db ** 2 - dc ** 2
+        #
+        # The result should never be negative, but when the colors are practically the
+        # same, rounding can push it slightly below zero, so clamp it.
+        dh = max(da ** 2 + db ** 2 - dc ** 2, 0.0)
 
         # Equation (9)
         if l1 < 16:

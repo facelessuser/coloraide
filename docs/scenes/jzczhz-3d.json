@@ -1,0 +1,13 @@
+{
+  "title": "sRGB Gamut Plotted in JzCzhz Color Space",
+  "space": "jzczhz",
+  "camera": {
+    "azimuth": 300,
+    "elevation": 45
+  },
+  "layers": [
+    {
+      "type": "gamut"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "title": "sRGB Gamut Plotted in Hellwig H-K JMh Color Space",
+  "space": "hellwig-hk-jmh",
+  "camera": {
+    "azimuth": -60,
+    "elevation": 45
+  },
+  "layers": [
+    {
+      "type": "gamut"
+    }
+  ]
+}

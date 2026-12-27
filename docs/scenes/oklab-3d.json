@@ -1,0 +1,13 @@
+{
+  "title": "sRGB Gamut Plotted in Oklab Color Space",
+  "space": "oklab",
+  "camera": {
+    "azimuth": -60,
+    "elevation": 45
+  },
+  "layers": [
+    {
+      "type": "gamut"
+    }
+  ]
+}

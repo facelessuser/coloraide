@@ -1017,7 +1017,7 @@ run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
       } else {
         [lo[0], hi[0]] = bounds(values[0])
         ;[lo[1], hi[1]] = bounds(values[1])
-        if (kind === 'lab') {
+        if (kind === 'lab' && state.aspect) {
           const reach = Math.max(...[...lo.slice(0, 2), ...hi.slice(0, 2)].map(Math.abs))
           lo[0] = lo[1] = -reach
           hi[0] = hi[1] = reach
@@ -1153,7 +1153,11 @@ run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
       }
       if (state.cut === 'hue') {
         const a = state.at * TAU
-        return [Math.sin(a), -Math.cos(a), 0, 0]
+        // It goes through what is neutral, which isn't in the middle if axes don't have the same scale
+        const {mid, scale} = fit
+        const [x, y] = [Math.sin(a) / scale[0], -Math.cos(a) / scale[1]]
+        const k = 1 / Math.hypot(x, y)
+        return [x * k, y * k, 0, -(Math.sin(a) * mid[0] - Math.cos(a) * mid[1]) * k]
       }
       const d = Number(state.cut)
       const n = [0, 0, 0]

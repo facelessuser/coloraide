@@ -6,6 +6,11 @@ icon: lucide/scroll-text
 ## Unreleased
 
 -   **FIX**: `algebra.flip()` and `algebra.roll()` now preserve the shape of arrays with an empty last axis.
+-   **FIX**: ∆E^\*^~94~ and ∆E^\*^~cmc~ no longer fail with an error when comparing colors that are practically the
+    same.
+-   **FIX**: Fitting a color to a special gamut (`pointer-gamut`, `macadam-limits`, or `visible-spectrum`) with
+    `method='clip'` no longer fails with an error. Special gamuts use their own fitting approach and ignore `method`.
+-   **FIX**: Colors fit to `visible-spectrum` no longer fail `in_gamut()` due to rounding.
 
 ## 8.19
 

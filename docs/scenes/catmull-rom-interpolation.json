@@ -1,0 +1,35 @@
+{
+  "title": "Catmull-Rom Interpolation in the Oklab Color Space",
+  "view": "2d",
+  "space": "oklab",
+  "size": [
+    800,
+    600
+  ],
+  "detail": "fine",
+  "cut": {
+    "channel": "l",
+    "at": 0.7
+  },
+  "layers": [
+    {
+      "type": "gamut"
+    },
+    {
+      "type": "interpolate",
+      "colors": [
+        "#51A5E6",
+        "#79AF58",
+        "#92A854",
+        "#A097BE",
+        "#CF8E38",
+        "#CF83A1",
+        "#F76B5C"
+      ],
+      "space": "oklab",
+      "method": "catrom",
+      "stroke": "#202020",
+      "thickness": 0.75
+    }
+  ]
+}

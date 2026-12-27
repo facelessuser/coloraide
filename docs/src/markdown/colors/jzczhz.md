@@ -19,7 +19,8 @@
 > ^\*^ Space is not bound to the defined range above but represents a practical range for HDR color spaces. CSS uses a
 > range of `jz` = [0, 1] and `cz` = [0, 1] for percentage input and output.
 
-![JzCzhz](../images/jzczhz-3d.png)
+![JzCzhz](../images/jzczhz-3d.png#only-dark)
+![JzCzhz](../images/jzczhz-3d-light.png#only-light)
 //// figure-caption
 The sRGB gamut represented within the JzCzhz color space.
 ////

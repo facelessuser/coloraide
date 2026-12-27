@@ -1,0 +1,13 @@
+{
+  "title": "sRGB Gamut Plotted in IPT Color Space",
+  "space": "ipt",
+  "camera": {
+    "azimuth": -60,
+    "elevation": 45
+  },
+  "layers": [
+    {
+      "type": "gamut"
+    }
+  ]
+}

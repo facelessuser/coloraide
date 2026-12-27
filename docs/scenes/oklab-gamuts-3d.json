@@ -1,0 +1,25 @@
+{
+  "title": "Oklab Rendered in sRGB, Display P3, and Rec. 2020 Gamuts",
+  "space": "oklab",
+  "camera": {
+    "azimuth": -45,
+    "elevation": 45,
+    "distance": 5.6
+  },
+  "layers": [
+    {
+      "type": "gamut",
+      "gamut": "srgb"
+    },
+    {
+      "type": "gamut",
+      "gamut": "display-p3",
+      "opacity": 0.25
+    },
+    {
+      "type": "gamut",
+      "gamut": "rec2020",
+      "opacity": 0.2
+    }
+  ]
+}

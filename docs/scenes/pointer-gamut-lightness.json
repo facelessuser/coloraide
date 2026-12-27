@@ -1,0 +1,32 @@
+{
+  "title": "Pointer's Gamut by Lightness",
+  "view": "cie",
+  "size": [
+    800,
+    600
+  ],
+  "diagram": {
+    "chromaticity": "uv-1976"
+  },
+  "layers": [
+    {
+      "type": "gamut",
+      "gamut": "pointer-gamut"
+    },
+    {
+      "type": "gamut",
+      "gamut": "pointer-gamut",
+      "style": "wire",
+      "lightness": [
+        20,
+        30,
+        40,
+        50,
+        60,
+        70,
+        80,
+        90
+      ]
+    }
+  ]
+}

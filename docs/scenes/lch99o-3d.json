@@ -1,0 +1,13 @@
+{
+  "title": "sRGB Gamut Plotted in DIN99o LCh Color Space",
+  "space": "lch99o",
+  "camera": {
+    "azimuth": 300,
+    "elevation": 45
+  },
+  "layers": [
+    {
+      "type": "gamut"
+    }
+  ]
+}

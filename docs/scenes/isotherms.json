@@ -1,0 +1,28 @@
+{
+  "title": "Black Body Curve and Isotherms",
+  "view": "cie",
+  "size": [
+    800,
+    600
+  ],
+  "diagram": {
+    "chromaticity": "uv-1960",
+    "wavelengths": false
+  },
+  "layers": [
+    {
+      "type": "black-body",
+      "stroke": "#606060"
+    }
+  ],
+  "plane": {
+    "x": [
+      0.12,
+      0.5
+    ],
+    "y": [
+      0.2,
+      0.42
+    ]
+  }
+}

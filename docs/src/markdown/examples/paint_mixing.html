@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ColorAide Paint Mixing</title>
+  <style>
+    /* The interface is strictly achromatic so that it doesn't bias how the colors are perceived. */
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#d6d6d6, #242424);
+      --raised: light-dark(#e6e6e6, #303030);
+      --field: light-dark(#f6f6f6, #1a1a1a);
+      --line: light-dark(#a8a8a8, #505050);
+      --text: light-dark(#161616, #f0f0f0);
+      --muted: light-dark(#4c4c4c, #b4b4b4);
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Roboto Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.45 "Helvetica Neue", Helvetica, "Segoe UI", Arial, sans-serif;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    header, main, footer {
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 16px 24px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 24px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    p {
+      margin: 0;
+    }
+
+    .hint, .note, label {
+      color: var(--muted);
+    }
+
+    .note, label {
+      font-size: 13px;
+    }
+
+    main {
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+
+    #panel {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 400px;
+      gap: 24px 32px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      min-width: 0;
+    }
+
+    #panel:disabled {
+      opacity: 0.45;
+    }
+
+    #status {
+      margin-bottom: 16px;
+      padding: 8px 14px;
+      background: var(--field);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+
+    #status:empty {
+      display: none;
+    }
+
+    select, button {
+      min-width: 0;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+      color: var(--text);
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      background: var(--raised);
+    }
+
+    output, code {
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    :is(select, button, input, canvas):focus-visible {
+      outline: 2px solid var(--text);
+      outline-offset: 2px;
+    }
+
+    section {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+      align-content: start;
+      min-width: 0;
+    }
+
+    button.on, button[aria-pressed="true"] {
+      background: var(--text);
+      color: var(--bg);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      margin: 0;
+      accent-color: var(--text);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      border-radius: 6px;
+    }
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .field {
+      display: grid;
+      gap: 4px;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    #both {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 16px;
+    }
+
+    #both h2 {
+      font-size: 15px;
+    }
+
+    #both select {
+      width: 100%;
+    }
+
+    #both .head {
+      display: flex;
+      align-items: center;
+      min-height: 34px;
+    }
+
+    .sheet {
+      position: relative;
+      overflow: hidden;
+      border-radius: 6px;
+    }
+
+    .sheet canvas {
+      aspect-ratio: 7 / 5;
+      border-radius: 0;
+      background: #e9e9e9;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .sheet .pin {
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border: 3px solid #fff;
+      border-radius: 50%;
+      background: transparent;
+      box-shadow: 0 0 0 1.5px rgb(0 0 0 / 0.75), inset 0 0 0 1.5px rgb(0 0 0 / 0.75);
+      cursor: grab;
+      touch-action: none;
+      transform: translate(-50%, -50%);
+    }
+
+    .sheet .tip {
+      position: absolute;
+      display: none;
+      border: 1.5px solid #fff;
+      border-radius: 50%;
+      box-shadow: 0 0 0 1px rgb(0 0 0 / 0.6);
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+    }
+
+    #tubes {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    #tubes button {
+      display: grid;
+      gap: 6px;
+      height: auto;
+      padding: 6px 6px 5px;
+      font-size: 13px;
+    }
+
+    #tubes i {
+      display: block;
+      height: 42px;
+      border-radius: 4px;
+    }
+
+    #tubes span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #brush {
+      display: grid;
+      grid-template-columns: 48px minmax(0, 1fr);
+      gap: 10px;
+      align-items: center;
+      min-height: 48px;
+    }
+
+    #brush i, #found i {
+      display: block;
+      height: 48px;
+      border-radius: 6px;
+    }
+
+    #colors {
+      display: flex;
+      gap: 6px;
+    }
+
+    #colors input {
+      flex: 1;
+      min-width: 0;
+      height: 34px;
+      padding: 2px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+    }
+
+    #pin-colors {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    #pin-colors i {
+      display: block;
+      height: 52px;
+      margin-bottom: 4px;
+      border-radius: 6px;
+    }
+
+    #pin-colors span {
+      font-size: 13px;
+    }
+
+    #curves {
+      height: 230px;
+    }
+
+    #found {
+      display: grid;
+      gap: 8px;
+    }
+
+    #found .pair {
+      display: flex;
+      overflow: hidden;
+      border-radius: 6px;
+    }
+
+    #found .pair i {
+      flex: 1;
+      border-radius: 0;
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px 32px;
+      align-items: start;
+    }
+
+    .split > div {
+      display: grid;
+      gap: 12px;
+    }
+
+    #pairs {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 3px;
+    }
+
+    #pairs button {
+      height: 44px;
+      padding: 0;
+      border: 0;
+      border-radius: 4px;
+    }
+
+    #pairs .same {
+      box-shadow: inset 0 0 0 3px var(--bg), inset 0 0 0 5px var(--text);
+    }
+
+    .slide {
+      display: grid;
+      grid-template-columns: 96px minmax(0, 1fr) 48px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .slide output {
+      text-align: right;
+    }
+
+    #color-row {
+      display: grid;
+      grid-template-columns: 48px minmax(0, 1fr);
+      gap: 8px;
+    }
+
+    #pick {
+      width: 48px;
+      height: 34px;
+      padding: 2px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+    }
+
+    #text {
+      min-width: 0;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+      color: inherit;
+      font: 14px var(--mono);
+    }
+
+    #text[aria-invalid="true"] {
+      border-style: dashed;
+      border-color: var(--text);
+    }
+
+    .snippet {
+      position: relative;
+    }
+
+    .snippet pre {
+      margin: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+      overflow-x: auto;
+    }
+
+    .snippet button {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+    }
+
+    .wide {
+      grid-column: 1 / -1;
+    }
+
+    footer {
+      padding-top: 24px;
+      padding-bottom: 24px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 1060px) {
+      /* Keep the controls next to what they change */
+      #panel {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+      }
+
+      #panel > section:not(.wide) {
+        display: contents;
+      }
+
+      #panel > section > * {
+        order: 1;
+      }
+
+      #panel > section > .first {
+        order: 0;
+      }
+
+      #panel > .wide {
+        order: 2;
+      }
+    }
+
+    @media (max-width: 760px) {
+      header, main, footer {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      #both {
+        gap: 8px;
+      }
+
+      #both .head {
+        font-size: 14px;
+      }
+
+      #tubes {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .split {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ColorAide Paint Mixing</h1>
+    <p class="hint">Paint on either side, and the other side gets the same strokes. Only the way that the colors mix is different.</p>
+  </header>
+  <main>
+    <p id="status" role="status">Loading ColorAide…</p>
+    <fieldset id="panel" disabled>
+      <section aria-label="The painting">
+        <div id="both" class="first">
+          <div class="head"><h2>Mixed as paint</h2></div>
+          <select id="space" aria-label="What to compare with"></select>
+          <div class="sheet"><canvas id="paint" width="560" height="400" role="img" aria-label="The painting, with colors mixed as paint"></canvas></div>
+          <div class="sheet"><canvas id="other" width="560" height="400" role="img" aria-label="The same painting, with colors mixed in another way"></canvas></div>
+        </div>
+        <p class="note first" id="lesson" style="min-height: 2.9em"></p>
+        <div id="tubes" class="first" role="group" aria-label="Tubes of paint"></div>
+        <div class="buttons first">
+          <button type="button" id="tool-brush">Brush</button>
+          <button type="button" id="tool-smear">Smear</button>
+          <button type="button" id="tool-wipe">Wipe off</button>
+          <button type="button" id="undo" disabled>Undo</button>
+          <button type="button" id="clear">New sheet</button>
+        </div>
+      </section>
+
+      <section aria-label="Controls">
+        <div class="field first"><label for="scene">Start with</label><select id="scene"></select></div>
+        <div class="slide first"><label for="size">Brush size</label><input type="range" id="size" min="6" max="60" step="1"><output id="size-out" for="size"></output></div>
+        <div id="brush" class="first"><i id="load"></i><p class="note" id="load-note"></p></div>
+        <div class="field first"><label for="set">Tubes</label><select id="set"></select></div>
+        <div id="colors" class="first" role="group" aria-label="Colors of the tubes"></div>
+        <h2>At the pin</h2>
+        <div id="pin-colors">
+          <div><i id="pin-paint"></i><span>As paint <code id="pin-paint-css"></code></span></div>
+          <div><i id="pin-other"></i><span>As light <code id="pin-other-css"></code></span></div>
+        </div>
+        <p class="note" id="recipe" style="min-height: 2.9em"></p>
+        <div class="buttons"><button type="button" id="take">Put this mix on the brush</button></div>
+      </section>
+
+      <section class="wide">
+        <div class="split">
+          <div>
+            <h2>What the paint at the pin reflects</h2>
+            <canvas id="curves" role="img" aria-label="How much of each wavelength is reflected by the paints at the pin, and by their mix"></canvas>
+            <p class="note" id="curves-note" style="min-height: 4.4em"></p>
+            <p class="note">The thin lines are estimated from the colors of the tubes. Real paints with the same colors can reflect light differently, and will not always mix like this.</p>
+          </div>
+          <div>
+            <h2>How to mix a color</h2>
+            <p class="note">Choose any color, and get the closest recipe with up to three of the tubes.</p>
+            <div id="color-row"><input type="color" id="pick" aria-label="Pick a color to mix"><input type="text" id="text" aria-label="Color to mix" spellcheck="false" autocomplete="off"></div>
+            <div id="found">
+              <div class="pair"><i id="found-target"></i><i id="found-mix"></i></div>
+              <p id="found-note" style="min-height: 2.9em"></p>
+              <div class="buttons"><button type="button" id="use">Put this mix on the brush</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="wide" aria-labelledby="pairs-title">
+        <h2 id="pairs-title">Equal parts of every pair</h2>
+        <p class="note" id="pairs-note"></p>
+        <div id="pairs"></div>
+      </section>
+
+      <section class="wide" aria-labelledby="code-title">
+        <h2 id="code-title">In Python</h2>
+        <div class="snippet"><pre><code id="code"></code></pre><button type="button" id="copy">Copy</button></div>
+      </section>
+    </fieldset>
+  </main>
+  <footer>
+    Created with <a href="../demos/#paint-mixing" target="_blank" rel="noopener">ColorAide</a>.
+    Copyright &copy; 2020 - 2026 <a href="https://github.com/facelessuser">Isaac Muse</a>
+  </footer>
+
+  <script type="text/plain" id="worker-python">
+import json
+from itertools import combinations
+from math import gcd
+from coloraide import algebra as alg
+from coloraide.everything import ColorAll as Color
+from coloraide.interpolate import spectral
+from coloraide.spaces.oklab import LMS_TO_XYZD65, OKLAB_TO_LMS3
+from coloraide.spaces.srgb_linear import XYZ_TO_RGB
+
+SPACES = ('srgb-linear', 'srgb', 'oklab')
+TABLE = []
+
+
+def setup():
+    """Get what is needed to mix every spot of a painting on the page, in the same way that ColorAide does."""
+
+    bars = [spectral.X_BAR, spectral.Y_BAR, spectral.Z_BAR]
+    return json.dumps({
+        'bars': alg.matmul(XYZ_TO_RGB, bars, dims=alg.D2),
+        'lms3': OKLAB_TO_LMS3,
+        'rgb': alg.matmul(XYZ_TO_RGB, LMS_TO_XYZD65, dims=alg.D2)
+    })
+
+
+def mix(colors, weights, space):
+    """Mix colors as paint, or as light."""
+
+    if space == 'paint':
+        color = Color.weighted_mix(colors, weights, method='spectral')
+    else:
+        color = Color.weighted_mix(colors, weights, space=space)
+    return color.convert('srgb').clip()
+
+
+def css(color):
+    """Get a color for CSS."""
+
+    return color.to_string(hex=True)
+
+
+def tubes(data):
+    """Get what each tube of paint absorbs, and what every pair of them gives."""
+
+    colors = json.loads(data)
+    out = []
+    for c in colors:
+        xyz = Color(c).convert('xyz-d65').coords()
+        r, rest = spectral.single_constant_xyz_to_reflectance(xyz)
+        out.append({
+            'css': c, 'ks': [spectral.km_to_ks(v) for v in r], 'light': max(xyz[1], spectral.EPSILON), 'curve': r,
+            'rest': alg.matmul_x3(XYZ_TO_RGB, rest, dims=alg.D2_D1),
+            **{s: Color(c).convert(s).coords() for s in SPACES}
+        })
+    pairs = {
+        s: [[css(mix([a, b], [1, 1], s)) for b in colors] for a in colors]
+        for s in ('paint', *SPACES)
+    }
+    return json.dumps({'tubes': out, 'pairs': pairs})
+
+
+def build(data):
+    """Mix all the simple recipes there are, a few at a time."""
+
+    colors = json.loads(data)
+    TABLE.clear()
+    found = []
+    for count, most in ((1, 1), (2, 8), (3, 6)):
+        for which in combinations(range(len(colors)), count):
+            for parts in split(count, most):
+                if gcd(*parts) == 1:
+                    color = mix([colors[i] for i in which], parts, 'paint')
+                    found.append((which, parts, color, color.convert('oklab').coords()))
+                    yield True
+    TABLE.extend(found)
+
+
+def split(count, most):
+    """Get all ways to have no more than a number of parts."""
+
+    if count == 1:
+        return [(i,) for i in range(1, most + 1)]
+    return [(i, *rest) for i in range(1, most) for rest in split(count - 1, most - i)]
+
+
+def find(target):
+    """Find the recipe that is the closest to a color."""
+
+    if not TABLE:
+        return None
+    try:
+        # Use the same color that the page shows
+        target = Color(css(Color(target).convert('srgb').fit()))
+        ok = target.convert('oklab').coords(nans=False)
+        if not all(abs(v) < 100 for v in ok):
+            raise ValueError('Not a usable color')
+    except (ValueError, OverflowError):
+        return json.dumps({'bad': True})
+    near = sorted(TABLE, key=lambda x: sum((a - b) ** 2 for a, b in zip(x[3], ok)))[:24]
+    which, parts, color, _ = min(near, key=lambda x: target.delta_e(x[2], method='2000'))
+    return json.dumps({
+        'which': which, 'parts': parts, 'css': css(color), 'target': css(target),
+        'distance': target.delta_e(color, method='2000')
+    })
+
+
+def pin(data):
+    """Get the exact colors of a mix, and what it reflects."""
+
+    job = json.loads(data)
+    colors, weights = job['colors'], job['weights']
+    paint = mix(colors, weights, 'paint')
+    curve = spectral.single_constant_xyz_to_reflectance
+    curves = [curve(Color(c).convert('xyz-d65').coords())[0] for c in colors]
+    # The same as what ColorAide does when mixing
+    light = [w ** 2 * max(Color(c).convert('xyz-d65')[1], spectral.EPSILON) for c, w in zip(colors, weights)]
+    total = sum(light)
+    mixed = [
+        spectral.km_to_r(sum(spectral.km_to_ks(r[i]) * v for r, v in zip(curves, light)) / total)
+        for i in range(spectral.SIZE)
+    ]
+    return json.dumps({
+        'paint': css(paint), 'other': css(mix(colors, weights, job['space'])), 'mixed': mixed,
+        'strength': [v / total for v in light]
+    })
+  </script>
+
+  <script type="text/plain" id="worker-js">
+import {loadPyodide} from 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.mjs'
+
+// Only the latest of each kind matters
+const jobs = {}
+let wake = null
+let begin = null
+const started = new Promise(resolve => { begin = resolve })
+
+self.onmessage = ({data}) => {
+  if (data.init) {
+    begin(data.init)
+    return
+  }
+  Object.assign(jobs, data)
+  if (wake) {
+    wake()
+    wake = null
+  }
+}
+
+const rest = ms => new Promise(resolve => setTimeout(resolve, ms))
+
+async function run() {
+  const init = await started
+  const pyodide = await loadPyodide({fullStdLib: false})
+  await pyodide.loadPackage(init.wheel)
+  pyodide.runPython(init.python)
+  const py = Object.fromEntries(['setup', 'tubes', 'build', 'find', 'pin'].map(n => [n, pyodide.globals.get(n)]))
+  self.postMessage({type: 'ready', result: JSON.parse(py.setup())})
+
+  let table = null
+  let target = null
+  const take = kind => {
+    const value = jobs[kind]
+    delete jobs[kind]
+    return value
+  }
+  while (true) {
+    try {
+      if (jobs.tubes) {
+        const colors = JSON.stringify(take('tubes'))
+        self.postMessage({type: 'tubes', result: JSON.parse(py.tubes(colors)), key: colors})
+        if (table) {
+          table.destroy()
+        }
+        table = py.build(colors)
+      } else if (jobs.pin) {
+        const job = take('pin')
+        self.postMessage({type: 'pin', job, result: JSON.parse(py.pin(JSON.stringify(job)))})
+      } else if (jobs.find !== undefined && !table) {
+        target = take('find')
+        self.postMessage({type: 'find', target, result: JSON.parse(py.find(target))})
+      } else if (table) {
+        const until = performance.now() + 20
+        while (table && performance.now() < until) {
+          if (table.next().done) {
+            table.destroy()
+            table = null
+            // The best recipe may be another one now
+            if (jobs.find === undefined && target !== null) {
+              jobs.find = target
+            }
+          }
+        }
+      } else {
+        await new Promise(resolve => { wake = resolve })
+      }
+    } catch (err) {
+      self.postMessage({type: 'error', message: String(err)})
+    }
+    await rest(0)
+  }
+}
+
+run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
+  </script>
+
+  <script>
+(() => {
+    let package = 'coloraide-8.19-py3-none-any.whl'
+    package = new URL(`../playground/${package}`, window.location.href).href
+
+    const $ = id => document.getElementById(id)
+    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
+
+    const SETS = {
+      basic: ['Six to start with', {Yellow: '#fcd300', Red: '#c92a1e', Magenta: '#a3195b', Blue: '#0b4f9e', White: '#f7f5ee', Black: '#1c1b1f'}],
+      old: ['Old masters', {Ochre: '#c8902e', Vermilion: '#c8352b', Umber: '#4a2f22', Lapis: '#274f8f', White: '#f2eee1', Black: '#211f20'}],
+      ink: ['Printer inks', {Yellow: '#ffe600', Orange: '#ef4123', Magenta: '#d3127e', Cyan: '#009bd9', White: '#ffffff', Black: '#231f20'}],
+      screen: ['Colors of a screen', {Yellow: '#ffff00', Red: '#ff0000', Magenta: '#ff00ff', Blue: '#0000ff', White: '#ffffff', Black: '#000000'}]
+    }
+    const SPACES = {
+      'srgb-linear': ['Mixed as light', 'As light'],
+      srgb: ['Mixed in sRGB, like most apps do', 'In sRGB'],
+      oklab: ['Mixed in Oklab', 'In Oklab']
+    }
+    const SCENES = {
+      cross: ['Blue and yellow', 'Everyone learns that blue and yellow make green. That is true for paint, but the same two as light only make a dull tan. Choose Smear, and mix them some more.'],
+      triangle: ['Every mix of three', 'Yellow, magenta, and blue are in the corners, and everything in between is a mix of them. Paint gets darker in the middle, as each one of them takes some light away.'],
+      tints: ['With white and with black', 'Each color goes to white on the left, and to black on the right. A little bit of white makes blue and magenta more vivid as paint, but only paler as light. And yellow with black is green!'],
+      sky: ['A sky without green', 'On the left, the sky goes straight from blue to yellow, and turns green. Painters avoid that by going through pink first, as on the right. With light there is no green to avoid.'],
+      empty: ['Empty sheet', 'Choose a tube and paint. Paint stays wet, so colors mix whenever they touch.']
+    }
+
+    const [W, H, N] = [560, 400, 6]
+    const state = {space: 'srgb-linear', scene: '', set: 'basic', tubes: Object.values(SETS.basic[1]), size: 24, tool: 'brush', pin: [0.5, 0.5], target: '#7a9a4e'}
+    let load = [0, 0, 0, 1, 0, 0]
+    // How much there is of each paint, everywhere
+    let field = new Float32Array(W * H * N)
+    let shared = null
+    let mixing = null
+    let pinned = null
+    let recipe = null
+    let typing = false
+    const past = []
+
+    const source = new Blob([$('worker-js').textContent], {type: 'text/javascript'})
+    const worker = new Worker(URL.createObjectURL(source), {type: 'module'})
+    worker.postMessage({init: {wheel: package, python: $('worker-python').textContent}})
+
+    // ---- Mixing ----
+
+    // Encode linear light. More steps than needed, as dark colors change quickly
+    const encoded = Uint8ClampedArray.from({length: 65536}, (_, i) => {
+      const v = i / 65535
+      return 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)
+    })
+    const encode = v => encoded[v <= 0 ? 0 : v >= 1 ? 65535 : Math.round(v * 65535)]
+
+    // This is the weighted mix of ColorAide's spectral interpolation, with everything that depends only on the tubes
+    // already worked out by ColorAide, as it is needed for hundreds of thousands of spots
+    const total = new Float64Array(38)
+    function mixPaint(amounts, at, out) {
+      let [sum, all] = [0, 0]
+      const {ks, light, rest, bars} = mixing
+      for (let i = 0; i < N; i++) {
+        const w = amounts[at + i]
+        sum += w
+        all += w * w * light[i]
+      }
+      total.fill(0)
+      let [r, g, b] = [0, 0, 0]
+      for (let i = 0; i < N; i++) {
+        const w = amounts[at + i]
+        if (w > 0) {
+          const c = w * w * light[i] / all
+          const k = ks[i]
+          for (let j = 0; j < 38; j++) {
+            total[j] += k[j] * c
+          }
+          r += rest[i][0] * w / sum
+          g += rest[i][1] * w / sum
+          b += rest[i][2] * w / sum
+        }
+      }
+      for (let j = 0; j < 38; j++) {
+        const k = total[j]
+        const v = 1 + k - Math.sqrt(k * k + 2 * k)
+        r += v * bars[0][j]
+        g += v * bars[1][j]
+        b += v * bars[2][j]
+      }
+      out[0] = encode(r)
+      out[1] = encode(g)
+      out[2] = encode(b)
+    }
+
+    const dot = (m, a, b, c) => m[0] * a + m[1] * b + m[2] * c
+    function mixOther(amounts, at, out) {
+      const values = mixing[state.space]
+      let [sum, a, b, c] = [0, 0, 0, 0]
+      for (let i = 0; i < N; i++) {
+        const w = amounts[at + i]
+        if (w > 0) {
+          sum += w
+          a += values[i][0] * w
+          b += values[i][1] * w
+          c += values[i][2] * w
+        }
+      }
+      a /= sum
+      b /= sum
+      c /= sum
+      if (state.space === 'srgb') {
+        out[0] = Math.round(a * 255)
+        out[1] = Math.round(b * 255)
+        out[2] = Math.round(c * 255)
+        return
+      }
+      if (state.space === 'oklab') {
+        const [l, m, s] = shared.lms3.map(row => dot(row, a, b, c) ** 3)
+        a = dot(shared.rgb[0], l, m, s)
+        b = dot(shared.rgb[1], l, m, s)
+        c = dot(shared.rgb[2], l, m, s)
+      }
+      out[0] = encode(a)
+      out[1] = encode(b)
+      out[2] = encode(c)
+    }
+
+    const hex = mix => {
+      const out = [0, 0, 0]
+      mix(load, 0, out)
+      return `#${out.map(v => v.toString(16).padStart(2, '0')).join('')}`
+    }
+
+    // ---- The sheets ----
+
+    const sheets = ['paint', 'other'].map($)
+    const pens = sheets.map(c => c.getContext('2d'))
+    const PAPER = 233
+    let stale = null
+
+    // Only redo what has changed, once per frame
+    function touch(x, y, x2, y2) {
+      if (!stale) {
+        stale = [x, y, x2, y2]
+        requestAnimationFrame(show)
+      } else {
+        stale = [Math.min(stale[0], x), Math.min(stale[1], y), Math.max(stale[2], x2), Math.max(stale[3], y2)]
+      }
+    }
+    const touchAll = () => touch(0, 0, W, H)
+
+    function show() {
+      const [x, y, x2, y2] = stale
+      stale = null
+      const [w, h] = [x2 - x, y2 - y]
+      if (!mixing || w <= 0 || h <= 0) {
+        return
+      }
+      const rgb = [0, 0, 0]
+      pens.forEach((pen, side) => {
+        const mix = side ? mixOther : mixPaint
+        const img = pen.createImageData(w, h)
+        const data = img.data
+        for (let j = 0, k = 0; j < h; j++) {
+          let at = ((y + j) * W + x) * N
+          for (let i = 0; i < w; i++, k += 4, at += N) {
+            let sum = 0
+            for (let n = 0; n < N; n++) {
+              sum += field[at + n]
+            }
+            const cover = sum > 0.625 ? 1 : sum * 1.6
+            if (cover > 0.004) {
+              mix(field, at, rgb)
+              data[k] = PAPER + (rgb[0] - PAPER) * cover
+              data[k + 1] = PAPER + (rgb[1] - PAPER) * cover
+              data[k + 2] = PAPER + (rgb[2] - PAPER) * cover
+            } else {
+              data[k] = data[k + 1] = data[k + 2] = PAPER
+            }
+            data[k + 3] = 255
+          }
+        }
+        pen.putImageData(img, x, y)
+      })
+    }
+
+    // ---- The brush ----
+
+    // Bristles don't all touch the paper, which leaves streaks
+    const bristles = Float32Array.from({length: 128}, (_, i) => 0.55 + 0.45 * Math.abs(Math.sin(i * 12.9898) * 43758.5453 % 1))
+    let stroke = null
+
+    function start(x, y) {
+      stroke = {x, y, held: null, load: load.slice(), dx: 1, dy: 0}
+      dab(x, y)
+    }
+
+    function moveTo(x, y) {
+      const [dx, dy] = [x - stroke.x, y - stroke.y]
+      const far = Math.hypot(dx, dy)
+      const step = Math.max(1, state.size / 8)
+      if (far < step) {
+        return
+      }
+      stroke.dx = dx / far
+      stroke.dy = dy / far
+      const [x0, y0] = [stroke.x, stroke.y]
+      let d = step
+      for (; d <= far; d += step) {
+        dab(x0 + stroke.dx * d, y0 + stroke.dy * d)
+      }
+      stroke.x = x0 + stroke.dx * (d - step)
+      stroke.y = y0 + stroke.dy * (d - step)
+    }
+
+    function dab(cx, cy) {
+      const r = state.size
+      const size = Math.ceil(r) * 2 + 1
+      const [left, top] = [Math.round(cx) - Math.ceil(r), Math.round(cy) - Math.ceil(r)]
+      const {tool} = state
+      const first = tool === 'smear' && !stroke.held
+      if (first) {
+        stroke.held = new Float32Array(size * size * N)
+      }
+      const {held, dx, dy} = stroke
+      const brush = stroke.load
+      const under = [0, 0, 0, 0, 0, 0]
+      let seen = 0
+      for (let j = 0; j < size; j++) {
+        const y = top + j
+        if (y < 0 || y >= H) {
+          continue
+        }
+        for (let i = 0; i < size; i++) {
+          const x = left + i
+          if (x < 0 || x >= W) {
+            continue
+          }
+          const [px, py] = [x - cx, y - cy]
+          const far = Math.hypot(px, py) / r
+          if (far >= 1) {
+            continue
+          }
+          const at = (y * W + x) * N
+          const soft = Math.min(1, (1 - far) * 3)
+          if (tool === 'wipe') {
+            for (let n = 0; n < N; n++) {
+              field[at + n] *= 1 - 0.5 * soft
+            }
+            continue
+          }
+          if (tool === 'smear') {
+            const h = (j * size + i) * N
+            for (let n = 0; n < N; n++) {
+              const now = field[at + n]
+              if (!first) {
+                field[at + n] = now + (held[h + n] - now) * 0.75 * soft
+              }
+              held[h + n] = first ? now : held[h + n] + (now - held[h + n]) * 0.3
+            }
+            continue
+          }
+          const across = Math.floor((py * dx - px * dy) * 0.9) & 127
+          const k = 0.3 * soft * bristles[across]
+          let there = 0
+          for (let n = 0; n < N; n++) {
+            const now = field[at + n]
+            there += now
+            under[n] += now
+            field[at + n] = now + (brush[n] - now) * k
+          }
+          seen += there
+        }
+      }
+      if (tool === 'brush' && seen > r * r * 0.6) {
+        // Some of what is on the paper gets on the brush
+        for (let n = 0; n < N; n++) {
+          brush[n] += (under[n] / seen - brush[n]) * 0.02
+        }
+      }
+      touch(Math.max(0, left), Math.max(0, top), Math.min(W, left + size), Math.min(H, top + size))
+    }
+
+    function save() {
+      past.push(field.slice())
+      if (past.length > 8) {
+        past.shift()
+      }
+      $('undo').disabled = false
+    }
+
+    // ---- What to start with ----
+
+    // Fill the sheet by saying how much of each paint there is at every place
+    function fill(at) {
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const parts = at((x + 0.5) / W, (y + 0.5) / H) || []
+          const sum = parts.reduce((a, b) => a + (b || 0), 0)
+          for (let n = 0; n < N; n++) {
+            field[(y * W + x) * N + n] = sum ? (parts[n] || 0) / Math.max(1, sum) : 0
+          }
+        }
+      }
+    }
+
+    // Paint without a pointer
+    function paint(tool, size, brush, points) {
+      const before = [state.tool, state.size, load]
+      Object.assign(state, {tool, size})
+      load = brush
+      start(...points[0])
+      points.slice(1).forEach(p => moveTo(...p))
+      ;[state.tool, state.size, load] = before
+      stroke = null
+    }
+
+    const tube = i => Array.from({length: N}, (_, n) => n === i ? 1 : 0)
+    // Go from one mix to the next, and evenly for the eye rather than for the paint
+    const blend = (stops, t) => {
+      const s = clamp(t, 0, 1) * (stops.length - 1)
+      const i = Math.min(stops.length - 2, Math.floor(s))
+      return stops[i].map((v, n) => v + (stops[i + 1][n] - v) * (s - i))
+    }
+
+    const DRAW = {
+      cross() {
+        fill(() => null)
+        for (const y of [150, 200, 250]) {
+          paint('brush', 34, tube(0), [[40, y], [520, y - 14]])
+        }
+        for (const x of [225, 280, 335]) {
+          paint('brush', 34, tube(3), [[x, 36], [x - 10, 364]])
+        }
+        const zigzag = Array.from({length: 15}, (_, i) => [170 + i * 16, i % 2 ? 262 : 138])
+        paint('smear', 30, load, zigzag)
+        paint('smear', 26, load, [[190, 170], [400, 190], [180, 215], [400, 235]])
+      },
+      triangle() {
+        const [ax, ay, bx, by, cx, cy] = [280, 24, 66, 380, 494, 380]
+        const area = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+        fill((u, v) => {
+          const [x, y] = [u * W, v * H]
+          const a = ((by - cy) * (x - cx) + (cx - bx) * (y - cy)) / area
+          const b = ((cy - ay) * (x - cx) + (ax - cx) * (y - cy)) / area
+          const c = 1 - a - b
+          return Math.min(a, b, c) < 0 ? null : [a, 0, b, c]
+        })
+      },
+      tints() {
+        fill((u, v) => {
+          const row = Math.floor(v * 4)
+          const [x, y] = [(u - 0.04) / 0.92, v * 4 - row]
+          if (x < 0 || x > 1 || y < 0.1 || y > 0.9) {
+            return null
+          }
+          return blend([tube(4), tube(row), tube(5)], x)
+        })
+      },
+      sky() {
+        const pink = [0, 0, 0.35, 0, 0.65, 0]
+        const blue = [0, 0, 0, 0.6, 0.4, 0]
+        const yellow = [0.7, 0, 0, 0, 0.3, 0]
+        const sea = [0, 0, 0.1, 0.6, 0, 0.3]
+        fill((u, v) => {
+          if (Math.abs(u - 0.5) < 0.012) {
+            return null
+          }
+          if (v > 0.74) {
+            const glow = Math.max(0, 0.75 - Math.abs((u < 0.5 ? u : u - 0.5) - 0.25) * 5) * (Math.sin(v * 190) > 0 ? 1 : 0)
+            return blend([sea, yellow], glow)
+          }
+          const t = v / 0.74
+          const [dx, dy] = [(u < 0.5 ? u - 0.25 : u - 0.75) * W, (v - 0.74) * H]
+          if (Math.hypot(dx, dy) < 40) {
+            return [0.6, 0.12, 0, 0, 0.28]
+          }
+          return blend(u < 0.5 ? [blue, yellow] : [blue, pink, yellow], t)
+        })
+      },
+      empty() {
+        fill(() => null)
+      }
+    }
+    const PINS = {cross: [0.5, 0.49], triangle: [0.5, 0.8], tints: [0.3, 0.875], sky: [0.12, 0.36], empty: [0.5, 0.5]}
+
+    // ---- The pin ----
+
+    const pins = []
+    const tips = []
+
+    function placePin() {
+      for (const p of pins) {
+        p.style.left = `${state.pin[0] * 100}%`
+        p.style.top = `${state.pin[1] * 100}%`
+      }
+    }
+
+    function readPin() {
+      const [x, y] = [Math.min(W - 1, Math.floor(state.pin[0] * W)), Math.min(H - 1, Math.floor(state.pin[1] * H))]
+      const at = (y * W + x) * N
+      const amounts = [...field.subarray(at, at + N)]
+      const sum = amounts.reduce((a, b) => a + b, 0)
+      if (sum < 0.1) {
+        pinned = null
+        showPin()
+        return
+      }
+      const parts = amounts.map(v => Number((v / sum).toFixed(3)))
+      const used = parts.map((v, i) => i).filter(i => parts[i] >= 0.002)
+      worker.postMessage({pin: {colors: used.map(i => state.tubes[i]), weights: used.map(i => parts[i]), used, space: state.space}})
+    }
+
+    const names = () => state.set ? Object.keys(SETS[state.set][1]) : state.tubes
+    // Round to whole percents that still add up to 100
+    function percents(parts) {
+      const sum = parts.reduce((a, b) => a + b, 0)
+      const exact = parts.map(v => v / sum * 100)
+      const whole = exact.map(Math.floor)
+      const order = exact.map((v, i) => i).sort((a, b) => exact[b] - whole[b] - exact[a] + whole[a])
+      const left = 100 - whole.reduce((a, b) => a + b, 0)
+      order.slice(0, left).forEach(i => { whole[i] += 1 })
+      return whole.map(v => v ? `${v}%` : '<1%')
+    }
+    const list = parts => parts.length < 3 ? parts.join(' and ') : `${parts.slice(0, -1).join(', ')}, and ${parts.at(-1)}`
+
+    function showPin() {
+      const [, label] = SPACES[state.space]
+      $('pin-other').nextElementSibling.firstChild.textContent = `${label} `
+      $('take').disabled = !pinned
+      for (const side of ['paint', 'other']) {
+        $(`pin-${side}`).style.background = pinned ? pinned[side] : `rgb(${PAPER} ${PAPER} ${PAPER})`
+        $(`pin-${side}-css`).textContent = pinned ? pinned[side] : ''
+      }
+      if (!pinned) {
+        $('recipe').textContent = 'There is no paint at the pin. Drag it somewhere else.'
+        $('curves-note').textContent = ''
+        $('code').textContent = ''
+      } else {
+        const {used, weights} = pinned
+        const order = used.map((_, i) => i).sort((a, b) => weights[b] - weights[a])
+        const share = percents(weights)
+        $('recipe').textContent = used.length === 1 ? `Only ${names()[used[0]]}.` : `${list(order.map(i => `${share[i]} ${names()[used[i]]}`))}.`
+        $('curves-note').textContent = used.length === 1 ?
+          'The thick line is what this paint reflects. With two or more paints at the pin, their mix is shown here as well.' :
+          'The thick line is the paint mix, and the dashed line is what mixing light gives: the average of all the thin lines. Paint takes light away, so whatever one of the paints absorbs is mostly missing from the mix. What is left is what all of them reflect.'
+        $('code').textContent = code()
+      }
+      drawCurves()
+    }
+
+    function code() {
+      const {colors, weights, space} = pinned
+      return [
+        'from coloraide.everything import ColorAll as Color', '',
+        `paints = [${colors.map(c => `'${c}'`).join(', ')}]`, `amounts = [${weights.join(', ')}]`, '',
+        `paint = Color.weighted_mix(paints, amounts, method='spectral')`, `other = Color.weighted_mix(paints, amounts, space='${space}')`, '',
+        'for color in (paint, other):', `    print(color.convert('srgb').clip().to_string(hex=True))`
+      ].join('\n')
+    }
+
+    function drawCurves() {
+      const canvas = $('curves')
+      const {width, height} = canvas.getBoundingClientRect()
+      const ratio = window.devicePixelRatio || 1
+      canvas.width = Math.round(width * ratio)
+      canvas.height = Math.round(height * ratio)
+      const ctx = canvas.getContext('2d')
+      ctx.scale(ratio, ratio)
+      const ink = getComputedStyle(document.body).color
+      const [left, right, top, bottom] = [40, width - 8, 10, height - 26]
+      const x = i => left + i / 37 * (right - left)
+      const y = v => bottom - v * (bottom - top)
+      ctx.fillStyle = '#7d7d7d'
+      ctx.fillRect(left, top, right - left, bottom - top)
+      ctx.fillStyle = ink
+      ctx.font = '12px ui-monospace, Menlo, Consolas, monospace'
+      ctx.textBaseline = 'middle'
+      ctx.textAlign = 'right'
+      for (const v of [0, 0.5, 1]) {
+        ctx.fillText(`${v * 100}%`, left - 5, clamp(y(v), 8, height))
+      }
+      ctx.textAlign = 'center'
+      for (const nm of [400, 500, 600, 700]) {
+        ctx.fillText(`${nm}${nm === 700 ? ' nm' : ''}`, x((nm - 380) / 10), height - 11)
+      }
+      if (!pinned || !mixing) {
+        return
+      }
+      const line = (curve, color, thick, dash = []) => {
+        ctx.beginPath()
+        curve.forEach((v, i) => ctx.lineTo(x(i), y(v)))
+        ctx.lineJoin = 'round'
+        ctx.setLineDash(dash)
+        ctx.strokeStyle = color
+        ctx.lineWidth = thick
+        ctx.stroke()
+        ctx.setLineDash([])
+      }
+      const {used, weights, mixed} = pinned
+      const curves = used.map(i => mixing.curves[i])
+      const sum = weights.reduce((a, b) => a + b, 0)
+      if (used.length > 1) {
+        curves.forEach((c, i) => line(c, state.tubes[used[i]], 2.5))
+        line(mixed.map((_, j) => curves.reduce((s, c, i) => s + c[j] * weights[i], 0) / sum), '#fff', 2, [6, 5])
+      }
+      line(mixed, '#fff', 8)
+      line(mixed, pinned.paint, 5)
+    }
+
+    // ---- Everything else on the page ----
+
+    function showLoad() {
+      const used = load.map((_, i) => i).filter(i => load[i] > 0)
+      const share = percents(used.map(i => load[i]))
+      $('load').style.background = hex(mixPaint)
+      $('load-note').textContent = used.length === 1 ? `${names()[used[0]]} is on the brush. It picks up what it touches, and is clean again with each stroke.` :
+        `${list(used.map((i, k) => `${share[k]} ${names()[i]}`))} on the brush.`
+      ;[...$('tubes').children].forEach((b, i) => b.setAttribute('aria-pressed', used.length === 1 && used[0] === i))
+    }
+
+    function take(parts) {
+      const sum = parts.reduce((a, b) => a + b, 0)
+      load = parts.map(v => v / sum)
+      if (state.tool !== 'brush') {
+        choose('brush')
+      }
+      showLoad()
+    }
+
+    function choose(tool) {
+      state.tool = tool
+      for (const t of ['brush', 'smear', 'wipe']) {
+        $(`tool-${t}`).setAttribute('aria-pressed', t === tool)
+      }
+    }
+
+    function showTubes() {
+      const all = names()
+      ;[...$('tubes').children].forEach((b, i) => {
+        b.children[0].style.background = state.tubes[i]
+        b.children[1].textContent = all[i]
+      })
+      ;[...$('colors').children].forEach((input, i) => {
+        input.value = state.tubes[i]
+        input.setAttribute('aria-label', all[i])
+      })
+      $('set').value = state.set
+    }
+
+    function showPairs() {
+      const {paint, [state.space]: other} = mixing.pairs
+      const all = names()
+      const label = SPACES[state.space][1].toLowerCase()
+      $('pairs-note').textContent = `Above the diagonal, they are mixed as paint. Below it, the same pairs are mixed ${label}. Choose one to put it on the brush.`
+      ;[...$('pairs').children].forEach((b, k) => {
+        const [i, j] = [Math.floor(k / N), k % N]
+        const color = i === j ? state.tubes[i] : (i < j ? paint : other)[i][j]
+        b.style.background = color
+        b.title = i === j ? all[i] : `${all[i]} and ${all[j]}, ${i < j ? 'as paint' : label}: ${color}`
+        b.setAttribute('aria-label', b.title)
+      })
+    }
+
+    function showFound() {
+      if (!recipe) {
+        return
+      }
+      const {which, parts, distance} = recipe
+      const all = names()
+      $('found-target').style.background = recipe.target
+      $('found-mix').style.background = recipe.css
+      const order = which.map((_, i) => i).sort((a, b) => parts[b] - parts[a])
+      const how = which.length === 1 ? `Only ${all[which[0]]}` : list(order.map(i => `${parts[i]} ${parts[i] === 1 ? 'part' : 'parts'} ${all[which[i]]}`))
+      const close = distance < 2 ? 'which is about the same' : distance < 4 ? 'which is close' : 'and these tubes can’t get any closer with a simple recipe'
+      $('found-note').textContent = `${how}. The mix is ${recipe.css}, ${close} (∆E 2000 of ${distance.toFixed(1)}).`
+    }
+
+    let timer = 0
+    function remember() {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        const params = new URLSearchParams()
+        for (const key of ['scene', 'space', 'set']) {
+          if (state[key]) {
+            params.set(key, state[key])
+          }
+        }
+        if (!state.set) {
+          params.set('tubes', state.tubes.map(c => c.slice(1)).join('-'))
+        }
+        params.set('pin', state.pin.map(v => Number(v.toFixed(4))).join('-'))
+        params.set('mix', state.target.replace('#', ''))
+        window.history.replaceState(null, '', `?${params}`)
+      }, 300)
+    }
+
+    function sendTubes() {
+      worker.postMessage({tubes: state.tubes})
+      remember()
+    }
+
+    function begin(scene, pin = PINS[scene]) {
+      state.scene = scene
+      state.pin = pin
+      $('scene').value = scene
+      $('lesson').textContent = SCENES[scene][1]
+      stroke = null
+      DRAW[scene]()
+      touchAll()
+      placePin()
+      readPin()
+      remember()
+    }
+
+    // ---- Controls ----
+
+    function setup() {
+      $('scene').append(...Object.entries(SCENES).map(([v, [t]]) => new Option(t, v)))
+      $('space').append(...Object.entries(SPACES).map(([v, [t]]) => new Option(t, v)))
+      const custom = new Option('Custom', '')
+      custom.hidden = true
+      $('set').append(custom, ...Object.entries(SETS).map(([v, [t]]) => new Option(t, v)))
+
+      const params = new URLSearchParams(window.location.search)
+      const has = (all, key) => Object.hasOwn(all, params.get(key) || '')
+      for (const [key, all] of [['space', SPACES], ['set', SETS]]) {
+        if (has(all, key)) {
+          state[key] = params.get(key)
+        }
+      }
+      state.tubes = Object.values(SETS[state.set][1])
+      const colors = (params.get('tubes') || '').split('-')
+      if (colors.length === N && colors.every(c => /^[0-9a-f]{6}$/i.test(c))) {
+        state.tubes = colors.map(c => `#${c.toLowerCase()}`)
+        state.set = ''
+      }
+      const pin = (params.get('pin') || '').split('-').map(v => v === '' ? NaN : Number(v))
+      if (/^[0-9a-f]{6}$/i.test(params.get('mix') || '')) {
+        state.target = `#${params.get('mix').toLowerCase()}`
+      }
+
+      for (let i = 0; i < N; i++) {
+        const b = document.createElement('button')
+        b.type = 'button'
+        b.append(document.createElement('i'), document.createElement('span'))
+        b.addEventListener('click', () => take(tube(i)))
+        $('tubes').append(b)
+        const input = document.createElement('input')
+        input.type = 'color'
+        input.addEventListener('input', () => {
+          state.tubes = state.tubes.with(i, input.value)
+          state.set = ''
+          showTubes()
+          sendTubes()
+        })
+        $('colors').append(input)
+      }
+      for (let k = 0; k < N * N; k++) {
+        const b = document.createElement('button')
+        b.type = 'button'
+        const [i, j] = [Math.floor(k / N), k % N]
+        b.className = i === j ? 'same' : ''
+        b.addEventListener('click', () => take(tube(i).map((v, n) => v + (n === j ? 1 : 0))))
+        $('pairs').append(b)
+      }
+
+      for (const canvas of sheets) {
+        const p = document.createElement('button')
+        p.type = 'button'
+        p.className = 'pin'
+        p.setAttribute('aria-label', 'Pin. Use the arrow keys to move it, and the space bar to paint there')
+        const tip = document.createElement('div')
+        tip.className = 'tip'
+        canvas.after(tip, p)
+        pins.push(p)
+        tips.push(tip)
+        const spot = e => {
+          const b = canvas.getBoundingClientRect()
+          return [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height]
+        }
+        const movePin = (x, y) => {
+          state.pin = [clamp(x, 0, 1), clamp(y, 0, 1)]
+          placePin()
+          readPin()
+          remember()
+        }
+        let grab = null
+        p.addEventListener('pointerdown', e => {
+          if (!e.button) {
+            const [x, y] = spot(e)
+            grab = [state.pin[0] - x, state.pin[1] - y]
+            p.setPointerCapture(e.pointerId)
+          }
+        })
+        p.addEventListener('pointermove', e => {
+          if (grab && p.hasPointerCapture(e.pointerId)) {
+            const [x, y] = spot(e)
+            movePin(x + grab[0], y + grab[1])
+          }
+        })
+        p.addEventListener('lostpointercapture', () => { grab = null })
+        p.addEventListener('keydown', e => {
+          const by = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key]
+          if (by) {
+            e.preventDefault()
+            const far = e.shiftKey ? 25 : 5
+            movePin(state.pin[0] + by[0] * far / W, state.pin[1] + by[1] * far / H)
+          } else if (e.key === ' ') {
+            e.preventDefault()
+            save()
+            start(state.pin[0] * W, state.pin[1] * H)
+            stroke = null
+            readPin()
+          }
+        })
+
+        canvas.addEventListener('pointerdown', e => {
+          if (e.button || stroke) {
+            return
+          }
+          save()
+          canvas.setPointerCapture(e.pointerId)
+          const [x, y] = spot(e)
+          start(x * W, y * H)
+          stroke.pointer = e.pointerId
+        })
+        canvas.addEventListener('pointermove', e => {
+          const [x, y] = spot(e)
+          for (const t of tips) {
+            t.style.display = e.pointerType === 'touch' ? 'none' : 'block'
+            t.style.left = `${x * 100}%`
+            t.style.top = `${y * 100}%`
+            t.style.width = `${state.size * 2 / W * 100}%`
+            t.style.aspectRatio = 1
+          }
+          if (stroke && stroke.pointer === e.pointerId) {
+            const all = e.getCoalescedEvents ? e.getCoalescedEvents() : []
+            for (const part of all.length ? all : [e]) {
+              const [u, v] = spot(part)
+              moveTo(u * W, v * H)
+            }
+          }
+        })
+        canvas.addEventListener('pointerleave', () => tips.forEach(t => { t.style.display = 'none' }))
+        canvas.addEventListener('lostpointercapture', () => {
+          stroke = null
+          readPin()
+        })
+      }
+
+      $('scene').addEventListener('change', e => {
+        save()
+        begin(e.target.value)
+      })
+      $('space').addEventListener('change', e => {
+        state.space = e.target.value
+        touchAll()
+        showPairs()
+        readPin()
+        remember()
+      })
+      $('set').addEventListener('change', e => {
+        state.set = e.target.value
+        state.tubes = Object.values(SETS[state.set][1])
+        showTubes()
+        sendTubes()
+      })
+      $('size').addEventListener('input', e => {
+        state.size = Number(e.target.value)
+        $('size-out').textContent = state.size
+      })
+      for (const t of ['brush', 'smear', 'wipe']) {
+        $(`tool-${t}`).addEventListener('click', () => choose(t))
+      }
+      $('undo').addEventListener('click', () => {
+        field = past.pop()
+        $('undo').disabled = !past.length
+        touchAll()
+        readPin()
+      })
+      $('clear').addEventListener('click', () => {
+        save()
+        begin('empty', state.pin)
+      })
+      $('take').addEventListener('click', () => {
+        const parts = Array(N).fill(0)
+        pinned.used.forEach((i, k) => { parts[i] = pinned.weights[k] })
+        take(parts)
+      })
+      $('use').addEventListener('click', () => {
+        const parts = Array(N).fill(0)
+        recipe.which.forEach((i, k) => { parts[i] = recipe.parts[k] })
+        take(parts)
+      })
+      const enter = (text, typed) => {
+        typing = typed
+        if (text.trim()) {
+          worker.postMessage({find: text.trim()})
+        }
+      }
+      $('pick').addEventListener('input', e => enter(e.target.value, false))
+      $('text').addEventListener('input', e => enter(e.target.value, true))
+      $('text').addEventListener('blur', () => {
+        typing = false
+        $('text').value = state.target
+        $('text').setAttribute('aria-invalid', false)
+      })
+      $('copy').addEventListener('click', async () => {
+        let label = 'Copied'
+        try {
+          await navigator.clipboard.writeText($('code').textContent)
+        } catch (err) {
+          label = 'Failed'
+        }
+        $('copy').textContent = label
+        setTimeout(() => { $('copy').textContent = 'Copy' }, 1200)
+      })
+
+      $('space').value = state.space
+      $('size').value = state.size
+      $('size-out').textContent = state.size
+      $('pick').value = $('text').value = state.target
+      choose('brush')
+      showTubes()
+      const scene = has(SCENES, 'scene') ? params.get('scene') : 'cross'
+      begin(scene, pin.length === 2 && pin.every(v => v >= 0 && v <= 1) ? pin : PINS[scene])
+      sendTubes()
+      worker.postMessage({find: state.target})
+      new ResizeObserver(drawCurves).observe($('curves'))
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawCurves)
+    }
+
+    worker.onmessage = ({data}) => {
+      const {type, result} = data
+      if (type === 'ready') {
+        shared = result
+        setup()
+      } else if (type === 'tubes') {
+        const all = result.tubes
+        mixing = {
+          bars: shared.bars.map(b => Float64Array.from(b)), ks: all.map(t => Float64Array.from(t.ks)), light: all.map(t => t.light),
+          rest: all.map(t => t.rest), curves: all.map(t => t.curve), pairs: result.pairs,
+          'srgb-linear': all.map(t => t['srgb-linear']), srgb: all.map(t => t.srgb), oklab: all.map(t => t.oklab)
+        }
+        $('panel').disabled = false
+        $('status').textContent = ''
+        touchAll()
+        showLoad()
+        showPairs()
+        readPin()
+      } else if (type === 'pin') {
+        pinned = {...data.job, ...result}
+        showPin()
+      } else if (type === 'find') {
+        $('text').setAttribute('aria-invalid', !!result.bad)
+        if (!result.bad) {
+          recipe = result
+          state.target = result.target
+          if (!typing) {
+            $('text').value = result.target
+          }
+          $('pick').value = result.target
+          showFound()
+          remember()
+        }
+      } else if (type === 'failed') {
+        $('status').textContent = `ColorAide could not be loaded: ${data.message}`
+      } else {
+        $('status').textContent = `Something went wrong: ${data.message}`
+      }
+    }
+})()
+  </script>
+</body>
+</html>

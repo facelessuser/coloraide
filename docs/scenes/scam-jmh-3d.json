@@ -1,0 +1,13 @@
+{
+  "title": "sRGB Gamut Plotted in sCAM JMh Color Space",
+  "space": "scam-jmh",
+  "camera": {
+    "azimuth": 320,
+    "elevation": 45
+  },
+  "layers": [
+    {
+      "type": "gamut"
+    }
+  ]
+}

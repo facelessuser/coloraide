@@ -1,0 +1,30 @@
+{
+  "title": "Linear Interpolation in the Oklab Color Space",
+  "view": "2d",
+  "space": "oklab",
+  "size": [
+    700,
+    500
+  ],
+  "detail": "fine",
+  "cut": {
+    "channel": "l",
+    "at": 0.7
+  },
+  "layers": [
+    {
+      "type": "gamut"
+    },
+    {
+      "type": "interpolate",
+      "colors": [
+        "oklab(0.7 0.15 0.1)",
+        "oklab(0.7 -0.03 -0.12)"
+      ],
+      "space": "oklab",
+      "steps": 1,
+      "stroke": "#202020",
+      "thickness": 0.75
+    }
+  ]
+}

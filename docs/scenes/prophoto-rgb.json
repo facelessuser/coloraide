@@ -1,0 +1,24 @@
+{
+  "title": "ProPhoto RGB",
+  "view": "cie",
+  "size": [
+    600,
+    800
+  ],
+  "diagram": {
+    "white": "D50",
+    "legend": false
+  },
+  "layers": [
+    {
+      "type": "gamut",
+      "gamut": "prophoto-rgb"
+    },
+    {
+      "type": "white-points",
+      "whites": [
+        "D50"
+      ]
+    }
+  ]
+}

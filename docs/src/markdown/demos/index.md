@@ -200,3 +200,37 @@ tones can be used, and tones can be measured with the lightness of different spa
 The Python code that reproduces the palette is provided.
 
 [Try it out](../examples/tonal.html){target="_blank" rel="noopener"}
+
+## Paint Mixing
+
+![Paint Mixing](../images/paint-mixing-demo.png)
+
+Blue and yellow paint make green, but blue and yellow light do not. Paint on one sheet, and a second one gets the same
+strokes, but with the colors mixed as light, in sRGB, or in Oklab. Paint stays wet, so colors mix wherever they touch,
+and they can also be smeared or wiped off.
+
+Move the pin to see how much of each paint is in a mix, and what it reflects. Pick any color to get a recipe for it, and
+compare the mixes of every pair of paints. The paints can be changed to any color. What they reflect is estimated from
+their color, so real paints may mix differently.
+
+The Python code that reproduces the mix at the pin is provided.
+
+[Try it out](../examples/paint_mixing.html){target="_blank" rel="noopener"}
+
+## Color Maps
+
+![Color Maps](../images/color-maps-demo.png)
+
+A color map turns numbers into colors, but a bad one hides what is in the data, or shows what isn't there. Create a color
+map, and compare it with another one on the same data. You can also use your own photos, which never leave the browser.
+
+Colors can be interpolated in any of the color spaces that ColorAide provides. The steps between them can then be made
+equally different with any of the ∆E methods, and the middle can be kept in place for data where it means something, like
+zero. Graphs show how light the map is, and how quickly it changes.
+
+Find out whether everyone can tell the values apart. The map is shown as it may appear with color vision deficiencies and
+without any color, and the values that look the most alike are marked.
+
+The Python code that reproduces the color map is provided.
+
+[Try it out](../examples/color_maps.html){target="_blank" rel="noopener"}
