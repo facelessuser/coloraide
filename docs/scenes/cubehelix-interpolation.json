@@ -1,0 +1,24 @@
+{
+  "title": "Interpolation in Cubehelix Displayed in sRGB",
+  "space": "srgb",
+  "camera": {
+    "azimuth": -45,
+    "elevation": 45
+  },
+  "layers": [
+    {
+      "type": "gamut",
+      "opacity": 0.1
+    },
+    {
+      "type": "interpolate",
+      "colors": [
+        "color(--cubehelix 300 0.5 0)",
+        "color(--cubehelix -240 0.5 1)"
+      ],
+      "space": "cubehelix",
+      "hue": "specified",
+      "thickness": 2
+    }
+  ]
+}
