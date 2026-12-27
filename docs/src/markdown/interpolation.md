@@ -24,8 +24,8 @@ these two colors with a line. We can then select any point on the line to simula
 yield the first color, 100% would yield the second color, and 50% would yield a new color:
 `#!color Color.interpolate(['oklab(0.7 0.15 0.1)', 'oklab(0.7 -0.03 -0.12)'])(0.5)`.
 
-![Linear Interpolation](images/linear-interpolation.png#only-dark)
-![Linear Interpolation](images/linear-interpolation-light.png#only-light)
+![Linear Interpolation](images/diagrams/linear-interpolation.png#only-dark)
+![Linear Interpolation](images/diagrams/linear-interpolation-light.png#only-light)
 /// figure-caption
 Interpolation performed at 50%
 ///
@@ -63,8 +63,8 @@ Piecewise interpolation takes the idea of linear interpolation and then applies 
 straight line through a series of points greater than two can be difficult to achieve, piecewise interpolation creates
 straight lines between each color in a chain of colors.
 
-![Piecewise Interpolation](images/piecewise-interpolation.png#only-dark)
-![Piecewise Interpolation](images/piecewise-interpolation-light.png#only-light)
+![Piecewise Interpolation](images/diagrams/piecewise-interpolation.png#only-dark)
+![Piecewise Interpolation](images/diagrams/piecewise-interpolation-light.png#only-light)
 
 ```py play
 Color.interpolate(['#51A5E6', '#79AF58', '#92A854', '#A097BE', '#CF8E38', '#CF83A1', '#F76B5C'])
@@ -133,8 +133,8 @@ interpolation approaches which often require the context of at least four colors
 
 > [!failure] Spectral interpolation is not registered in `Color` by Default
 
-![Spectral](images/spectral-interpolation.png#only-dark)
-![Spectral](images/spectral-interpolation-light.png#only-light)
+![Spectral](images/diagrams/spectral-interpolation.png#only-dark)
+![Spectral](images/diagrams/spectral-interpolation-light.png#only-light)
 
 ```py play
 from coloraide import Color
@@ -227,8 +227,8 @@ This allows us to represent any color within the sRGB gamut using just the RGB p
 pure white. We can also just use 3 curves instead of the 7 that Spectral.js requires because we can now properly
 generate the other four curves without issues.
 
-![Primary Reflectance Curves](images/reflectance-curves.png#only-dark)
-![Primary Reflectance Curves](images/reflectance-curves-light.png#only-light)
+![Primary Reflectance Curves](images/diagrams/reflectance-curves.png#only-dark)
+![Primary Reflectance Curves](images/diagrams/reflectance-curves-light.png#only-light)
 /// figure-caption
 Reflectance curves of red, green, and blue as approximated using the methods proposed by Scott Burns. Cyan, magenta, and
 white are constructed directly from the red, green, and blue primary curves.
@@ -238,8 +238,8 @@ With our primary colors selected, and the reflectance curves created for each on
 approximate smooth reflectance curves for almost any color within the sRGB gamut by deconstructing a given color into
 concentrations of these primary reflectance curves and then combining them into a new curve that represents the color.
 
-![Decomposition of Color Reflectance Concentrations](images/reflect-orange.png#only-dark)
-![Decomposition of Color Reflectance Concentrations](images/reflect-orange-light.png#only-light)
+![Decomposition of Color Reflectance Concentrations](images/diagrams/reflect-orange.png#only-dark)
+![Decomposition of Color Reflectance Concentrations](images/diagrams/reflect-orange-light.png#only-light)
 /// figure-caption
 Orange decomposed into white, cyan, magenta, yellow, red, green, and blue reflectance curves and then reconstructed into
 its own curve.
@@ -250,8 +250,8 @@ their curve and then applying Kubelka-Munk theory by converting those curves int
 and mixing them linearly. Once mixed, we can transform them back to a reflectance curve and then back to our target
 color space.
 
-![Reflectance Mix](images/reflect-mix.png#only-dark)
-![Reflectance Mix](images/reflect-mix-light.png#only-light)
+![Reflectance Mix](images/diagrams/reflect-mix.png#only-dark)
+![Reflectance Mix](images/diagrams/reflect-mix-light.png#only-light)
 /// figure-caption
 Mixing a blue and yellow color with Kubelka-Munk theory.
 ///
@@ -319,8 +319,8 @@ built off of the [`continuous` interpolation](#continuous-interpolation) approac
 
 > [!success] B-Spline interpolation is registered in `Color` by Default
 
-![B-spline](images/bspline-interpolation.png#only-dark)
-![B-spline](images/bspline-interpolation-light.png#only-light)
+![B-spline](images/diagrams/bspline-interpolation.png#only-dark)
+![B-spline](images/diagrams/bspline-interpolation-light.png#only-light)
 
 ```py play
 Color.interpolate(['#51A5E6', '#79AF58', '#92A854', '#A097BE', '#CF8E38', '#CF83A1', '#F76B5C'], method='bspline')
@@ -339,8 +339,8 @@ path through a series of colors. Like Bezier Curves, the path is not guaranteed 
 
 > [!success] Natural interpolation is registered in `Color` by Default
 
-![Natural](images/natural-interpolation.png#only-dark)
-![Natural](images/natural-interpolation-light.png#only-light)
+![Natural](images/diagrams/natural-interpolation.png#only-dark)
+![Natural](images/diagrams/natural-interpolation-light.png#only-light)
 
 ```py play
 Color.interpolate(['#51A5E6', '#79AF58', '#92A854', '#A097BE', '#CF8E38', '#CF83A1', '#F76B5C'], method='natural')
@@ -370,8 +370,8 @@ It can be used by specifying `natural` as the interpolation method.
 
 > [!failure] Catmull-Rom interpolation is not registered in `Color` by Default
 
-![Catmull-Rom](images/catmull-rom-interpolation.png#only-dark)
-![Catmull-Rom](images/catmull-rom-interpolation-light.png#only-light)
+![Catmull-Rom](images/diagrams/catmull-rom-interpolation.png#only-dark)
+![Catmull-Rom](images/diagrams/catmull-rom-interpolation-light.png#only-light)
 
 ```py play
 from coloraide import Color
@@ -404,8 +404,8 @@ set, it can have more overshoot than Natural and can exhibit unwanted oscillatio
 
 > [!success] Monotone interpolation is registered in `Color` by Default
 
-![Monotone](images/monotone-interpolation.png#only-dark)
-![Monotone](images/monotone-interpolation-light.png#only-light)
+![Monotone](images/diagrams/monotone-interpolation.png#only-dark)
+![Monotone](images/diagrams/monotone-interpolation-light.png#only-light)
 
 ```py play
 Color.interpolate(['#51A5E6', '#79AF58', '#92A854', '#A097BE', '#CF8E38', '#CF83A1', '#F76B5C'], method='monotone')
@@ -496,8 +496,8 @@ they do.
 /// tab | shorter
 `shorter` interpolates along the shortest arc length after normalizing the hues.
 
-![Shorter](images/hue-fixup-shorter.png#only-dark)
-![Shorter](images/hue-fixup-shorter-light.png#only-light)
+![Shorter](images/diagrams/hue-fixup-shorter.png#only-dark)
+![Shorter](images/diagrams/hue-fixup-shorter-light.png#only-light)
 
 ```py play
 Color.interpolate(
@@ -511,8 +511,8 @@ Color.interpolate(
 /// tab | longer
 `longer` interpolates along the longest arc length after normalizing the hues.
 
-![Longer](images/hue-fixup-longer.png#only-dark)
-![Longer](images/hue-fixup-longer-light.png#only-light)
+![Longer](images/diagrams/hue-fixup-longer.png#only-dark)
+![Longer](images/diagrams/hue-fixup-longer-light.png#only-light)
 
 ```py play
 Color.interpolate(
@@ -526,8 +526,8 @@ Color.interpolate(
 /// tab | increasing
 `increasing` interpolates counter clockwise (after normalizing the hues), such that the hues are increasing.
 
-![Increasing](images/hue-fixup-increasing.png#only-dark)
-![Increasing](images/hue-fixup-increasing-light.png#only-light)
+![Increasing](images/diagrams/hue-fixup-increasing.png#only-dark)
+![Increasing](images/diagrams/hue-fixup-increasing-light.png#only-light)
 
 ```py play
 Color.interpolate(
@@ -541,8 +541,8 @@ Color.interpolate(
 /// tab | decreasing
 `decreasing` interpolates clockwise (after normalizing the hues), such that the hues are decreasing.
 
-![Decreasing](images/hue-fixup-decreasing.png#only-dark)
-![Decreasing](images/hue-fixup-decreasing-light.png#only-light)
+![Decreasing](images/diagrams/hue-fixup-decreasing.png#only-dark)
+![Decreasing](images/diagrams/hue-fixup-decreasing-light.png#only-light)
 
 ```py play
 Color.interpolate(
@@ -556,8 +556,8 @@ Color.interpolate(
 /// tab | specified
 `specified` interpolates from the first color to the second color without applying any hue fix-ups.
 
-![Specified](images/hue-fixup-specified.png#only-dark)
-![Specified](images/hue-fixup-specified-light.png#only-light)
+![Specified](images/diagrams/hue-fixup-specified.png#only-dark)
+![Specified](images/diagrams/hue-fixup-specified-light.png#only-light)
 
 ```py play
 Color.interpolate(
@@ -740,8 +740,8 @@ Color averaging is a specialized form of [`weighted_mix`](#weighted-mixing) that
 average in the given color space, the default being linear sRGB. Averaging can be applied in both rectangular and polar
 color spaces.
 
-![Average RGB](images/avg-rgb.png#only-dark)
-![Average RGB](images/avg-rgb-light.png#only-light)
+![Average RGB](images/diagrams/avg-rgb.png#only-dark)
+![Average RGB](images/diagrams/avg-rgb-light.png#only-light)
 
 ```py play
 Color.average(['red', 'green', 'yellow', 'blue'], [1, 1, 1, 1])
@@ -751,8 +751,8 @@ Rectangular space averaging results will often be comparable to just using `weig
 differences; when performed in a polar space, the hue will be returned as the circular mean. Averaging this way will
 always return the same results regardless of ordering.
 
-![Average HSL](images/avg-hsl.png#only-dark)
-![Average HSL](images/avg-hsl-light.png#only-light)
+![Average HSL](images/diagrams/avg-hsl.png#only-dark)
+![Average HSL](images/diagrams/avg-hsl-light.png#only-light)
 
 ```py play
 Color.average(['red', 'green', 'yellow', 'blue'], space='hsl')
@@ -762,8 +762,8 @@ It should be noted that when averaging colors in a polar space, with hues which 
 space, the result will produce an achromatic hue. When achromatic hues are produced during circular mean, the color will
 discard chroma/saturation information, producing an achromatic color.
 
-![Evenly Distributed Angles](images/avg-evenly-distributed.png#only-dark)
-![Evenly Distributed Angles](images/avg-evenly-distributed-light.png#only-light)
+![Evenly Distributed Angles](images/diagrams/avg-evenly-distributed.png#only-dark)
+![Evenly Distributed Angles](images/diagrams/avg-evenly-distributed-light.png#only-light)
 
 ```py play
 Color.average(['red', 'green', 'blue'], space='hsl')
@@ -996,33 +996,33 @@ aforementioned easing functions except `linear`, which simply returns what is gi
 > ```
 
 /// tab | Linear
-![Linear](./images/easing_linear.png#only-dark)
-![Linear](./images/easing_linear-light.png#only-light)
+![Linear](./images/diagrams/easing_linear.png#only-dark)
+![Linear](./images/diagrams/easing_linear-light.png#only-light)
 ///
 
 /// tab | Ease
-![Ease](./images/easing_ease.png#only-dark)
-![Ease](./images/easing_ease-light.png#only-light)
+![Ease](./images/diagrams/easing_ease.png#only-dark)
+![Ease](./images/diagrams/easing_ease-light.png#only-light)
 ///
 
 /// tab | Ease In
-![Ease In](./images/easing_ease_in.png#only-dark)
-![Ease In](./images/easing_ease_in-light.png#only-light)
+![Ease In](./images/diagrams/easing_ease_in.png#only-dark)
+![Ease In](./images/diagrams/easing_ease_in-light.png#only-light)
 ///
 
 /// tab | Ease Out
-![Ease Out](./images/easing_ease_out.png#only-dark)
-![Ease Out](./images/easing_ease_out-light.png#only-light)
+![Ease Out](./images/diagrams/easing_ease_out.png#only-dark)
+![Ease Out](./images/diagrams/easing_ease_out-light.png#only-light)
 ///
 
 /// tab | Ease In/Out
-![Ease In/Out](./images/easing_ease_in_out.png#only-dark)
-![Ease In/Out](./images/easing_ease_in_out-light.png#only-light)
+![Ease In/Out](./images/diagrams/easing_ease_in_out.png#only-dark)
+![Ease In/Out](./images/diagrams/easing_ease_in_out-light.png#only-light)
 ///
 
 /// tab | Cubic Bezier
-![Ease Cubic Bezier](./images/easing_cubic.png#only-dark)
-![Ease Cubic Bezier](./images/easing_cubic-light.png#only-light)
+![Ease Cubic Bezier](./images/diagrams/easing_cubic.png#only-dark)
+![Ease Cubic Bezier](./images/diagrams/easing_cubic-light.png#only-light)
 ///
 
 Here, we are using the default "ease in" and "ease out" easing functions provided by ColorAide.

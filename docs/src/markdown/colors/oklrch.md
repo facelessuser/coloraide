@@ -19,8 +19,8 @@
 > ^\*^ Space is not bound to the range and is only used as a reference to define percentage inputs/outputs in
 > relation to the Display P3 color space.
 
-![OkL~r~Ch](../images/oklrch-3d.png#only-dark)
-![OkL~r~Ch](../images/oklrch-3d-light.png#only-light)
+![OkL~r~Ch](../images/diagrams/oklrch-3d.png#only-dark)
+![OkL~r~Ch](../images/diagrams/oklrch-3d-light.png#only-light)
 //// figure-caption
 The sRGB gamut represented within the OkL~r~Ch color space.
 ////

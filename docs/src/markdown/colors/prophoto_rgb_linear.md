@@ -18,8 +18,8 @@
 >
 > ^\*^ Range denotes _in gamut_ colors, but the color space supports an extended range beyond the gamut.
 
-![ProPhoto RGB](../images/prophoto-rgb.png#only-dark)
-![ProPhoto RGB](../images/prophoto-rgb-light.png#only-light)
+![ProPhoto RGB](../images/diagrams/prophoto-rgb.png#only-dark)
+![ProPhoto RGB](../images/diagrams/prophoto-rgb-light.png#only-light)
 //// figure-caption
 CIE 1931 xy Chromaticity -- ProPhoto RGB Chromaticities
 ////

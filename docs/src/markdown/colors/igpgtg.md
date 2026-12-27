@@ -18,8 +18,8 @@
 >
 > ^\*^ Space is not bound to the range and is only used as a reference to define percentage inputs/outputs.
 
-![IgPgTg](../images/igpgtg-3d.png#only-dark)
-![IgPgTg](../images/igpgtg-3d-light.png#only-light)
+![IgPgTg](../images/diagrams/igpgtg-3d.png#only-dark)
+![IgPgTg](../images/diagrams/igpgtg-3d-light.png#only-light)
 //// figure-caption
 The sRGB gamut represented within the IgPgTg color space.
 ////

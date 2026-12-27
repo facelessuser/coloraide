@@ -19,8 +19,8 @@
 > ^\*^ Space is not bound to the range and is only used as a reference to define percentage inputs/outputs in
 > relation to the Display P3 color space.
 
-![CIELCh D65 3D](../images/lch-d65-3d.png#only-dark)
-![CIELCh D65 3D](../images/lch-d65-3d-light.png#only-light)
+![CIELCh D65 3D](../images/diagrams/lch-d65-3d.png#only-dark)
+![CIELCh D65 3D](../images/diagrams/lch-d65-3d-light.png#only-light)
 //// figure-caption
 The sRGB gamut represented within the CIELCh D65 color space.
 ////

@@ -18,8 +18,8 @@
 > `p`  | [0, 100]
 > `l`  | [0, 100]
 
-![HPLuv 3D](../images/hpluv-3d.png#only-dark)
-![HPLuv 3D](../images/hpluv-3d-light.png#only-light)
+![HPLuv 3D](../images/diagrams/hpluv-3d.png#only-dark)
+![HPLuv 3D](../images/diagrams/hpluv-3d-light.png#only-light)
 //// figure-caption
 HPLuv color space in 3D
 ////

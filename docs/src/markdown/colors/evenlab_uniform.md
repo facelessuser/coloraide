@@ -18,8 +18,8 @@
 >
 > ^\*^ Space is not bound to the range and is only used as a reference to define percentage inputs/outputs.
 
-![Evenlab Uniform](../images/evenlab-uniform-3d.png#only-dark)
-![Evenlab Uniform](../images/evenlab-uniform-3d-light.png#only-light)
+![Evenlab Uniform](../images/diagrams/evenlab-uniform-3d.png#only-dark)
+![Evenlab Uniform](../images/diagrams/evenlab-uniform-3d-light.png#only-light)
 //// figure-caption
 The sRGB gamut represented within the Evenlab Uniform color space.
 ////

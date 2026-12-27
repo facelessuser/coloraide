@@ -18,8 +18,8 @@
 >
 > ^\*^ Space is not bound to the range and is only used as a reference to define percentage inputs/outputs.
 
-![Helmgenlch](../images/helmgenlch-3d.png#only-dark)
-![Helmgenlch](../images/helmgenlch-3d-light.png#only-light)
+![Helmgenlch](../images/diagrams/helmgenlch-3d.png#only-dark)
+![Helmgenlch](../images/diagrams/helmgenlch-3d-light.png#only-light)
 //// figure-caption
 The sRGB gamut represented within the Helmgenlch color space.
 ////

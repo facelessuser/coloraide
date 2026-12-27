@@ -18,8 +18,8 @@
 >
 > ^\*^ Range denotes _in gamut_ colors, but the color space supports an extended range beyond the gamut.
 
-![oRGB](../images/orgb-3d.png#only-dark)
-![oRGB](../images/orgb-3d-light.png#only-light)
+![oRGB](../images/diagrams/orgb-3d.png#only-dark)
+![oRGB](../images/diagrams/orgb-3d-light.png#only-light)
 //// figure-caption
 The sRGB gamut represented within the oRGB color space.
 ////

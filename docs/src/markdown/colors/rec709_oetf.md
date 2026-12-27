@@ -18,8 +18,8 @@
 >
 > ^\*^ Range denotes _in gamut_ colors, but the color space supports an extended range beyond the gamut.
 
-![sRGB](../images/rec709.png#only-dark)
-![sRGB](../images/rec709-light.png#only-light)
+![sRGB](../images/diagrams/rec709.png#only-dark)
+![sRGB](../images/diagrams/rec709-light.png#only-light)
 //// figure-caption
 CIE 1931 xy Chromaticity -- Rec. 709 Chromaticities
 ////

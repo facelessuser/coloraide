@@ -18,8 +18,8 @@
 >
 > ^\*^ Space is not bound to the range and is only used as a reference to define percentage inputs/outputs.
 
-![Evenlab](../images/evenlab-3d.png#only-dark)
-![Evenlab](../images/evenlab-3d-light.png#only-light)
+![Evenlab](../images/diagrams/evenlab-3d.png#only-dark)
+![Evenlab](../images/diagrams/evenlab-3d-light.png#only-light)
 //// figure-caption
 The sRGB gamut represented within the Evenlab color space.
 ////

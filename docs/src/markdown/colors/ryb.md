@@ -97,13 +97,13 @@ RYB color space does not utilize this biasing by default, but we instead provide
 Notice how the colors in the "biased" RYB are more concentrated at the corners while in the normal RYB they blend more.
 
 //// tab | RYB
-![RYB](../images/ryb-3d.png#only-dark)
-![RYB](../images/ryb-3d-light.png#only-light)
+![RYB](../images/diagrams/ryb-3d.png#only-dark)
+![RYB](../images/diagrams/ryb-3d-light.png#only-light)
 ////
 
 //// tab | RYB Biased
-![RYB](../images/ryb-biased-3d.png#only-dark)
-![RYB](../images/ryb-biased-3d-light.png#only-light)
+![RYB](../images/diagrams/ryb-biased-3d.png#only-dark)
+![RYB](../images/diagrams/ryb-biased-3d-light.png#only-light)
 ////
 
 
