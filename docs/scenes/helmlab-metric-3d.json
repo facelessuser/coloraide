@@ -1,6 +1,7 @@
 {
   "title": "sRGB Gamut Plotted in Helmlab Metric Color Space",
   "space": "helmlab-metric",
+  "detail": "fine",
   "camera": {
     "azimuth": -60,
     "elevation": 45
