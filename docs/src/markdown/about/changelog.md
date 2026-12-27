@@ -15,6 +15,9 @@ icon: lucide/scroll-text
 -   **FIX**: Colors fit to `visible-spectrum` no longer fail `in_gamut()` due to rounding.
 -   **FIX**: `continuous` interpolation, and the spline interpolations derived from it, no longer apply premultiplication
     twice to a color when it is followed by a color with an undefined alpha.
+-   **FIX**: `hint(0)` and `hint(1)` now produce a hard transition at the first and second color stop respectively.
+    Previously, both returned the first color for the entire segment. `Color.steps()` now samples the end of the
+    gradient exactly so that a transition there is not missed.
 
 ## 8.19
 
