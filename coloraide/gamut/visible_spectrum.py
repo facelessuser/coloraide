@@ -13,6 +13,9 @@ if TYPE_CHECKING:  #pragma: no cover
 XYw = WHITES['2deg']['D65']
 XYZ_D65 = util.xy_to_xyz(WHITES['2deg']['D65'])
 
+# Fitting places colors exactly at the xy tolerance, so allow for rounding when checking them
+ROUNDING = 1e-12
+
 
 class VisibleSpectrum(Gamut):
     """The visible spectrum."""
@@ -50,7 +53,7 @@ class VisibleSpectrum(Gamut):
             m1 = math.sqrt(xy_temp[0] ** 2 + xy_temp[1] ** 2)
             xy_temp = alg.subtract(dominant, white, dims=alg.D1)
             m2 = math.sqrt(xy_temp[0] ** 2 + xy_temp[1] ** 2)
-            oog_chroma = m1 > (m2 + xy_tolerance)
+            oog_chroma = m1 > (m2 + xy_tolerance + ROUNDING)
 
         oog_lum = False if ignore_luminance else (l > (1 + tolerance) or l < (0 - tolerance))
 

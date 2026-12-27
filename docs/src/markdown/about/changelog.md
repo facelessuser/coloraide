@@ -9,6 +9,7 @@ icon: lucide/scroll-text
     same.
 -   **FIX**: Fitting a color to a special gamut (`pointer-gamut`, `macadam-limits`, or `visible-spectrum`) with
     `method='clip'` no longer fails with an error. Special gamuts use their own fitting approach and ignore `method`.
+-   **FIX**: Colors fit to `visible-spectrum` no longer fail `in_gamut()` due to rounding.
 
 ## 8.19
 
