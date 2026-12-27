@@ -1771,7 +1771,7 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
                 space='srgb',
                 method='bspline'
             )(0.75),
-            Color('rgb(0 61.094 132.81 / 0.5)')
+            Color('rgb(0 122.19 132.81 / 0.5)')
         )
 
         self.assertColorEqual(
@@ -1782,6 +1782,33 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
             )(0.75),
             Color('rgb(0 147.86 107.14 / 0.61979)')
         )
+
+    def test_undefined_alpha_premultiply_once(self):
+        """Test that an undefined alpha gives the same result as specifying the alpha it resolves to."""
+
+        cases = [
+            (['none'], ['0.5']),
+            (['none', 'none'], ['0.5', '0.5']),
+            (['none', '0.8'], ['0.65', '0.8']),
+            (['0.25', 'none'], ['0.25', '0.25'])
+        ]
+        for method in ('continuous', 'bspline', 'natural', 'monotone'):
+            for undefined, defined in cases:
+                i1, i2 = (
+                    Color.interpolate(
+                        [
+                            'rgb(255 0 0 / 0.5)',
+                            'rgb(0 255 0 / 0.5)',
+                            *[f'rgb(0 0 255 / {a})' for a in alphas]
+                        ],
+                        space='srgb',
+                        method=method
+                    )
+                    for alphas in (undefined, defined)
+                )
+                for r in range(11):
+                    with self.subTest(method=method, alphas=undefined, point=r / 10):
+                        self.assertColorEqual(i1(r / 10), i2(r / 10))
 
     def test_extrapolate_bspline(self):
         """

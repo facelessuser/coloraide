@@ -13,6 +13,8 @@ icon: lucide/scroll-text
 -   **FIX**: Fitting a color to a special gamut (`pointer-gamut`, `macadam-limits`, or `visible-spectrum`) with
     `method='clip'` no longer fails with an error. Special gamuts use their own fitting approach and ignore `method`.
 -   **FIX**: Colors fit to `visible-spectrum` no longer fail `in_gamut()` due to rounding.
+-   **FIX**: `continuous` interpolation, and the spline interpolations derived from it, no longer apply premultiplication
+    twice to a color when it is followed by a color with an undefined alpha.
 
 ## 8.19
 
