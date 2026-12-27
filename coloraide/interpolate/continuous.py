@@ -207,7 +207,8 @@ class InterpolatorContinuous(Interpolator[AnyColor]):
                     if backfill is None:
                         backfill = x
 
-                    if self.premultiplied and i == alpha:
+                    # Only the first color has not already been premultiplied
+                    if self.premultiplied and i == alpha and x == 1:
                         self.premultiply(c1)
                     last = a
 
