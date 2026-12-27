@@ -301,7 +301,12 @@ def multi_mix(
 def midpoint(t: float, h: float = 0.5) -> float:
     """Midpoint easing function."""
 
-    return 0.0 if h <= 0 or h >= 1 else alg.spow(t, math.log(0.5) / math.log(h))
+    # A hint on a stop makes a hard transition while preserving the color at each stop.
+    if h == 0:
+        return 1.0 if t > 0 else 0.0
+    if h == 1:
+        return 1.0 if t >= 1 else 0.0
+    return 0.0 if h < 0 or h > 1 else alg.spow(t, math.log(0.5) / math.log(h))
 
 
 def hint(mid: float) -> Callable[..., float]:
@@ -521,9 +526,11 @@ class Interpolator(Generic[AnyColor], metaclass=ABCMeta):
             ret = [(0.5, self(0.5))]
         elif actual_steps > 1:
             step = 1 / (actual_steps - 1)
-            for i in range(actual_steps):
+            for i in range(actual_steps - 1):
                 p = i * step
                 ret.append((p, self(p)))
+            # A rounded step can fall just short of a hard transition at the last stop.
+            ret.append((1.0, self(1.0)))
 
         # Iterate over all the stops inserting stops in between all colors
         # if we have any two colors with a max delta greater than what was requested.
@@ -829,9 +836,11 @@ def calc_stops(stops: dict[int, float], count: int) -> dict[int, float]:
             increment = 0
         else:
             increment = (100 - last) / r
-        for j in range(empty + 1, count):
+        for j in range(empty + 1, count - 1):
             last += increment
             final[j] = last / 100
+        # Keep the implicit endpoint exact instead of accumulating rounding error.
+        final[count - 1] = max(1.0, highest / 100)
 
     return final
 
