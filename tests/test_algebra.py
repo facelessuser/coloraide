@@ -2793,6 +2793,13 @@ class TestAlgebra(unittest.TestCase):
         with self.assertRaises(ValueError):
             alg.linspace([0, 0], [1, 1, 1], 3)
 
+    def test_lerp_endpoints(self):
+        """Keep the original endpoints when subtraction loses precision or overflows."""
+
+        self.assertEqual(alg.lerp(1.0, 1e-20, 1.0), 1e-20)
+        self.assertEqual(alg.lerp(-1e308, 1e308, 0.0), -1e308)
+        self.assertEqual(alg.linspace(1e16, 1.0, 3)[-1], 1.0)
+
     def test_ilerp(self):
         """Test inverse interpolation."""
 
