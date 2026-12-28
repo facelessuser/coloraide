@@ -221,6 +221,23 @@ def raytrace_box(
     ]
 
 
+def start_trace(trace: list[dict[str, Any]], space: str, pspace: str, coerced: bool, lightness: float) -> list[Any]:
+    """Add an entry for a color that is about to be mapped and return the list to which its rays should be added."""
+
+    rays = []  # type: list[Any]
+    trace.append(
+        {
+            'space': space,
+            'pspace': pspace,
+            'coerced': coerced,
+            'lightness': lightness,
+            'rays': rays,
+            'solved': None
+        }
+    )
+    return rays
+
+
 def css_fast_path(
     color: Color,
     cs: Space,
@@ -230,6 +247,7 @@ def css_fast_path(
     rays: int,
     mn: float,
     mx: float,
+    trace: list[dict[str, Any]] | None = None,
     **kwargs: Any
 ) -> None:
     """Path that optimizes conversions for CSS defaults of an Oklab/OkLCh perceptual space and linear RGB target."""
@@ -267,6 +285,8 @@ def css_fast_path(
             adaptive = 0.0
         else:
             achroma[0] = alight
+
+    rays_cast = start_trace(trace, rspace, pspace, False, achroma[0]) if trace is not None else None
 
     # Calculate achromatic anchor.
     anchor = from_oklch(achroma, m)
@@ -316,6 +336,8 @@ def css_fast_path(
                 # Cast a ray and find the intersection with the gamut surface
                 coords = mapcoords[:]
                 intersection = raytrace_box(anchor, coords, bmin=bmin, bmax=bmax)
+                if rays_cast is not None:
+                    rays_cast.append((anchor, coords, intersection))
 
                 # If we cannot find an intersection, reset to last good color and quit
                 if not intersection:
@@ -346,6 +368,7 @@ def generic_path(
     mn: float,
     mx: float,
     coerced: bool,
+    trace: list[dict[str, Any]] | None = None,
     **kwargs: Any
 ) -> None:
     """
@@ -386,6 +409,8 @@ def generic_path(
             adaptive = 0.0
         else:
             achroma[l] = alight
+
+    rays_cast = start_trace(trace, rspace, pspace, coerced, achroma[l]) if trace is not None else None
 
     # Calculate achromatic anchor.
     anchor = cs.from_base(achroma.convert(rspace)[:-1]) if coerced else achroma.convert(rspace)[:-1]
@@ -453,6 +478,8 @@ def generic_path(
                             coords = solve_path(
                                 mapcolor, pspace, rspace, start, end, c1, c2, polar, mn, mx, cs if coerced else None
                             )
+                            if trace is not None:
+                                trace[-1]['solved'] = coords
                             if coords:
                                 last = cs.to_base(coords) if coerced else coords
                             mapcolor.convert(rspace, in_place=True)[:-1] = last
@@ -476,6 +503,8 @@ def generic_path(
                 # Cast a ray and find the intersection with the gamut surface
                 coords = cs.from_base(mapcolor[:-1]) if coerced else mapcolor[:-1]
                 intersection = raytrace_box(anchor, coords, bmin=bmin, bmax=bmax)
+                if rays_cast is not None:
+                    rays_cast.append((anchor, coords, intersection))
 
                 # If we cannot find an intersection, reset to last good color and quit
                 if not intersection:
@@ -513,9 +542,22 @@ class RayTrace(Fit):
         pspace: str | None = None,
         adaptive: float = 0.0,
         rays: int = 4,
+        trace: list[dict[str, Any]] | None = None,
         **kwargs: Any
     ) -> None:
-        """Use ray tracing with a linear RGB space for a geometric approach to reducing chroma."""
+        """
+        Use ray tracing with a linear RGB space for a geometric approach to reducing chroma.
+
+        If a list is provided via `trace`, an entry is added to it for the color that is mapped:
+
+        - `space`: The RGB space in which the rays are cast.
+        - `pspace`: The perceptual space in which chroma is reduced.
+        - `coerced`: Whether `space` is not an RGB space and is treated as one. Coordinates are then in the RGB form of
+          the space and not in the space itself.
+        - `lightness`: The lightness, in `pspace`, that the chroma reduction is directed towards.
+        - `rays`: The start, the target, and the intersection of every ray, the last being empty if nothing was hit.
+        - `solved`: The coordinates that were solved for if casting rays did not converge, otherwise `None`.
+        """
 
         if pspace is None:
             pspace = self.PSPACE
@@ -557,6 +599,6 @@ class RayTrace(Fit):
         # gamut mapping within an linear RGB gamut, use the CSS fast path that
         # reduces overhead and is optimized for OkLCh and linear RGB.
         if pspace in CSS_FAST_PATH and not coerced and hasattr(cs, TO_RGB):
-            css_fast_path(color, cs, pspace, gamut, adaptive, rays, mn, mx)
+            css_fast_path(color, cs, pspace, gamut, adaptive, rays, mn, mx, trace=trace)
         else:
-            generic_path(color, space, cs, pspace, gamut, adaptive, rays, mn, mx, coerced)
+            generic_path(color, space, cs, pspace, gamut, adaptive, rays, mn, mx, coerced, trace=trace)

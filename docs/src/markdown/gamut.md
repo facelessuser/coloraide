@@ -514,6 +514,29 @@ Steps([c.fit('srgb', method='minde-chroma') for c in Color.steps(['oklch(90% 0.4
 ```
 ///
 
+#### Tracing Rays
+
+> [!new] New in 8.20
+
+To inspect how a color was mapped, a list can be provided via the `trace` option. An entry is added to the list for each
+color that is mapped. If a color is already in gamut, nothing is added as there is nothing to map.
+
+```py play
+trace = []
+Color('display-p3', [0, 1, 0]).fit('srgb', method='raytrace', trace=trace)
+for start, end, hit in trace[0]['rays']:
+    print(hit)
+```
+
+Entry       | Description
+----------- | -----------
+`space`     | The RGB space in which rays are cast, which is linear if possible.
+`pspace`    | The perceptual space in which chroma is reduced.
+`coerced`   | Whether `space` is not an RGB space and is treated as one. If so, coordinates are those of its RGB form.
+`lightness` | The lightness, in `pspace`, that the chroma reduction is directed towards.
+`rays`      | A list of all rays: where each starts, what it is directed towards, and what it hits. If a ray hits nothing, the last is empty.
+`solved`    | The coordinates that were solved for if rays could not converge, otherwise `None`.
+
 ### MINDE Chroma Reduction
 
 > [!success] The `minde-chroma` gamut mapping is registered in `Color` by default.

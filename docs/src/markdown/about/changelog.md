@@ -5,6 +5,8 @@ icon: lucide/scroll-text
 
 ## Unreleased
 
+-   **NEW**: Ray trace gamut mapping now has a `trace` option which accepts a list to which the rays that were cast are
+    added. This is useful for debugging or visualizing how a color was mapped.
 -   **FIX**: `algebra.flip()` and `algebra.roll()` now preserve the shape of arrays with an empty last axis.
 -   **FIX**: `algebra.flip()` and `algebra.roll()` now raise a `ValueError` for any axis that is out of bounds. Previously,
     negative axes that were too low could be silently ignored.

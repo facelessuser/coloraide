@@ -711,6 +711,77 @@ class TestRayTrace(util.ColorAsserts, unittest.TestCase):
                 outside = Color('lchuv', [l2 + (l1 - l2) * 0.001, c2 + (c1 - c2) * 0.001, h1])
                 self.assertFalse(outside.in_gamut(space, tolerance=1e-6))
 
+    def test_trace(self):
+        """Test that collecting rays does not alter the result and that rays are what they claim to be."""
+
+        color = Color('oklch', [0.7, 0.4, 150])
+        for target, options, space, coerced in (
+            ('srgb', {}, 'srgb-linear', False),
+            ('srgb', {'pspace': 'oklab', 'adaptive': 0.5}, 'srgb-linear', False),
+            ('srgb', {'pspace': 'lch-d65'}, 'srgb-linear', False),
+            ('srgb', {'pspace': 'luv', 'adaptive': 0.5}, 'srgb-linear', False),
+            ('okhsv', {'pspace': 'lch-d65'}, 'okhsv', True)
+        ):
+            with self.subTest(gamut=target, options=options):
+                trace = []
+                result = color.clone().fit(target, method='raytrace', trace=trace, **options)
+                expected = color.clone().fit(target, method='raytrace', **options)
+                self.assertEqual(result.coords(), expected.coords())
+                self.assertEqual(len(trace), 1)
+
+                entry = trace[0]
+                pspace = options.get('pspace', 'oklch')
+                self.assertEqual((entry['space'], entry['pspace'], entry['coerced']), (space, pspace, coerced))
+                self.assertIsNone(entry['solved'])
+                lightness = color.convert(pspace)[Color.CS_MAP[pspace].indexes()[0]]
+                if options.get('adaptive'):
+                    self.assertNotAlmostEqual(entry['lightness'], lightness, places=3)
+                else:
+                    self.assertAlmostEqual(entry['lightness'], lightness)
+
+                self.assertEqual(len(entry['rays']), 4)
+                for start, end, hit in entry['rays']:
+                    # Every intersection is on the surface of the cube and on the line between the two points
+                    self.assertAlmostEqual(min(min(abs(c), abs(c - 1)) for c in hit), 0)
+                    i = max(range(3), key=lambda i: abs(end[i] - start[i]))
+                    t = (hit[i] - start[i]) / (end[i] - start[i])
+                    for a, b, c in zip(start, end, hit):
+                        self.assertAlmostEqual(a + (b - a) * t, c)
+
+                # The last intersection is the result
+                last = entry['rays'][-1][2]
+                if not coerced:
+                    self.assertColorEqual(Color(space, last), result.convert(space))
+
+    def test_trace_solved(self):
+        """Test that it is noted when casting rays did not converge."""
+
+        trace = []
+        color = Color('oklch', [0.3, 0.4, 240])
+        result = color.clone().fit('srgb', method='raytrace', pspace='lchuv', adaptive=0.5, trace=trace)
+        self.assertColorEqual(Color(trace[0]['space'], trace[0]['solved']), result.convert('srgb-linear'))
+
+    def test_trace_no_rays(self):
+        """Test when there is no need to cast rays."""
+
+        # Already in gamut
+        trace = []
+        Color('green').fit('srgb', method='raytrace', trace=trace)
+        self.assertEqual(trace, [])
+
+        # Too light, so it is just white
+        for pspace in ('oklch', 'lch-d65'):
+            with self.subTest(pspace=pspace):
+                trace = []
+                Color('oklch', [1.2, 0.2, 90]).fit('srgb', method='raytrace', pspace=pspace, trace=trace)
+                self.assertEqual([entry['rays'] for entry in trace], [[]])
+
+        # Entries are added to what is already there
+        colors = Color.steps(['oklch(70% 0.4 0)', 'oklch(70% 0.4 90)'], steps=3)
+        for c in colors:
+            c.fit('srgb', method='raytrace', trace=trace)
+        self.assertEqual(len(trace), 4)
+
     def test_solve_path_no_solution(self):
         """Test that nothing is returned if the path never enters the gamut."""
 
