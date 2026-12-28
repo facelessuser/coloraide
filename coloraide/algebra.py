@@ -4823,7 +4823,7 @@ def diag(
 
     if dims == 1:
 
-        t: type[Number] = array[0].__class__  # type: ignore[assignment]
+        t: type[Number] = array[0].__class__ if s[0] else int  # type: ignore[assignment]
         # Calculate size of matrix to accommodate the diagonal
         size = s[0] - k if k < 0 else (s[0] + k if k else s[0])
         maximum = size - 1

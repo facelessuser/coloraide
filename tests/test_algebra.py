@@ -547,6 +547,15 @@ class TestAlgebra(unittest.TestCase):
         with self.assertRaises(ValueError):
             alg.hstack([])
 
+    def test_diag_empty_vector(self):
+        """Test an empty diagonal, including offsets above and below the main diagonal."""
+
+        self.assertEqual(alg.diag([]), [])
+        for k in (-2, 2):
+            matrix = alg.diag([], k)
+            self.assertEqual(matrix, [[0, 0], [0, 0]])
+            self.assertEqual(alg.diag(matrix, k), [])
+
     def test_diag(self):
         """Test `diag`."""
 

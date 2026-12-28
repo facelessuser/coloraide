@@ -5,6 +5,7 @@ icon: lucide/scroll-text
 
 ## Unreleased
 
+-   **FIX**: Fix an `IndexError` when constructing a diagonal matrix from an empty vector with `algebra.diag()`.
 -   **NEW**: Ray trace gamut mapping now has a `trace` option which accepts a list to which the rays that were cast are
     added. This is useful for debugging or visualizing how a color was mapped.
 -   **FIX**: `algebra.flip()` and `algebra.roll()` now preserve the shape of arrays with an empty last axis.
