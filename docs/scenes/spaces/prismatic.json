@@ -1,0 +1,30 @@
+{
+  "title": "Prismatic Slice at Full Lightness",
+  "view": "2d",
+  "space": "prismatic",
+  "detail": "fine",
+  "size": [
+    800,
+    600
+  ],
+  "cut": {
+    "channel": "l",
+    "at": 1
+  },
+  "plane": {
+    "x": [
+      0,
+      1
+    ],
+    "y": [
+      0,
+      1
+    ]
+  },
+  "layers": [
+    {
+      "type": "gamut",
+      "style": "cloud"
+    }
+  ]
+}

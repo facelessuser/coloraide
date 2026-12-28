@@ -1,0 +1,37 @@
+{
+  "title": "Color Gamut Comparison",
+  "view": "cie",
+  "size": [
+    600,
+    800
+  ],
+  "diagram": {
+    "opacity": 0.35,
+    "border": false
+  },
+  "layers": [
+    {
+      "type": "gamut",
+      "gamut": "prophoto-rgb",
+      "thickness": 1.5
+    },
+    {
+      "type": "gamut",
+      "gamut": "srgb",
+      "style": "wire",
+      "thickness": 1.5
+    },
+    {
+      "type": "gamut",
+      "gamut": "display-p3",
+      "style": "wire",
+      "thickness": 1.5
+    },
+    {
+      "type": "gamut",
+      "gamut": "rec2020",
+      "style": "wire",
+      "thickness": 1.5
+    }
+  ]
+}

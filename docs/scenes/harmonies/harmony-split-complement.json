@@ -1,0 +1,28 @@
+{
+  "title": "Split Complementary Harmony",
+  "view": "2d",
+  "space": "oklch",
+  "detail": "fine",
+  "cut": {
+    "channel": "l",
+    "through": "red"
+  },
+  "plane": {
+    "even": true
+  },
+  "layers": [
+    {
+      "type": "gamut",
+      "style": "cloud"
+    },
+    {
+      "type": "harmony",
+      "color": "red",
+      "name": "split",
+      "within": "srgb",
+      "spokes": true,
+      "thickness": 1.5,
+      "stroke": ""
+    }
+  ]
+}

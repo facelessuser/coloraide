@@ -1,0 +1,27 @@
+{
+  "title": "Dominant Wavelength of Magenta",
+  "view": "cie",
+  "size": [
+    800,
+    800
+  ],
+  "diagram": {
+    "opacity": 0.8,
+    "border": false
+  },
+  "layers": [
+    {
+      "type": "dominant-wavelength",
+      "colors": [
+        "magenta"
+      ],
+      "stroke": "#404040"
+    },
+    {
+      "type": "white-points",
+      "whites": [
+        "D65"
+      ]
+    }
+  ]
+}

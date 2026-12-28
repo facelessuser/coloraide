@@ -1,0 +1,32 @@
+{
+  "title": "Fitting to Pointer's Gamut Shown in CIELCh D65",
+  "view": "2d",
+  "space": "lch-d65",
+  "detail": "fine",
+  "size": [
+    800,
+    600
+  ],
+  "cut": {
+    "channel": "l",
+    "through": "blue"
+  },
+  "layers": [
+    {
+      "type": "gamut",
+      "gamut": "pointer-gamut",
+      "style": "cloud"
+    },
+    {
+      "type": "gamut-map",
+      "colors": [
+        "blue"
+      ],
+      "gamut": "pointer-gamut",
+      "methods": [
+        "raytrace"
+      ],
+      "labels": false
+    }
+  ]
+}

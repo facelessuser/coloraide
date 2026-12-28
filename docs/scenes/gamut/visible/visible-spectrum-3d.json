@@ -1,0 +1,23 @@
+{
+  "title": "Rec. 2020 and the Spectral Locus Within the Visible Spectrum",
+  "space": "xyy",
+  "camera": {
+    "azimuth": 263.9,
+    "elevation": 35.8,
+    "distance": 5.6
+  },
+  "layers": [
+    {
+      "type": "gamut",
+      "gamut": "rec2020"
+    },
+    {
+      "type": "spectral-locus"
+    },
+    {
+      "type": "gamut",
+      "gamut": "visible-spectrum",
+      "opacity": 0.15
+    }
+  ]
+}

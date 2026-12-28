@@ -1,0 +1,38 @@
+{
+  "title": "Ray Trace Gamut Mapping to sRGB Gamut (Anchor Adjustment)",
+  "space": "srgb-linear",
+  "camera": {
+    "azimuth": 62,
+    "elevation": 9,
+    "distance": 5.6
+  },
+  "layers": [
+    {
+      "type": "gamut",
+      "gamut": "srgb",
+      "opacity": 0.15
+    },
+    {
+      "type": "interpolate",
+      "colors": [
+        "oklch(0.75 0.25 35)",
+        "oklch(0.75 0 35)"
+      ],
+      "space": "oklch",
+      "thickness": 0.5,
+      "stroke": "#8a8a8a"
+    },
+    {
+      "type": "gamut-map",
+      "colors": [
+        "oklch(0.75 0.25 35)"
+      ],
+      "methods": [
+        "raytrace"
+      ],
+      "trace": true,
+      "labels": true,
+      "thickness": 0.5
+    }
+  ]
+}

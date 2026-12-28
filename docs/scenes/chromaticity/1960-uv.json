@@ -1,0 +1,14 @@
+{
+  "title": "CIE 1960 UCS Chromaticity Diagram",
+  "view": "cie",
+  "size": [
+    800,
+    600
+  ],
+  "diagram": {
+    "chromaticity": "uv-1960",
+    "opacity": 0.8,
+    "border": false
+  },
+  "layers": []
+}

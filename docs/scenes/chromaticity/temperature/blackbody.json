@@ -1,0 +1,20 @@
+{
+  "title": "Black Body Curve",
+  "view": "cie",
+  "size": [
+    800,
+    600
+  ],
+  "diagram": {
+    "chromaticity": "uv-1960",
+    "opacity": 0.8,
+    "border": false
+  },
+  "layers": [
+    {
+      "type": "black-body",
+      "isotherms": [],
+      "stroke": ""
+    }
+  ]
+}

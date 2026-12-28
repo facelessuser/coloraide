@@ -1,0 +1,22 @@
+{
+  "title": "White Point Comparison",
+  "view": "cie",
+  "size": [
+    600,
+    800
+  ],
+  "diagram": {
+    "border": false,
+    "wavelengths": false
+  },
+  "layers": [
+    {
+      "type": "white-points",
+      "whites": [
+        "D50",
+        "D65"
+      ],
+      "edge": "#333333"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "title": "Adobe RGB 1998",
+  "view": "cie",
+  "legend": "none",
+  "size": [
+    600,
+    800
+  ],
+  "diagram": {
+    "border": false
+  },
+  "layers": [
+    {
+      "type": "gamut",
+      "gamut": "a98-rgb"
+    },
+    {
+      "type": "white-points",
+      "whites": [
+        "D65"
+      ],
+      "edge": "#333333"
+    }
+  ]
+}

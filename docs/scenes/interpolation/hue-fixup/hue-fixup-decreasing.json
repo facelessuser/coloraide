@@ -1,0 +1,32 @@
+{
+  "title": "Decreasing Hue Fix-Up",
+  "view": "2d",
+  "space": "hsl",
+  "detail": "fine",
+  "size": [
+    800,
+    600
+  ],
+  "cut": {
+    "channel": "l",
+    "at": 0.4
+  },
+  "layers": [
+    {
+      "type": "gamut",
+      "style": "cloud"
+    },
+    {
+      "type": "interpolate",
+      "colors": [
+        "hsl(270 50 40)",
+        "hsl(780 100 40)"
+      ],
+      "space": "hsl",
+      "hue": "decreasing",
+      "thickness": 0.75,
+      "stroke": "#202020",
+      "edge": "#333333"
+    }
+  ]
+}

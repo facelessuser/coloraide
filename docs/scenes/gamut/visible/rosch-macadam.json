@@ -1,0 +1,16 @@
+{
+  "title": "Rösch-MacAdam Color Solid",
+  "space": "xyy",
+  "detail": "fine",
+  "camera": {
+    "azimuth": 257.5,
+    "elevation": 40.1,
+    "distance": 5.6
+  },
+  "layers": [
+    {
+      "type": "gamut",
+      "gamut": "macadam-limits"
+    }
+  ]
+}

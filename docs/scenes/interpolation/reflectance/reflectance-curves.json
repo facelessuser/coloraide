@@ -1,0 +1,31 @@
+{
+  "title": "Primary Color Reflectance Curves",
+  "view": "reflectance",
+  "theme": "dark",
+  "size": [
+    800,
+    600
+  ],
+  "layers": [
+    {
+      "type": "reflectance",
+      "colors": [
+        "white",
+        "red",
+        "lime",
+        "blue"
+      ],
+      "thickness": 1.8,
+      "casing": false
+    },
+    {
+      "type": "reflectance",
+      "colors": [
+        "cyan",
+        "magenta",
+        "yellow"
+      ],
+      "thickness": 0.8
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "title": "Pointer's Gamut and sRGB",
+  "view": "cie",
+  "size": [
+    800,
+    600
+  ],
+  "diagram": {
+    "chromaticity": "uv-1976",
+    "border": false
+  },
+  "layers": [
+    {
+      "type": "gamut",
+      "gamut": "pointer-gamut",
+      "thickness": 1.5,
+      "casing": false
+    },
+    {
+      "type": "gamut",
+      "gamut": "srgb",
+      "thickness": 1.5,
+      "casing": false
+    }
+  ]
+}

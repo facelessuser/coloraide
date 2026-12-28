@@ -1,0 +1,14 @@
+{
+  "title": "CIE 1976 UCS Chromaticity Diagram",
+  "view": "cie",
+  "size": [
+    800,
+    600
+  ],
+  "diagram": {
+    "chromaticity": "uv-1976",
+    "opacity": 0.8,
+    "border": false
+  },
+  "layers": []
+}

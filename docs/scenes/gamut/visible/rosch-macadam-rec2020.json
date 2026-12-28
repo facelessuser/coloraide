@@ -1,0 +1,22 @@
+{
+  "title": "Rec. 2020 and the Rösch-MacAdam Color Solid",
+  "space": "xyy",
+  "detail": "fine",
+  "camera": {
+    "azimuth": 251,
+    "elevation": 36.3,
+    "distance": 6.23
+  },
+  "layers": [
+    {
+      "type": "gamut",
+      "gamut": "rec2020"
+    },
+    {
+      "type": "gamut",
+      "gamut": "macadam-limits",
+      "opacity": 0.75,
+      "color": "#888888"
+    }
+  ]
+}

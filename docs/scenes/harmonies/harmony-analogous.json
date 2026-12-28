@@ -1,0 +1,28 @@
+{
+  "title": "Analogous Harmony",
+  "view": "2d",
+  "space": "oklch",
+  "detail": "fine",
+  "cut": {
+    "channel": "l",
+    "through": "red"
+  },
+  "plane": {
+    "even": true
+  },
+  "layers": [
+    {
+      "type": "gamut",
+      "style": "cloud"
+    },
+    {
+      "type": "harmony",
+      "color": "red",
+      "name": "analogous",
+      "within": "srgb",
+      "spokes": true,
+      "thickness": 1.5,
+      "stroke": ""
+    }
+  ]
+}

@@ -1,8 +1,9 @@
 """
 Draw the diagrams of the documentation with ColorAide Explorer.
 
-Every scene in `docs/scenes` is drawn for the dark and the light theme. Images are not kept in the repository, they are
-drawn when the documentation is built.
+Every scene in `docs/scenes`, and in the folders in it, is drawn for the dark and the light theme. Folders only keep
+scenes organized, while all images end up in the same place. Images are not kept in the repository, they are drawn when
+the documentation is built.
 """
 import argparse
 import subprocess
@@ -37,13 +38,21 @@ def main():
     )
     args = parser.parse_args()
 
+    found = sorted(SCENES.rglob('*.json'))
+    names = [s.stem for s in found]
+    repeated = sorted({n for n in names if names.count(n) > 1})
+    if repeated:
+        # One would replace the image of the other
+        print(f"Scenes need different names, even in different folders: {', '.join(repeated)}")
+        return 1
+
     # With only one scene, a folder that doesn't exist would be taken for the name of an image
     OUTPUT.mkdir(parents=True, exist_ok=True)
 
     # Draw both themes at the same time
     processes = []
     for theme, suffix in THEMES.items():
-        scenes = [s for s in sorted(SCENES.glob('*.json')) if not args.changed or is_outdated(s, suffix)]
+        scenes = [s for s in found if not args.changed or is_outdated(s, suffix)]
         print(f'Drawing {len(scenes)} diagrams for the {theme} theme', flush=True)
         if scenes:
             # Running this as a module from the root ensures the local version of ColorAide is used

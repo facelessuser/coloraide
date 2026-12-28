@@ -1,0 +1,26 @@
+{
+  "title": "ACES AP1 Gamut",
+  "view": "cie",
+  "legend": "none",
+  "size": [
+    600,
+    800
+  ],
+  "diagram": {
+    "white": "ACES-D60",
+    "border": false
+  },
+  "layers": [
+    {
+      "type": "gamut",
+      "gamut": "acescg"
+    },
+    {
+      "type": "white-points",
+      "whites": [
+        "ACES-D60"
+      ],
+      "edge": "#333333"
+    }
+  ]
+}

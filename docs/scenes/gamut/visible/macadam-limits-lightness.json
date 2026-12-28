@@ -1,0 +1,32 @@
+{
+  "title": "MacAdam Limits by Luminance",
+  "view": "cie",
+  "size": [
+    800,
+    600
+  ],
+  "diagram": {
+    "opacity": 0.3,
+    "border": false
+  },
+  "layers": [
+    {
+      "type": "gamut",
+      "gamut": "macadam-limits",
+      "style": "solid",
+      "luminance": [
+        0.1,
+        0.2,
+        0.3,
+        0.4,
+        0.5,
+        0.6,
+        0.7,
+        0.8,
+        0.9
+      ],
+      "thickness": 1.5,
+      "casing": false
+    }
+  ]
+}

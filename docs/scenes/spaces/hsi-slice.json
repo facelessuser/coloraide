@@ -1,0 +1,30 @@
+{
+  "title": "HSI Slice at 60° Hue",
+  "view": "2d",
+  "space": "hsi",
+  "detail": "fine",
+  "size": [
+    800,
+    600
+  ],
+  "cut": {
+    "channel": "h",
+    "at": 60
+  },
+  "plane": {
+    "x": [
+      0,
+      1
+    ],
+    "y": [
+      0,
+      1
+    ]
+  },
+  "layers": [
+    {
+      "type": "gamut",
+      "style": "cloud"
+    }
+  ]
+}

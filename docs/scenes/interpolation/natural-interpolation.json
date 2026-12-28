@@ -1,0 +1,37 @@
+{
+  "title": "Natural B-Spline Interpolation in the Oklab Color Space",
+  "view": "2d",
+  "space": "oklab",
+  "detail": "fine",
+  "size": [
+    800,
+    600
+  ],
+  "cut": {
+    "channel": "l",
+    "at": 0.7
+  },
+  "layers": [
+    {
+      "type": "gamut",
+      "style": "cloud"
+    },
+    {
+      "type": "interpolate",
+      "colors": [
+        "#51A5E6",
+        "#79AF58",
+        "#92A854",
+        "#A097BE",
+        "#CF8E38",
+        "#CF83A1",
+        "#F76B5C"
+      ],
+      "space": "oklab",
+      "method": "natural",
+      "thickness": 0.75,
+      "stroke": "#202020",
+      "edge": "#333333"
+    }
+  ]
+}
