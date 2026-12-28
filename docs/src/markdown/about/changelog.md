@@ -3,7 +3,7 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
-## Unreleased
+## 8.20
 
 -   **NEW**: Ray trace gamut mapping now has a `trace` option which accepts a list to which the rays that were cast are
     added. This is useful for debugging or visualizing how a color was mapped.
