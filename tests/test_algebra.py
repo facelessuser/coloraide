@@ -450,6 +450,15 @@ class TestAlgebra(unittest.TestCase):
             alg.vstack(([1, 2, 3], 1, [4, 5, 6]))
 
         with self.assertRaises(ValueError):
+            alg.vstack([[[[1, 2], [3, 4]]], [[5, 6]]])
+
+        with self.assertRaises(ValueError):
+            alg.vstack([[[[1, 2], [3, 4]]], [5, 6]])
+
+        with self.assertRaises(ValueError):
+            alg.vstack([[[1, 2], [3, 4]], [[[5, 6], [7, 8]]]])
+
+        with self.assertRaises(ValueError):
             alg.vstack([])
 
     def test_hstack(self):
@@ -522,6 +531,18 @@ class TestAlgebra(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             alg.hstack([[[1, 2], [3, 4]], [], [[4, 5], [6, 7]]])
+
+        with self.assertRaises(ValueError):
+            alg.hstack([[[[1]], [[2]]], [[3], [4]]])
+
+        with self.assertRaises(ValueError):
+            alg.hstack([[[1, 2], [3, 4]], [5, 6]])
+
+        with self.assertRaises(ValueError):
+            alg.hstack([[1, 2], [[3, 4], [5, 6]]])
+
+        with self.assertRaises(ValueError):
+            alg.hstack([[[1, 2]], 3])
 
         with self.assertRaises(ValueError):
             alg.hstack([])

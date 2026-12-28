@@ -6353,7 +6353,6 @@ def vstack(
     dims = 0
 
     # Array tracking for verification
-    axis = 0
     last: Shape = ()
     last_dims = 0
 
@@ -6373,21 +6372,17 @@ def vstack(
 
         # Verify that we can apply the stacking
         if last:
-            end2 = min(last_dims, dims)
-            end1 = min(end2, axis)
-            start = 1
-            start2 = min(end1 + 1, end2)
+            if dims != last_dims:
+                raise ValueError('All the input arrays must have the same number of dimensions')
             # All axes must match except for the concatenation axis
-            if s[start:end1] + s[start2:end2] != last[start:end1] + last[start2:end2]:
+            if s[1:] != last[1:]:
                 raise ValueError('All the input array dimensions except for the concatenation axis must match exactly')
+        else:
+            last = s
+            last_dims = dims
 
         # Stack the arrays
         m.extend(reshape(a, (math.prod(s[:1 - dims]),) + s[1 - dims:-1] + s[-1:]))  # type: ignore[arg-type, misc]
-
-        # Update the last array tracker
-        if not last or len(last) > len(s):
-            last = s
-            last_dims = dims
 
     # Fail if we have nothing to stack
     if not m:
@@ -6444,25 +6439,20 @@ def hstack(arrays: Sequence[ArrayTLike[Number] | Number]) -> ArrayT[Number]:
 
         # Verify that we can apply the stacking
         if last:
-            end2 = min(last_dims, dims)
-            end1 = min(end2, axis)
-            start = 0
-            start2 = min(end1 + 1, end2)
-            max_dims = max(last_dims, dims)
+            if dims != last_dims:
+                raise ValueError('All the input arrays must have the same number of dimensions')
             # All axes must match except for the concatenation axis. 1-D arrays can have different lengths.
-            if (max_dims > 1 and s[start:end1] + s[start2:end2] != last[start:end1] + last[start2:end2]):
+            if dims > 1 and s[:axis] + s[axis + 1:] != last[:axis] + last[axis + 1:]:
                 raise ValueError('All the input array dimensions except for the concatenation axis must match exactly')
+        else:
+            last = s
+            last_dims = dims
 
         # Gather up shapes and tally the size of axis 1, 1-D arrays do not need this.
         if dims > 1:
             columns += s[axis]
 
         shapes.append(s)
-
-        # Update the last array tracker
-        if not last or len(last) > len(s):
-            last = s
-            last_dims = dims
 
     # Fail if we have nothing to stack
     if not shapes:
