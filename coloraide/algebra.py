@@ -729,6 +729,10 @@ def solve_illinois(
 def lerp(p0: float, p1: float, t: float) -> float:
     """Linear interpolation."""
 
+    if t == 0.0:
+        return p0
+    if t == 1.0:
+        return p1
     return p0 + (p1 - p0) * t
 
 
