@@ -553,7 +553,8 @@ class TestAlgebra(unittest.TestCase):
         self.assertEqual(alg.diag([]), [])
         for k in (-2, 2):
             matrix = alg.diag([], k)
-            self.assertEqual(matrix, [[0, 0], [0, 0]])
+            self.assertEqual(matrix, [[0.0, 0.0], [0.0, 0.0]])
+            self.assertTrue(all(isinstance(x, float) for row in matrix for x in row))
             self.assertEqual(alg.diag(matrix, k), [])
 
     def test_diag(self):

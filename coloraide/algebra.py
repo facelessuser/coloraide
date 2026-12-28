@@ -4823,7 +4823,7 @@ def diag(
 
     if dims == 1:
 
-        t: type[Number] = array[0].__class__ if s[0] else int  # type: ignore[assignment]
+        t: type[Number] = array[0].__class__ if s[0] else float  # type: ignore[assignment]
         # Calculate size of matrix to accommodate the diagonal
         size = s[0] - k if k < 0 else (s[0] + k if k else s[0])
         maximum = size - 1
@@ -6413,8 +6413,6 @@ def hstack(arrays: Sequence[ArrayTLike[Number] | Number]) -> ArrayT[Number]:
     axis = 1
     last: Shape = ()
     last_dims = 0
-    largest: Shape = ()
-    largest_length = 0
 
     arrs = []
     for a in arrays:
@@ -6430,12 +6428,6 @@ def hstack(arrays: Sequence[ArrayTLike[Number] | Number]) -> ArrayT[Number]:
 
         # Store modified arrays to use later
         arrs.append(a)
-
-        # Get the largest
-        l = len(s)
-        if l > largest_length:
-            largest = s
-            largest_length = l
 
         # Verify that we can apply the stacking
         if last:
@@ -6459,7 +6451,7 @@ def hstack(arrays: Sequence[ArrayTLike[Number] | Number]) -> ArrayT[Number]:
         raise ValueError("'hstack' requires at least one array")
 
     # Handle 1-D vector cases
-    if largest_length == 1:
+    if last_dims == 1:
         m1: VectorT[Number] = []
         for a, s in zip(arrays, orig_shapes):
             m1.extend(ravel(a, shape=s))
@@ -6467,12 +6459,12 @@ def hstack(arrays: Sequence[ArrayTLike[Number] | Number]) -> ArrayT[Number]:
 
     # Iterate the arrays returning the content per second axis
     m: Any = []
-    for data in it.zip_longest(*[_hstack_extract(a, s) for a, s in it.zip_longest(arrs, shapes) if s != (0,)]):
+    for data in it.zip_longest(*[_hstack_extract(a, s) for a, s in it.zip_longest(arrs, shapes)]):
         for d in data:
             m.extend(d)
 
     # Shape the data to the new shape
-    new_shape = largest[:axis] + (columns,) + largest[axis + 1:] if len(largest) > 1 else (columns,)
+    new_shape = last[:axis] + (columns,) + last[axis + 1:]
     return reshape(m, new_shape)  # type: ignore[no-any-return, arg-type]
 
 

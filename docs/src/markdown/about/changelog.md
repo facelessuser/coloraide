@@ -5,12 +5,14 @@ icon: lucide/scroll-text
 
 ## Unreleased
 
--   **FIX**: Fix an `IndexError` when constructing a diagonal matrix from an empty vector with `algebra.diag()`.
 -   **NEW**: Ray trace gamut mapping now has a `trace` option which accepts a list to which the rays that were cast are
     added. This is useful for debugging or visualizing how a color was mapped.
 -   **FIX**: `algebra.flip()` and `algebra.roll()` now preserve the shape of arrays with an empty last axis.
 -   **FIX**: `algebra.flip()` and `algebra.roll()` now raise a `ValueError` for any axis that is out of bounds. Previously,
     negative axes that were too low could be silently ignored.
+-   **FIX**: Fix an `IndexError` when constructing a diagonal matrix from an empty vector with `algebra.diag()`.
+-   **FIX**: `algebra.vstack()` and `algebra.hstack()` now raise a `ValueError` when arrays do not have the same number of
+    dimensions. Previously, some mismatched arrays were silently stacked into an incorrect result.
 -   **FIX**: ∆E^\*^~94~ and ∆E^\*^~cmc~ no longer fail with an error when comparing colors that are practically the
     same.
 -   **FIX**: Fitting a color to a special gamut (`pointer-gamut`, `macadam-limits`, or `visible-spectrum`) with
