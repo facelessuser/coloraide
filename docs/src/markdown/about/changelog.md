@@ -3,6 +3,11 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
+## 8.20.1
+
+-   **FIX**: `Color.steps()` now calculates sample positions and implicit color stops without accumulating rounding error.
+    Previously, a sample that should land exactly on a hard transition could return the color from the wrong side.
+
 ## 8.20
 
 -   **NEW**: Ray trace gamut mapping now has a `trace` option which accepts a list to which the rays that were cast are
