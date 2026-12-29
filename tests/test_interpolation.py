@@ -3266,6 +3266,15 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
             none=True
         )
 
+    def test_average_hue_weight_underflow(self):
+        """Test hue is undefined if the only color that defines it has a weight so small that it underflows to zero."""
+
+        self.assertColorEqual(
+            Color.average(['hsl(120 50% 50% / 1e-200)', 'hsl(none 50% 50%)'], [1e-200, 1], space='hsl'),
+            Color('hsl(none 0 50)'),
+            none=True
+        )
+
     def test_spectral_weighted_mix_undefined_alpha(self):
         """Test that spectral weighted mix inherits alpha for undefined alpha, matching interpolation."""
 
