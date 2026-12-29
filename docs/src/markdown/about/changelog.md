@@ -9,6 +9,8 @@ icon: lucide/scroll-text
     an absolute tolerance of zero.
 -   **FIX**: `point_on_segment()` now treats `abs_tol` as a distance from the segment, regardless of the segment's
     length, and applies it to both ends of the segment.
+-   **FIX**: `Color.weighted_mix()` now ignores undefined hues and zero-weight colors when interpolating hues in polar
+    spaces so that undefined hues no longer skew the hue weighting or spin `longer` hue arcs.
 
 ## 8.20.1
 

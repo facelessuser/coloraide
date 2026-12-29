@@ -2387,6 +2387,82 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
         self.assertColorEqual(Color.weighted_mix([c1, c2, c3, c4]), Color('oklab(0.63507 0.03529 0.09873)'))
         self.assertColorEqual(Color.weighted_mix([c1, c2, c3, c4], space='oklch'), Color('oklch(0.63507 0.15139 80.8)'))
 
+    def test_weighted_mix_undefined_hue(self):
+        """Test undefined hues do not skew hue weighting or affect hue arc resolution."""
+
+        r = Color('oklch(0.6 0.2 0)')
+        b = Color('oklch(0.6 0.2 240)')
+        g = Color('oklch(0.6 0 none)')
+
+        # Undefined hues should not change the resulting hue regardless of position or weight.
+        for colors, weights in (
+            ([r, b, g], None),
+            ([r, g, b], None),
+            ([g, r, b], None),
+            ([r, b, g], [1, 1, 100]),
+            ([r, g, b], [1, 100, 1]),
+            ([g, r, b], [100, 1, 1])
+        ):
+            with self.subTest(colors=colors, weights=weights):
+                result = Color.weighted_mix(colors, weights, space='oklch')
+                self.assertAlmostEqual(result['hue'], 300.0)
+
+        # Reordering an achromatic color with powerless/undefined hue keeps the same hue.
+        c1, c2, c3, c4 = Color('red'), Color('orange'), Color('green'), Color('gray')
+        expected = Color('oklch(0.63507 0.15139 80.8)')
+        for colors in (
+            [c1, c2, c3, c4],
+            [c4, c1, c2, c3],
+            [c1, c4, c2, c3],
+            [c1, c2, c4, c3]
+        ):
+            with self.subTest(order=[c.to_string() for c in colors]):
+                self.assertColorEqual(Color.weighted_mix(colors, space='oklch'), expected)
+
+        # All hue modes ignore undefined hues regardless of position.
+        a = Color('oklch(0.6 0.2 40)')
+        c = Color('oklch(0.6 0.2 60)')
+        for hue_mode, expected_hue in (
+            ('shorter', 50.0),
+            ('longer', 230.0),
+            ('increasing', 50.0),
+            ('decreasing', 230.0),
+            ('specified', 50.0)
+        ):
+            for colors in ([a, c, g], [a, g, c], [g, a, c]):
+                with self.subTest(hue=hue_mode, colors=colors):
+                    result = Color.weighted_mix(colors, space='oklch', hue=hue_mode)
+                    self.assertAlmostEqual(result['hue'] % 360.0, expected_hue)
+
+        # A single defined hue mixed with undefined hues keeps its hue without spinning.
+        for hue_mode in ('shorter', 'longer', 'increasing', 'decreasing', 'specified'):
+            for colors in ([a, g], [g, a], [a, g, g]):
+                with self.subTest(single=True, hue=hue_mode, colors=colors):
+                    result = Color.weighted_mix(colors, space='oklch', hue=hue_mode)
+                    self.assertAlmostEqual(result['hue'], 40.0)
+
+        # Specified preserves raw angles while other modes wrap into `[0, max_hue)`.
+        c805 = Color('lch(85% 100 805)')
+        glch = Color('lch(50% 0 none)')
+        self.assertAlmostEqual(Color.weighted_mix([c805, glch], space='lch', hue='specified')['hue'], 805.0)
+        self.assertAlmostEqual(Color.weighted_mix([c805, glch], space='lch', hue='shorter')['hue'], 85.0)
+
+        # Zero-weight colors do not contribute to or skew the hue.
+        self.assertAlmostEqual(Color.weighted_mix([r, b], [1, 0], space='oklch')['hue'], 0.0)
+        self.assertAlmostEqual(Color.weighted_mix([r, b], [0, 1], space='oklch')['hue'], 240.0)
+        self.assertAlmostEqual(Color.weighted_mix([a, b, c], [1, 0, 1], space='oklch', hue='longer')['hue'], 230.0)
+        self.assertTrue(math.isnan(Color.weighted_mix([r, g], [0, 1], space='oklch')['hue']))
+        self.assertTrue(math.isnan(Color.weighted_mix([g, r], [1, 0], space='oklch')['hue']))
+        self.assertTrue(math.isnan(Color.weighted_mix([r, b], [0, 0], space='oklch')['hue']))
+
+        # Premultiplied alpha does not weight hues or let undefined-hue alpha skew them.
+        ca = Color('oklch(0.6 0.2 0 / 0.5)')
+        cb = Color('oklch(0.6 0.2 240 / 0.5)')
+        cg = Color('oklch(0.6 0 none / 1)')
+        for colors, weights in (([cg, ca, cb], [10, 1, 1]), ([ca, cb, cg], [1, 1, 10])):
+            with self.subTest(premultiplied_order=colors):
+                self.assertAlmostEqual(Color.weighted_mix(colors, weights, space='oklch')['hue'], 300.0)
+
     def test_bad_weighted_interpolator(self):
         """Test bad interpolator."""
 

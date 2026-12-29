@@ -222,23 +222,32 @@ def multi_mix(
                 else:
                     usums[i] += coord * w
 
-            # When averaging, mo need to include a color component alpha is zero and not doing premultiplication.
-            # Also, don't include if coordinate is undefined; hues are an exception when not averaging.
-            elif (not math.isnan(coord) or (not average and is_hue)) and (premultiplied or not average or alpha):
-                counts[i] += 1
-                n = counts[i]
-                wavgs[i] += (wfactor - wavgs[i]) / n
+            # When averaging, no need to include a color component if alpha is zero and not doing premultiplication.
+            # Undefined components are skipped so they do not contribute to the sum or its weight divisor.
+            elif not math.isnan(coord) and (premultiplied or not average or alpha):
                 if is_hue:
                     # Circular mean
                     if average:
+                        counts[i] += 1
+                        n = counts[i]
+                        wavgs[i] += (wfactor - wavgs[i]) / n
                         rad = coord * to_rad
                         sin += ((math.sin(rad) * wfactor) - sin) / n
                         cos += ((math.cos(rad) * wfactor) - cos) / n
                     # CSS style hue interpolation
-                    else:
-                        avgs[i], coord = normalize_hue(avgs[i], coord, hue, hue_max)
-                        avgs[i] += (coord - avgs[i]) * (w / (wavg * n)) if wavg else math.nan
+                    elif w:
+                        counts[i] += 1
+                        n = counts[i]
+                        wavgs[i] += (w - wavgs[i]) / n
+                        if n == 1:
+                            avgs[i], _ = normalize_hue(coord, coord, hue, hue_max)
+                        else:
+                            avgs[i], coord = normalize_hue(avgs[i], coord, hue, hue_max)
+                            avgs[i] += (coord - avgs[i]) * ((w / n) / wavgs[i])
                 else:
+                    counts[i] += 1
+                    n = counts[i]
+                    wavgs[i] += (wfactor - wavgs[i]) / n
                     avgs[i] += (coord * wfactor - avgs[i]) / n
 
     if not count:
