@@ -31,7 +31,8 @@ class HSL(base.HSL):
     ) -> str:
         """Convert to CSS."""
 
-        if comma:
+        # Legacy HSL requires saturation and lightness to be percentages, `color()` has no legacy form.
+        if comma and not color:
             if isinstance(percent, bool):
                 percent = True
             else:

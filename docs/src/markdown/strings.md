@@ -258,6 +258,14 @@ Color("rebeccapurple").convert('hsl').to_string(comma=True)
 Color("rebeccapurple").convert('hsl').to_string(comma=True, percent=False)
 ```
 
+Legacy RGB requires all color channels to use the same units, so percentages are only used if they are enabled for all
+three color channels, otherwise numbers are used. Alpha can be controlled independently.
+
+```py play
+Color("rebeccapurple").to_string(comma=True, percent=[True, True, True])
+Color("rebeccapurple").to_string(comma=True, percent=[True, False, False])
+```
+
 Percent output is supported for the `color()` function output as well.
 
 ```py play

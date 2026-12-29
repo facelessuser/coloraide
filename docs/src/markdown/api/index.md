@@ -579,7 +579,7 @@ Parameters
     `fit`      | `#!py False` | A boolean, string, or dictionary that controls whether gamut mapping is performed on string creation. By default, colors will **not** be fit to their own color space. A string can be used to set a specific gamut mapping method, or a dictionary that defines the method with parameters.
     `color`    | `#!py False` | A boolean that will determine if the `color(space coord+ / alpha)` format is used for string output. Has highest precedence.
     `none`     | `#!py False` | A boolean that determines if undefined channels are output as `none`. If `#!py False`, undefined channels will be resolved as defined values.
-    `percent`  | `#!py False` | A boolean, or sequence of booleans (one per channel), that will output color channels as percents. Not all color spaces support percents, or may support percents only in certain scenarios. Legacy HSL output (`comma=True`) always uses percents for saturation and lightness.
+    `percent`  | `#!py False` | A boolean, or sequence of booleans (one per channel), that will output color channels as percents. Not all color spaces support percents, or may support percents only in certain scenarios. Legacy HSL output (`comma=True`) always uses percents for saturation and lightness. Legacy RGB output only uses percents if enabled for all three color channels.
 
     sRGB specific parameters:
 
@@ -631,7 +631,7 @@ Parameters
     `fit`      | `#!py True`  | A boolean, string, or dictionary that controls whether gamut mapping is performed on string creation. By default, colors will be fit to their own color space. This can be disabled by setting to `#!py3 False`. A string can be used to set a specific gamut mapping method, or a dictionary that defines the method with parameters.
     `color`    | `#!py False` | A boolean that will determine if the `color(space coord+ / alpha)` format is used for string output. Has highest precedence.
     `none`     | `#!py False` | A boolean that determines if undefined channels are output as `none`. If `#!py False`, undefined channels will be resolved as defined values.
-    `percent`  | `#!py False` | A boolean, or sequence of booleans (one per channel), that will output color channels as percents. Not all color spaces support percents, or may support percents only in certain scenarios. Legacy HSL output (`comma=True`) always uses percents for saturation and lightness.
+    `percent`  | `#!py False` | A boolean, or sequence of booleans (one per channel), that will output color channels as percents. Not all color spaces support percents, or may support percents only in certain scenarios. Legacy HSL output (`comma=True`) always uses percents for saturation and lightness. Legacy RGB output only uses percents if enabled for all three color channels.
 
     sRGB specific parameters:
 
