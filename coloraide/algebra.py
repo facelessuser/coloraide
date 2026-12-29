@@ -1695,28 +1695,33 @@ def point_on_segment(
     """Point on line segment."""
 
     l = len(p)
+    if l not in (2, 3) or len(a) != l or len(b) != l:
+        raise ValueError(f'Expected vectors of the same shape, (2,) or (3,), but got ({len(a)},) ({len(b)},) ({l},)')
 
-    ab = [b[i] - a[i] for i in range(l)]
-    ap = [p[i] - a[i] for i in range(l)]
+    # Vectors from `a` to `b` and `a` to `p`, 2-D vectors are treated as 3-D vectors with a z of zero
+    bx, by, bz = b[0] - a[0], b[1] - a[1], b[2] - a[2] if l == 3 else 0
+    px, py, pz = p[0] - a[0], p[1] - a[1], p[2] - a[2] if l == 3 else 0
 
-    # Check if `ap` is parallel to `ab` (cross product is zero).
-    # The cross product of 2-D vectors is a single value and the cross product of 3-D vectors is a vector.
-    cp = vcross(ab, ap)
-    if abs(cp) > abs_tol if l == 2 else _any(abs(c) > abs_tol for c in cp):
+    # If the segment is a point, see if `p` is that point
+    m2 = bx * bx + by * by + bz * bz
+    m = math.sqrt(m2)
+    if m <= abs_tol:
+        return abs(px) <= abs_tol and abs(py) <= abs_tol and abs(pz) <= abs_tol
+
+    # The cross and dot product are both scaled by the segment's length, so scale the tolerance to match.
+    # This allows `abs_tol` to be treated as a distance and avoids the need to divide.
+    tol = abs_tol * m
+
+    # Check that `p` is on the line: the cross product is `m` times the distance from the line.
+    if (
+        abs(bx * py - by * px) > tol or
+        abs(by * pz - bz * py) > tol or
+        abs(bz * px - bx * pz) > tol
+    ):
         return False
 
-    # Check if the point is between a and b
-    for i in range(l):
-        if abs(ab[i]) < abs_tol:
-            continue
-        t = ap[i] / ab[i]
-        break
-
-    # See if `ab` is a point and `p` is that point
-    else:
-        return _all(abs(i - j) < abs_tol for i, j in zip(a, p))
-
-    return 0 <= t <= 1
+    # Check that `p` is between `a` and `b`: the dot product is `m` times the distance along the line.
+    return -tol <= px * bx + py * by + pz * bz <= m2 + tol
 
 
 def line_interesect(
@@ -1750,9 +1755,9 @@ def line_interesect(
     m2 = math.sqrt(sum(a ** 2 for a in l2))
 
     # One of the lines is a point.
-    if m1 < abs_tol:
+    if m1 <= abs_tol:
         return list(s1) if point_on_segment(e2, s2, s1, abs_tol=abs_tol) else None
-    elif m2 < abs_tol:
+    elif m2 <= abs_tol:
         return list(s2) if point_on_segment(e1, s1, s2, abs_tol=abs_tol) else None
 
     # Unit vector

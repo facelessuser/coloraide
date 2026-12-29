@@ -3,6 +3,13 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
+## Unreleased
+
+-   **FIX**: Avoid division by zero when checking a point on a segment or intersecting lines with
+    an absolute tolerance of zero.
+-   **FIX**: `point_on_segment()` now treats `abs_tol` as a distance from the segment, regardless of the segment's
+    length, and applies it to both ends of the segment.
+
 ## 8.20.1
 
 -   **FIX**: `Color.steps()` now calculates sample positions and implicit color stops without accumulating rounding error.
