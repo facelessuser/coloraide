@@ -1,0 +1,1569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ColorAide SDR and HDR</title>
+  <style>
+    /* The interface is strictly achromatic so that it doesn't bias how the colors are perceived. */
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#d6d6d6, #242424);
+      --raised: light-dark(#e6e6e6, #303030);
+      --field: light-dark(#f6f6f6, #1a1a1a);
+      --line: light-dark(#a8a8a8, #505050);
+      --text: light-dark(#161616, #f0f0f0);
+      --muted: light-dark(#4c4c4c, #b4b4b4);
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Roboto Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.45 "Helvetica Neue", Helvetica, "Segoe UI", Arial, sans-serif;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    header, main, footer {
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 16px 24px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 24px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    p {
+      margin: 0;
+    }
+
+    .hint, .note, label {
+      color: var(--muted);
+    }
+
+    .note, label {
+      font-size: 13px;
+    }
+
+    main {
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+
+    #panel {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 400px;
+      gap: 24px 32px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      min-width: 0;
+    }
+
+    #panel:disabled {
+      opacity: 0.45;
+    }
+
+    #status {
+      margin-bottom: 16px;
+      padding: 8px 14px;
+      background: var(--field);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+
+    #status:empty {
+      display: none;
+    }
+
+    select, button {
+      min-width: 0;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+      color: var(--text);
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      background: var(--raised);
+    }
+
+    output, code {
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    :is(select, button, input, canvas):focus-visible {
+      outline: 2px solid var(--text);
+      outline-offset: 2px;
+    }
+
+    section {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+      align-content: start;
+      min-width: 0;
+    }
+
+    button.on, button[aria-pressed="true"] {
+      background: var(--text);
+      color: var(--bg);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      margin: 0;
+      accent-color: var(--text);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      border-radius: 6px;
+    }
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .field {
+      display: grid;
+      gap: 4px;
+    }
+
+    #both {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 16px;
+    }
+
+    #both h2 {
+      font-size: 15px;
+    }
+
+    .sheet {
+      position: relative;
+      align-self: start;
+    }
+
+    .sheet canvas {
+      height: auto;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .sheet i {
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      border: 3px solid #fff;
+      border-radius: 50%;
+      box-shadow: 0 0 0 1.5px rgb(0 0 0 / 0.75), inset 0 0 0 1.5px rgb(0 0 0 / 0.75);
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+    }
+
+    #strips {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      gap: 4px 12px;
+      align-items: center;
+    }
+
+    #strips canvas {
+      height: 40px;
+      border-radius: 4px;
+      cursor: ew-resize;
+      touch-action: none;
+    }
+
+    #strips button {
+      min-height: 34px;
+      padding: 0 10px;
+      text-align: left;
+    }
+
+    #strips canvas.scale {
+      height: 20px;
+      border-radius: 0;
+      cursor: default;
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px 32px;
+      align-items: start;
+    }
+
+    .split > div {
+      display: grid;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    #curves, #steps {
+      height: 320px;
+    }
+
+    #swatch {
+      height: 64px;
+      border-radius: 6px;
+    }
+
+    #facts {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      font-size: 13px;
+    }
+
+    #facts strong {
+      display: block;
+      font-size: 14px;
+    }
+
+    #facts code {
+      display: block;
+    }
+
+    .slide {
+      display: grid;
+      grid-template-columns: 96px minmax(0, 1fr) 48px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .slide output {
+      text-align: right;
+    }
+
+    #color-row {
+      display: grid;
+      grid-template-columns: 48px minmax(0, 1fr);
+      gap: 8px;
+    }
+
+    #pick {
+      width: 48px;
+      height: 34px;
+      padding: 2px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+    }
+
+    #text {
+      min-width: 0;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+      color: inherit;
+      font: 14px var(--mono);
+    }
+
+    #text[aria-invalid="true"] {
+      border-style: dashed;
+      border-color: var(--text);
+    }
+
+    .snippet {
+      position: relative;
+    }
+
+    .snippet pre {
+      margin: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+      overflow-x: auto;
+    }
+
+    .snippet button {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+    }
+
+    .wide {
+      grid-column: 1 / -1;
+    }
+
+    footer {
+      padding-top: 24px;
+      padding-bottom: 24px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 1060px) {
+      /* Keep the controls next to what they change */
+      #panel {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+      }
+
+      #panel > section:not(.wide) {
+        display: contents;
+      }
+
+      #panel > section > * {
+        order: 1;
+      }
+
+      #panel > section > .first {
+        order: 0;
+      }
+
+      #panel > .wide {
+        order: 2;
+      }
+    }
+
+    @media (max-width: 760px) {
+      header, main, footer {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      #both {
+        gap: 8px;
+      }
+
+      #strips {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      #strips span {
+        display: none;
+      }
+
+      .split {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ColorAide SDR and HDR</h1>
+    <p class="hint">A sunset has a lot more light than a normal screen can show. See what it takes to make it fit.</p>
+  </header>
+  <main>
+    <p id="status" role="status">Loading ColorAide…</p>
+    <fieldset id="panel" disabled>
+      <section aria-label="An HDR scene, and how it looks in SDR">
+        <div id="both" class="first">
+          <h2>The HDR scene, through a camera</h2>
+          <h2>Made for an SDR screen</h2>
+          <div class="sheet"><canvas id="scene" width="560" height="350" tabindex="0" role="img" aria-label="The scene at the chosen exposure. Use the arrow keys to choose another color"></canvas><i hidden></i></div>
+          <div class="sheet"><canvas id="fit" width="560" height="350" role="img" aria-label="The scene after it was made to fit"></canvas><i hidden></i></div>
+        </div>
+        <div class="slide first"><label for="exposure">Exposure</label><input type="range" id="exposure" min="-7" max="4" step="0.25"><output id="exposure-out" for="exposure"></output></div>
+        <p class="note first">This only changes the picture on the left. A shorter exposure shows what is in the bright parts.</p>
+        <p class="note first" id="lesson" style="min-height: 2.9em"></p>
+        <p id="says" class="first" style="min-height: 2.9em"></p>
+        <div class="buttons first" id="sets" role="group" aria-label="Scene">
+          <button type="button" data-set="night">Neon at night</button>
+          <button type="button" data-set="sunset">Sunset</button>
+          <button type="button" data-set="own">Your own HDR file</button>
+          <input type="file" id="file" accept=".hdr,.pic" hidden>
+        </div>
+      </section>
+
+      <section aria-label="Controls">
+        <div class="field first"><label for="preset">Start with</label><select id="preset"></select></div>
+        <div class="field first"><label for="curve">How to make it fit</label><select id="curve"></select></div>
+        <p class="note first" id="curve-about" style="min-height: 2.9em"></p>
+        <div class="field first"><label for="way">Apply that to</label><select id="way"></select></div>
+        <p class="note first" id="way-about" style="min-height: 2.9em"></p>
+        <div class="slide first"><label for="blend">Blend</label><input type="range" id="blend" min="0" max="1" step="0.05"><output id="blend-out" for="blend"></output></div>
+        <p class="note first">Only for the strongest of the three. Mixes in what comes out if each has its own curve, so bright colors fade.</p>
+        <div class="slide first"><label for="peak">Brightest light</label><input type="range" id="peak" min="2.31" max="4" step="0.01"><output id="peak-out" for="peak"></output></div>
+        <p class="note first">In cd/m². This much light becomes white, and anything above it is lost. White on an SDR screen is 203 here. Colors that are still too vivid are then fit to sRGB.</p>
+      </section>
+
+      <section class="wide" aria-labelledby="strips-title">
+        <h2 id="strips-title">One color, brighter and brighter</h2>
+        <p class="note">Click on the picture to choose a color. It should have the same hue all the way, but once it is brighter than what the screen can do, something has to give.</p>
+        <div id="strips"></div>
+      </section>
+
+      <section class="wide">
+        <div class="split">
+          <div>
+            <h2>The chosen color</h2>
+            <div class="slide"><label for="level">Strength</label><input type="range" id="level" min="-2" max="1.69" step="0.01"><output id="level-out" for="level"></output></div>
+            <div id="swatch"></div>
+            <p id="color-says" style="min-height: 2.9em"></p>
+            <h2>The same color as a 10-bit signal</h2>
+            <ul id="facts"></ul>
+          </div>
+          <div>
+            <h2>How much light is left</h2>
+            <canvas id="curves" role="img" aria-label="The light on an SDR screen for any amount of light in the scene"></canvas>
+            <p class="note">For grays. The thick line is the chosen way to make it fit, and the thin ones are the others. The upright line is the chosen color.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="wide" aria-labelledby="steps-title">
+        <h2 id="steps-title">Why HDR needs its own signals</h2>
+        <div class="split">
+          <div>
+            <canvas id="steps" role="img" aria-label="How visible the step from one value to the next is, for three kinds of signals"></canvas>
+          </div>
+          <div>
+            <div class="buttons" id="bits" role="group" aria-label="Bits">
+              <button type="button" data-bits="8">8 bits</button>
+              <button type="button" data-bits="10">10 bits</button>
+              <button type="button" data-bits="12">12 bits</button>
+            </div>
+            <p class="note">A signal only has so many values. The chart shows how different two neighboring grays are, measured with ∆E ITP. Below 1, a step should be too small to see. Above it, a smooth sky may show bands.</p>
+            <p id="steps-says" style="min-height: 7.3em"></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="wide" aria-labelledby="code-title">
+        <h2 id="code-title">In Python</h2>
+        <div class="snippet"><pre><code id="code"></code></pre><button type="button" id="copy">Copy</button></div>
+      </section>
+    </fieldset>
+  </main>
+  <footer>
+    Created with <a href="../demos/#sdr-and-hdr" target="_blank" rel="noopener">ColorAide</a>.
+    Copyright &copy; 2020 - 2026 <a href="https://github.com/facelessuser">Isaac Muse</a>
+  </footer>
+
+  <script type="text/plain" id="worker-python">
+import json
+import math
+from coloraide import algebra as alg
+from coloraide import util
+from coloraide.everything import ColorAll
+from coloraide.spaces.oklab import LMS_TO_XYZD65, OKLAB_TO_LMS3
+from coloraide.spaces.srgb_linear import XYZ_TO_RGB
+from coloraide.tonemap import ToneCurve
+
+# What white has on an SDR screen, in cd/m2. This is what Rec. 2100 assumes, and it is 1.0 in linear light
+WHITE = 203
+
+
+def encode(light):
+    """Get the PQ signal, which is about how bright light seems to be."""
+
+    return util.inverse_eotf_st2084([max(light, 0) * WHITE])[0]
+
+
+def decode(signal):
+    """Get the light of a PQ signal."""
+
+    return util.eotf_st2084([signal])[0] / WHITE
+
+
+class Darker(ToneCurve):
+    """Make everything darker by the same amount."""
+
+    NAME = 'darker'
+
+    def curve(self, value, source, target):
+        """Get less light."""
+
+        return value * target / source
+
+
+class Color(ColorAll):
+    """Colors with another way to tone map."""
+
+
+Color.register(Darker())
+
+
+def tone(color, job, way):
+    """Bring a color into the range of an SDR screen, and then into its gamut."""
+
+    color = color.clone()
+    if job['curve'] != 'none':
+        color.tonemap(job['peak'], method=job['curve'], apply=way, blend=job['blend'])
+    return color.fit('srgb')
+
+
+def bend(light, name, peak):
+    """Get what a curve does to a gray."""
+
+    gray = Color('rec2100-linear', [light] * 3)
+    if name != 'none':
+        gray.tonemap(peak, method=name)
+    return min(gray[0], 1)
+
+
+WAYS = ('max', 'channels', 'luminance')
+CURVES = ('none', 'darker', 'reinhard', 'bt2390')
+SIGNALS = ('rec2100-pq', 'rec2100-hlg', 'srgb')
+HIGH = 10000 / WHITE
+SAMPLES = 96
+
+
+def setup():
+    """Get what is needed to go from Oklab to the screen."""
+
+    return json.dumps({'lms3': OKLAB_TO_LMS3, 'rgb': alg.matmul(XYZ_TO_RGB, LMS_TO_XYZD65, dims=alg.D2)})
+
+
+def near(light):
+    """Get a few digits that are enough."""
+
+    return float(f'{light:.5g}')
+
+
+def solve(data):
+    """Get everything about one color, and the curves."""
+
+    job = json.loads(data)
+    color = Color('srgb-linear', job['color'])
+    top = max(job['color']) or 1
+    base = [v / top for v in job['color']]
+    lights = [10 ** (-2 + (math.log10(HIGH) + 2) * i / (SAMPLES - 1)) for i in range(SAMPLES)]
+    done = tone(color, job, job['way']).convert('srgb')
+    return json.dumps({
+        'result': done.to_string(hex=True),
+        'light': color.convert('xyz-d65')['y'] * WHITE,
+        'less': done.convert('xyz-d65')['y'] * WHITE,
+        'signals': {s: color.convert(s)[:-1] for s in SIGNALS},
+        'lights': [near(v) for v in lights],
+        'strips': {
+            w: [tone(Color('srgb-linear', [v * l for v in base]), job, w).convert('srgb').to_string(hex=True) for l in lights]
+            for w in WAYS
+        },
+        'curves': {c: [near(bend(l, c, job['peak']) * WHITE) for l in lights] for c in CURVES}
+    })
+
+
+def steps(bits):
+    """See how much a color changes from one value of a signal to the next."""
+
+    most = 2 ** bits - 1
+    result = {}
+    for name in SIGNALS:
+        line = []
+        last = -1
+        for i in range(97):
+            light = 10 ** (-2 + 6 * i / 96)
+            value = round(Color('srgb-linear', [light / WHITE] * 3).convert(name)[0] * most)
+            if value >= most:
+                break
+            if value == last or value < 1:
+                continue
+            last = value
+            a, b = (Color(name, [v / most] * 3) for v in (value, value + 1))
+            line.append([near(a.convert('xyz-d65')['y'] * WHITE), near(a.delta_e(b, method='itp'))])
+        result[name] = {'line': line, 'most': near(Color(name, [1] * 3).convert('xyz-d65')['y'] * WHITE)}
+    return json.dumps(result)
+
+
+def table(data, size):
+    """Get the result for all kinds of colors, so that the page can find those in between."""
+
+    job = json.loads(data)
+    lights = [decode(encode(HIGH) * i / (size - 1)) for i in range(size)]
+    for r in lights:
+        for g in lights:
+            row = []
+            for b in lights:
+                row.extend(round(v, 5) for v in tone(Color('srgb-linear', [r, g, b]), job, job['way']).convert('oklab')[:-1])
+            yield row
+
+
+def step(source):
+    """Get the next part as text, or nothing if that was the last."""
+
+    part = next(source, None)
+    return None if part is None else json.dumps(part)
+  </script>
+
+  <script type="text/plain" id="worker-js">
+import {loadPyodide} from 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.mjs'
+
+let job = null
+let bits = null
+let wake = null
+let begin = null
+const started = new Promise(resolve => { begin = resolve })
+
+self.onmessage = ({data}) => {
+  if (data.init) {
+    begin(data.init)
+    return
+  }
+  // Only the latest matters
+  if (data.bits) {
+    bits = data.bits
+  } else {
+    job = data
+  }
+  if (wake) {
+    wake()
+    wake = null
+  }
+}
+
+const rest = ms => new Promise(resolve => setTimeout(resolve, ms))
+
+async function run() {
+  const init = await started
+  const pyodide = await loadPyodide({fullStdLib: false})
+  await pyodide.loadPackage(init.wheel)
+  pyodide.runPython(init.python)
+  const [setup, solve, steps, table, step] = ['setup', 'solve', 'steps', 'table', 'step'].map(n => pyodide.globals.get(n))
+  self.postMessage({type: 'ready', result: JSON.parse(setup())})
+
+  // Collect the whole table, but give up as soon as there is something newer to do
+  async function collect(text, size) {
+    const source = table(text, size)
+    const out = new Float32Array(size ** 3 * 3)
+    let at = 0
+    try {
+      while (true) {
+        const until = performance.now() + 20
+        while (performance.now() < until) {
+          const part = step(source)
+          if (part === undefined || part === null) {
+            return out
+          }
+          const row = JSON.parse(part)
+          out.set(row, at)
+          at += row.length
+        }
+        await rest(0)
+        if (job && size > 9) {
+          return null
+        }
+      }
+    } finally {
+      source.destroy()
+    }
+  }
+
+  let drawn = ''
+  while (true) {
+    if (!job && !bits) {
+      await new Promise(resolve => { wake = resolve })
+    }
+    try {
+      if (bits) {
+        const now = bits
+        bits = null
+        self.postMessage({type: 'steps', bits: now, result: JSON.parse(steps(now))})
+      }
+      if (job) {
+        const now = job
+        job = null
+        const text = JSON.stringify(now)
+        self.postMessage({type: 'solved', job: now, result: JSON.parse(solve(text))})
+        const key = JSON.stringify([now.way, now.curve, now.peak, now.blend])
+        if (drawn !== `${key} fine`) {
+          if (drawn !== key) {
+            self.postMessage({type: 'table', size: 9, table: await collect(text, 9)})
+            drawn = key
+          }
+          // Wait for things to settle down, but not if there is something new
+          if (!job) {
+            await Promise.race([rest(90), new Promise(resolve => { wake = resolve })])
+            wake = null
+          }
+          if (!job) {
+            const fine = await collect(text, 25)
+            if (fine) {
+              drawn = `${key} fine`
+              self.postMessage({type: 'table', size: 25, table: fine})
+            }
+          }
+        }
+      }
+    } catch (err) {
+      self.postMessage({type: 'error', message: String(err)})
+    }
+    await rest(0)
+  }
+}
+
+run().catch(err => self.postMessage({type: 'failed', message: String(err)}))
+  </script>
+
+  <script>
+(() => {
+    let package = 'coloraide-8.20-py3-none-any.whl'
+    package = new URL(`../playground/${package}`, window.location.href).href
+
+    const $ = id => document.getElementById(id)
+    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
+    const make = (tag, props = {}) => Object.assign(document.createElement(tag), props)
+
+    const [W, H] = [560, 350]
+    const WHITE = 203
+    const HIGH = 10000 / WHITE
+    const CURVES = {
+      none: ['Without tone mapping', 'Colors are only fit to sRGB. What is much brighter than white becomes white.'],
+      darker: ['Make everything darker', 'Keeps all differences, like a shorter exposure. The rest of the scene pays for it.'],
+      reinhard: ['A soft curve, by Reinhard', 'A classic from computer graphics. Bends everything a bit, so the middle gets darker as well.'],
+      bt2390: ['A curve with a knee, from BT.2390', 'Used for TV. Leaves everything below the knee alone, and squeezes the rest.']
+    }
+    const WAYS = {
+      max: ['The strongest of red, green, and blue', 'The other two follow, so the color stays about as vivid as it was. It may not look like light anymore.'],
+      channels: ['Red, green, and blue on their own', 'Bright colors turn white, as they do on film. Their hue can change along the way.'],
+      luminance: ['The luminance', 'All three follow. Vivid colors can still be too much for the screen, and fade when they are fit to it.']
+    }
+    const SIGNALS = {'rec2100-pq': ['PQ', 'HDR films and photos'], 'rec2100-hlg': ['HLG', 'HDR on live TV'], srgb: ['sRGB', 'SDR']}
+    const PRESETS = {
+      'Only fit to the screen': {set: 'night', curve: 'none', way: 'max', peak: 4000, exposure: -4, lesson: 'The tubes are a lot brighter than white, so most of them just turn white. Compare that to the short exposure on the left, where their real colors can be seen.'},
+      'Keep the color': {set: 'night', curve: 'bt2390', way: 'max', peak: 4000, exposure: -4, lesson: 'Now the tubes are close to the color that the short exposure shows. But without any white in them, they look more like paint than like light.'},
+      'A bit of both': {set: 'night', curve: 'bt2390', way: 'max', blend: 0.25, peak: 4000, exposure: -4, lesson: 'With some blending, the tubes get paler, but not all the way to white. There is no right answer here, which is why films are often graded by hand for SDR.'},
+      'Like film': {set: 'night', curve: 'bt2390', way: 'channels', peak: 4000, exposure: -4, lesson: 'Red, green, and blue all get their own curve, so the weaker ones catch up. This makes bright light look white, but some of the tubes also change their hue.'},
+      'Darker, to keep the sun': {set: 'sunset', curve: 'darker', way: 'max', peak: 10000, exposure: -5, lesson: 'The sun is about 50 times as bright as white. If it has to fit without any tricks, there is hardly any light left for the rest.'},
+      'A sunset that fits': {set: 'sunset', curve: 'bt2390', way: 'max', blend: 0.25, peak: 10000, exposure: -5, lesson: 'With a curve, the sky and the sea stay visible, and there is still a sun. What is lost is how bright it really is, and this is what an HDR screen is for.'}
+    }
+
+    const state = {set: '', curve: 'none', way: 'max', blend: 0, peak: 4000, exposure: 0, color: [5, 0.5, 0.2], bits: 10, preset: ''}
+    let shared = null
+    let scene = null
+    let signal = null
+    let solved = null
+    let lut = null
+    let stepped = null
+
+    const source = new Blob([$('worker-js').textContent], {type: 'text/javascript'})
+    const worker = new Worker(URL.createObjectURL(source), {type: 'module'})
+    worker.postMessage({init: {wheel: package, python: $('worker-python').textContent}})
+
+    const digits = (v, n) => Number(v.toPrecision(n))
+    const amount = v => v >= 99.95 ? Math.round(v).toLocaleString('en') : v >= 0.01 || !v ? String(digits(v, 2)) : '<0.01'
+
+    // ---- Scenes ----
+
+    // A street at night. All light is relative to white
+    function night() {
+      const out = new Float32Array(W * H * 3)
+      const tubes = []
+      const add = (color, light, points) => {
+        for (let i = 1; i < points.length; i++) {
+          tubes.push([...points[i - 1], ...points[i], color.map(v => v * light)])
+        }
+      }
+      const red = [1, 0.045, 0.02]
+      // The word OPEN
+      for (const letter of [
+        [[60, 60], [90, 60], [90, 120], [60, 120], [60, 60]], [[108, 120], [108, 60], [138, 60], [138, 90], [108, 90]],
+        [[186, 60], [156, 60], [156, 120], [186, 120]], [[156, 90], [180, 90]], [[204, 120], [204, 60], [234, 120], [234, 60]]
+      ]) {
+        add(red, 9, letter)
+      }
+      add([0.03, 0.12, 1], 13, [[42, 40], [252, 40], [252, 140], [42, 140], [42, 40]])
+      add([0.04, 1, 0.22], 9, [[300, 90], [370, 90], [350, 72]])
+      add([0.04, 1, 0.22], 9, [[370, 90], [350, 108]])
+      // A cocktail glass
+      add([1, 0.04, 0.55], 11, [[410, 50], [500, 50], [455, 105], [410, 50]])
+      add([1, 0.04, 0.55], 11, [[455, 105], [455, 150]])
+      add([1, 0.04, 0.55], 11, [[428, 150], [482, 150]])
+      add([1, 0.42, 0.03], 9, [[300, 150], [370, 150]])
+      const floor = 236
+      const lamp = [330, 26, [46, 36, 22]]
+
+      // How much light there is at a spot, from the tubes themselves and around them
+      function light(x, y, wall, sum, part) {
+        const brick = ((y / 13 | 0) % 2 * 13 + x) % 26 < 1.4 || y % 13 < 1.4
+        const albedo = wall ? (brick ? 0.11 : 0.24 + 0.05 * Math.sin((x / 26 | 0) * 7.1 + (y / 13 | 0) * 3.7)) : 0
+        sum[0] += part * albedo * 0.09
+        sum[1] += part * albedo * 0.1
+        sum[2] += part * albedo * 0.14
+        for (const [x0, y0, x1, y1, color] of tubes) {
+          const [dx, dy] = [x1 - x0, y1 - y0]
+          const t = clamp(((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy), 0, 1)
+          const d = Math.hypot(x - x0 - t * dx, y - y0 - t * dy)
+          const near = clamp(2.9 - d, 0, 1) + 0.011 * Math.exp(-d / 9) + albedo * 2.4 * Math.hypot(dx, dy) / (d * d + 900) / 9
+          sum[0] += part * color[0] * near
+          sum[1] += part * color[1] * near
+          sum[2] += part * color[2] * near
+        }
+        const d = Math.hypot(x - lamp[0], y - lamp[1])
+        const near = clamp(9 - d, 0, 1) + 0.025 * Math.exp(-d / 14) + albedo * 26 / (d * d + 1200)
+        for (let i = 0; i < 3; i++) {
+          sum[i] += part * lamp[2][i] * near
+        }
+      }
+
+      for (let y = 0, k = 0; y < H; y++) {
+        for (let x = 0; x < W; x++, k += 3) {
+          const sum = [0, 0, 0]
+          if (y < floor) {
+            light(x, y, true, sum, 1)
+          } else {
+            // A wet street
+            const deep = y - floor
+            for (let i = -1; i < 2; i++) {
+              const up = floor - deep * 1.9 + i * (1 + deep / 40) + 1.2 * Math.sin(deep * 0.9)
+              const over = x + (1 + deep * 0.03) * Math.sin(deep * 0.55 + x * 0.05 + i * 0.5)
+              light(over, up, up > 0, sum, 0.09)
+            }
+            sum[2] += 0.002
+          }
+          out.set(sum, k)
+        }
+      }
+      return out
+    }
+
+    function sunset() {
+      const out = new Float32Array(W * H * 3)
+      const sky = [[0, [0.035, 0.06, 0.2]], [0.35, [0.16, 0.13, 0.33]], [0.65, [0.75, 0.27, 0.27]], [0.9, [1.9, 0.72, 0.16]], [1, [2.4, 1.05, 0.2]]]
+      const [sea, sx, sy] = [222, 372, 186]
+      const at = (x, y, sum, part) => {
+        const t = clamp(y / sea, 0, 1)
+        const i = sky.findIndex(([v]) => t <= v) || 1
+        const [[a, c], [b, d]] = [sky[i - 1], sky[i]]
+        const u = (t - a) / (b - a)
+        const far = Math.hypot(x - sx, y - sy)
+        const glow = 5 * Math.exp(-far / 26) + 1.5 * Math.exp(-far / 90)
+        const disc = clamp(25 - far, 0, 1)
+        // Thin clouds
+        const cloud = Math.max(0, Math.sin(y * 0.13 + 1.6 * Math.sin(x * 0.011) + 0.6 * Math.sin(x * 0.031 + 2))) ** 5 * (1 - t) * 1.6
+        for (let k = 0; k < 3; k++) {
+          const base = (c[k] + (d[k] - c[k]) * u) * (1 - 0.35 * cloud) + cloud * [0.9, 0.3, 0.22][k] * t
+          sum[k] += part * (base + glow * [1, 0.47, 0.1][k] + disc * [49, 34, 14][k])
+        }
+      }
+      for (let y = 0, k = 0; y < H; y++) {
+        for (let x = 0; x < W; x++, k += 3) {
+          const sum = [0, 0, 0]
+          const hill = sea - 46 * Math.max(0, 1 - x / 250) * (0.75 + 0.25 * Math.sin(x * 0.045)) - 1
+          if (y >= hill && y < sea) {
+            sum.splice(0, 3, 0.018, 0.013, 0.022)
+          } else if (y < sea) {
+            at(x, y, sum, 1)
+          } else {
+            const deep = (y - sea) / (H - sea)
+            at(x, sea - (y - sea) * 1.5, sum, 0.32)
+            // Waves that catch the sun
+            const wave = Math.sin(y * (2.1 - deep) + 2.2 * Math.sin(x * 0.05 + y * 0.31)) * Math.sin(x * 0.11 + y * 1.7)
+            const lit = Math.max(0, wave - 0.25) * Math.exp(-(((x - sx) / (18 + deep * 60)) ** 2)) * (1 - deep * 0.6)
+            sum[0] += lit * 22
+            sum[1] += lit * 13
+            sum[2] += lit * 4
+          }
+          out.set(sum, k)
+        }
+      }
+      return out
+    }
+
+    // Read a Radiance file: three numbers with a shared exponent
+    function radiance(buffer) {
+      const bytes = new Uint8Array(buffer)
+      let at = 0
+      const line = () => {
+        const end = bytes.indexOf(10, at)
+        if (end < 0) {
+          throw new Error('No header')
+        }
+        const text = String.fromCharCode(...bytes.subarray(at, end))
+        at = end + 1
+        return text.trim()
+      }
+      if (!line().startsWith('#?')) {
+        throw new Error('Not a Radiance file')
+      }
+      for (let text = line(); text; text = line()) {
+        if (text.startsWith('FORMAT=') && text !== 'FORMAT=32-bit_rle_rgbe') {
+          throw new Error('Not RGB')
+        }
+      }
+      const size = /^-Y (\d+) \+X (\d+)$/.exec(line())
+      if (!size) {
+        throw new Error('Unknown layout')
+      }
+      const [height, width] = size.slice(1).map(Number)
+      if (!width || !height || width * height > 1e8) {
+        throw new Error('Unknown size')
+      }
+      const data = new Uint8Array(width * height * 4)
+      for (let y = 0; y < height; y++) {
+        const start = y * width * 4
+        if (width > 7 && width < 32768 && bytes[at] === 2 && bytes[at + 1] === 2 && bytes[at + 2] << 8 === (width & 0xff00) && bytes[at + 3] === (width & 255)) {
+          at += 4
+          for (let c = 0; c < 4; c++) {
+            for (let x = 0; x < width;) {
+              const n = bytes[at++]
+              if (!n || at >= bytes.length || x + (n > 128 ? n - 128 : n) > width) {
+                throw new Error('Damaged')
+              }
+              if (n > 128) {
+                const v = bytes[at++]
+                for (let i = 0; i < n - 128; i++) {
+                  data[start + x++ * 4 + c] = v
+                }
+              } else {
+                for (let i = 0; i < n; i++) {
+                  data[start + x++ * 4 + c] = bytes[at++]
+                }
+              }
+            }
+          }
+        } else {
+          if (at + width * 4 > bytes.length) {
+            throw new Error('Damaged')
+          }
+          data.set(bytes.subarray(at, at + width * 4), start)
+          at += width * 4
+        }
+      }
+
+      // Fill the canvas, with the average of everything that lands on a pixel
+      const out = new Float32Array(W * H * 3)
+      const scale = Math.min(width / W, height / H)
+      const [left, top] = [(width - W * scale) / 2, (height - H * scale) / 2]
+      let sum = 0
+      for (let y = 0, k = 0; y < H; y++) {
+        for (let x = 0; x < W; x++, k += 3) {
+          const [x0, y0] = [Math.floor(left + x * scale), Math.floor(top + y * scale)]
+          const [x1, y1] = [Math.max(x0 + 1, Math.floor(left + (x + 1) * scale)), Math.max(y0 + 1, Math.floor(top + (y + 1) * scale))]
+          for (let j = y0; j < y1; j++) {
+            for (let i = x0; i < x1; i++) {
+              const p = (Math.min(j, height - 1) * width + Math.min(i, width - 1)) * 4
+              const f = data[p + 3] ? 2 ** (data[p + 3] - 136) / ((x1 - x0) * (y1 - y0)) : 0
+              out[k] += data[p] * f
+              out[k + 1] += data[p + 1] * f
+              out[k + 2] += data[p + 2] * f
+            }
+          }
+          sum += Math.log(1e-6 + 0.2126 * out[k] + 0.7152 * out[k + 1] + 0.0722 * out[k + 2])
+        }
+      }
+      // These files rarely say how bright they are, so assume that the average is a middle gray
+      const gain = 0.18 / Math.exp(sum / (W * H))
+      return out.map(v => v * gain)
+    }
+
+    const encodePQ = light => {
+      const p = (Math.max(light, 0) * WHITE / 10000) ** (2610 / 16384)
+      return ((3424 / 4096 + 2413 / 128 * p) / (1 + 2392 / 128 * p)) ** (2523 / 32)
+    }
+
+    function use(set, pixels) {
+      state.set = set
+      for (const b of $('sets').querySelectorAll('button')) {
+        b.setAttribute('aria-pressed', b.dataset.set === set)
+      }
+      scene = pixels.map(v => clamp(v, 0, HIGH))
+      // The table is spaced like the signal, so look that up only once
+      const quick = Float32Array.from({length: 65537}, (_, i) => encodePQ((i / 65536) ** 4 * HIGH))
+      signal = scene.map(v => quick[Math.round(Math.sqrt(Math.sqrt(v / HIGH)) * 65536)])
+      marks.forEach(m => { m.hidden = true })
+      schedule()
+    }
+
+    const made = {}
+    function show(set) {
+      made[set] ??= {night, sunset}[set]()
+      use(set, made[set])
+    }
+
+    async function open(file) {
+      try {
+        use('own', radiance(await file.arrayBuffer()))
+        state.preset = ''
+        $('preset').value = ''
+        $('status').textContent = ''
+        explain()
+        remember()
+      } catch (err) {
+        $('status').textContent = 'This file could not be opened. It has to be a Radiance .hdr file.'
+      }
+    }
+
+    // ---- Drawing ----
+
+    const marks = [...document.querySelectorAll('.sheet i')]
+    const encoded = Uint8ClampedArray.from({length: 65536}, (_, i) => {
+      const v = i / 65535
+      return 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)
+    })
+    const encode = v => encoded[v <= 0 ? 0 : v >= 1 ? 65535 : Math.round(v * 65535)]
+
+    function paintScene() {
+      const ctx = $('scene').getContext('2d')
+      const img = ctx.createImageData(W, H)
+      const gain = 2 ** state.exposure
+      for (let i = 0, k = 0; k < scene.length; i += 4, k += 3) {
+        img.data[i] = encode(scene[k] * gain)
+        img.data[i + 1] = encode(scene[k + 1] * gain)
+        img.data[i + 2] = encode(scene[k + 2] * gain)
+        img.data[i + 3] = 255
+      }
+      ctx.putImageData(img, 0, 0)
+    }
+
+    // Python has only worked out some of the colors, so fill in the rest
+    function paintFit() {
+      const {size, table} = lut
+      const ctx = $('fit').getContext('2d')
+      const img = ctx.createImageData(W, H)
+      const to = img.data
+      const [a, b] = [shared.lms3, shared.rgb]
+      const [down, over] = [size * size * 3, size * 3]
+      for (let i = 0, k = 0; k < signal.length; i += 4, k += 3) {
+        const [r, g, bl] = [signal[k] * (size - 1), signal[k + 1] * (size - 1), signal[k + 2] * (size - 1)]
+        const [ri, gi, bi] = [Math.min(size - 2, r | 0), Math.min(size - 2, g | 0), Math.min(size - 2, bl | 0)]
+        const [u, v, w] = [r - ri, g - gi, bl - bi]
+        const at = ri * down + gi * over + bi * 3
+        let [L, A, B] = [0, 0, 0]
+        for (let c = 0; c < 8; c++) {
+          const [x, y, z] = [c >> 2, c >> 1 & 1, c & 1]
+          const f = (x ? u : 1 - u) * (y ? v : 1 - v) * (z ? w : 1 - w)
+          const p = at + x * down + y * over + z * 3
+          L += table[p] * f
+          A += table[p + 1] * f
+          B += table[p + 2] * f
+        }
+        const l = (a[0][0] * L + a[0][1] * A + a[0][2] * B) ** 3
+        const m = (a[1][0] * L + a[1][1] * A + a[1][2] * B) ** 3
+        const s = (a[2][0] * L + a[2][1] * A + a[2][2] * B) ** 3
+        to[i] = encode(b[0][0] * l + b[0][1] * m + b[0][2] * s)
+        to[i + 1] = encode(b[1][0] * l + b[1][1] * m + b[1][2] * s)
+        to[i + 2] = encode(b[2][0] * l + b[2][1] * m + b[2][2] * s)
+        to[i + 3] = 255
+      }
+      ctx.putImageData(img, 0, 0)
+    }
+
+    let queued = false
+    function schedule() {
+      if (!queued) {
+        queued = true
+        requestAnimationFrame(() => {
+          queued = false
+          if (scene) {
+            paintScene()
+            if (lut) {
+              paintFit()
+            }
+          }
+        })
+      }
+    }
+
+    function prepare(canvas) {
+      const {width, height} = canvas.getBoundingClientRect()
+      const ratio = window.devicePixelRatio || 1
+      canvas.width = Math.round(width * ratio)
+      canvas.height = Math.round(height * ratio)
+      const ctx = canvas.getContext('2d')
+      ctx.scale(ratio, ratio)
+      ctx.font = '12px ui-monospace, Menlo, Consolas, monospace'
+      return [ctx, width, height]
+    }
+
+    const ink = () => getComputedStyle(document.body).color
+    const muted = () => getComputedStyle($('curve-about')).color
+    const faint = () => getComputedStyle($('curve')).borderTopColor
+    const strength = () => Math.max(...state.color)
+    // From 0.01 to 49 times as much as white
+    const span = Math.log10(HIGH) + 2
+    const place = v => (Math.log10(Math.max(v, 0.01)) + 2) / span
+
+    function marker(ctx, x, top, bottom) {
+      for (const [style, thick] of [['rgb(0 0 0 / 0.75)', 5], ['#fff', 2]]) {
+        ctx.beginPath()
+        ctx.moveTo(x, top)
+        ctx.lineTo(x, bottom)
+        ctx.strokeStyle = style
+        ctx.lineWidth = thick
+        ctx.stroke()
+      }
+    }
+
+    function drawStrips() {
+      if (!solved) {
+        return
+      }
+      for (const canvas of $('strips').querySelectorAll('canvas[data-way]')) {
+        const [ctx, width, height] = prepare(canvas)
+        const colors = solved.strips[canvas.dataset.way]
+        colors.forEach((c, i) => {
+          ctx.fillStyle = c
+          ctx.fillRect(i / colors.length * width, 0, width / colors.length + 1, height)
+        })
+        marker(ctx, clamp(place(strength()) * width, 3, width - 3), 0, height)
+      }
+      const [ctx, width] = prepare($('strips').querySelector('.scale'))
+      ctx.fillStyle = muted()
+      ctx.textBaseline = 'top'
+      for (const v of [0.01, 0.1, 1, 10, 49]) {
+        ctx.textAlign = v === 0.01 ? 'left' : v === 49 ? 'right' : 'center'
+        ctx.fillText(v === 1 ? 'white ×1' : `×${v}`, clamp(place(v) * width, 0, width), 4)
+      }
+    }
+
+    function grid(ctx, [left, right, top, bottom], xs, ys, x, y) {
+      ctx.lineWidth = 1
+      ctx.strokeStyle = faint()
+      ctx.fillStyle = muted()
+      ctx.textBaseline = 'middle'
+      ctx.textAlign = 'right'
+      for (const v of ys) {
+        ctx.beginPath()
+        ctx.moveTo(left, y(v))
+        ctx.lineTo(right, y(v))
+        ctx.stroke()
+        ctx.fillText(v.toLocaleString('en'), left - 6, y(v))
+      }
+      ctx.textAlign = 'center'
+      for (const v of xs) {
+        ctx.beginPath()
+        ctx.moveTo(x(v), top)
+        ctx.lineTo(x(v), bottom)
+        ctx.stroke()
+        ctx.fillText(v >= 1000 ? `${v / 1000}k` : v, Math.min(x(v), right - 8), bottom + 12)
+      }
+    }
+
+    function line(ctx, points, style, thick, dash = []) {
+      ctx.beginPath()
+      points.forEach(([a, b]) => ctx.lineTo(a, b))
+      ctx.setLineDash(dash)
+      ctx.strokeStyle = style
+      ctx.lineWidth = thick
+      ctx.stroke()
+      ctx.setLineDash([])
+    }
+
+    function drawCurves() {
+      if (!solved) {
+        return
+      }
+      const [ctx, width, height] = prepare($('curves'))
+      const box = [44, width - 8, 12, height - 42]
+      const [left, right, top, bottom] = box
+      const x = v => left + clamp(place(v / WHITE), 0, 1) * (right - left)
+      const y = v => bottom - clamp((Math.log10(Math.max(v, 0.1)) - 0) / 2.5, 0, 1) * (bottom - top)
+      grid(ctx, box, [10, 100, 1000, 10000], [1, 10, 100], x, y)
+      ctx.textAlign = 'right'
+      ctx.fillText('light in the scene, cd/m² →', right, height - 8)
+      line(ctx, [[left, y(WHITE)], [right, y(WHITE)]], muted(), 1, [4, 4])
+      ctx.textAlign = 'left'
+      ctx.textBaseline = 'bottom'
+      ctx.fillStyle = muted()
+      ctx.fillText('white, 203', left + 6, y(WHITE) - 3)
+      for (const [name, list] of Object.entries(solved.curves).sort(([a], [b]) => (a === state.curve) - (b === state.curve))) {
+        line(ctx, list.map((v, i) => [x(solved.lights[i] * WHITE), y(v), v]).filter(p => p[2] >= 1), name === state.curve ? ink() : muted(), name === state.curve ? 4 : 1.5)
+      }
+      marker(ctx, x(solved.light), top, bottom)
+    }
+
+    function drawSteps() {
+      if (!stepped) {
+        return
+      }
+      const [ctx, width, height] = prepare($('steps'))
+      const box = [44, width - 8, 12, height - 42]
+      const [left, right, top, bottom] = box
+      const x = v => left + clamp((Math.log10(v) + 2) / 6, 0, 1) * (right - left)
+      const y = v => bottom - clamp((Math.log10(v) + 2) / 4, 0, 1) * (bottom - top)
+      grid(ctx, box, [0.01, 0.1, 1, 10, 100, 1000, 10000], [0.01, 0.1, 1, 10, 100], x, y)
+      ctx.textAlign = 'right'
+      ctx.fillText('light, cd/m² →', right, height - 8)
+      line(ctx, [[left, y(1)], [right, y(1)]], ink(), 1.5, [5, 4])
+      const dashes = {'rec2100-pq': [], 'rec2100-hlg': [10, 5], srgb: [2, 4]}
+      const names = []
+      for (const [name, {line: list}] of Object.entries(stepped.result)) {
+        line(ctx, list.map(([a, b]) => [x(a), y(b)]), ink(), 3, dashes[name])
+        // Next to where it ends, but not on top of another name. PQ goes all the way, so use the start
+        const [a, b] = list.at(-1)
+        const spot = name === 'rec2100-pq' ? [left + 8, y(b) + 13] : [x(a) + 7, y(b)]
+        while (names.some(([p, q]) => Math.abs(p - spot[0]) < 40 && Math.abs(q - spot[1]) < 14)) {
+          spot[1] += 14
+        }
+        names.push(spot)
+        ctx.font = '600 13px system-ui, sans-serif'
+        ctx.textAlign = 'left'
+        ctx.textBaseline = 'middle'
+        ctx.fillStyle = ink()
+        ctx.fillText(SIGNALS[name][0], ...spot)
+      }
+    }
+
+    // ---- What it means ----
+
+    function explain() {
+      if (!scene) {
+        return
+      }
+      const [n, limit] = [scene.length / 3, state.peak / WHITE]
+      let [over, lost, most] = [0, 0, 0]
+      for (let k = 0; k < scene.length; k += 3) {
+        const v = Math.max(scene[k], scene[k + 1], scene[k + 2])
+        over += v > 1 ? 1 : 0
+        lost += v > (state.curve === 'none' ? 1 : limit) * 1.001 ? 1 : 0
+        most = Math.max(most, v)
+      }
+      const part = v => v && v / n < 0.01 ? 'less than 1%' : `${Math.round(v / n * 100)}%`
+      $('says').textContent = `The brightest part of this scene is ${amount(most)} times as strong as white, and ${part(over)} of it is more than an SDR screen can show. ` +
+        (lost ? `With these settings, ${part(lost)} is still too bright.` : 'With these settings, nothing is too bright anymore.')
+    }
+
+    function showColor() {
+      const {light, less, signals, result} = solved
+      const level = strength()
+      $('swatch').style.background = result
+      $('level').value = Math.log10(Math.max(level, 0.01))
+      $('level-out').textContent = `×${amount(level)}`
+      $('color-says').textContent = `In the scene, it has ${amount(light)} cd/m². On an SDR screen, it becomes ${result} with ${amount(less)} cd/m².`
+      $('facts').replaceChildren(...Object.entries(SIGNALS).map(([key, [name, about]]) => {
+        const li = make('li')
+        const top = Math.max(...signals[key]) > 1.0005
+        li.append(make('strong', {textContent: name}), make('code', {textContent: signals[key].map(v => Math.round(clamp(v, 0, 1) * 1023)).join(' ')}),
+          make('span', {className: 'note', textContent: `${about}${top ? '. Too bright for it.' : ''}`}))
+        return li
+      }))
+    }
+
+    function showSteps() {
+      for (const b of $('bits').children) {
+        b.setAttribute('aria-pressed', Number(b.dataset.bits) === state.bits)
+      }
+      if (!stepped) {
+        return
+      }
+      const parts = Object.entries(stepped.result).map(([key, {line: list, most}]) => {
+        // Darker than this, screens and rooms get in the way
+        const seen = list.filter(([light]) => light >= 0.1)
+        const bad = seen.filter(([, v]) => v > 1)
+        const how = !bad.length ? 'no steps can be seen' : bad.length === seen.length ? 'steps can be seen everywhere' : `steps can be seen below ${amount(bad.at(-1)[0])}`
+        return `${SIGNALS[key][0]} goes up to ${amount(most)} cd/m², and ${how}.`
+      })
+      $('steps-says').textContent = `With ${stepped.bits} bits: ${parts.join(' ')}`
+      drawSteps()
+    }
+
+    function code({way, curve, blend, peak, color}) {
+      const own = curve === 'darker'
+      const options = [peak, `method='${curve}'`, `apply='${way}'`, ...way === 'max' && blend ? [`blend=${blend}`] : []].join(', ')
+      return [
+        own ? 'from coloraide import Color as Base' : 'from coloraide import Color', ...own ? [
+          'from coloraide.tonemap import ToneCurve', '', '', 'class Darker(ToneCurve):', '    """Make everything darker by the same amount."""', '', `    NAME = 'darker'`, '',
+          '    def curve(self, value, source, target):', '        """Get less light."""', '', '        return value * target / source', '', '',
+          'class Color(Base):', '    """Colors with another way to tone map."""', '', '', 'Color.register(Darker())'
+        ] : [], '',
+        `color = Color('srgb-linear', [${color.join(', ')}])`,
+        ...curve === 'none' ? [] : ['# From the peak of the scene to SDR white, in cd/m2', `color.tonemap(${options})`],
+        `color.fit('srgb')`, `print(color.convert('srgb').to_string(hex=True))`
+      ].join('\n')
+    }
+
+    // ---- State ----
+
+    let timer = 0
+    function remember() {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        const params = new URLSearchParams()
+        for (const key of ['curve', 'way', 'blend', 'peak', 'exposure', 'bits']) {
+          params.set(key, state[key])
+        }
+        params.set('color', state.color.join('_'))
+        if (state.set !== 'own') {
+          params.set('set', state.set)
+        }
+        window.history.replaceState(null, '', `?${params}`)
+      }, 300)
+    }
+
+    function sync() {
+      for (const key of ['preset', 'curve', 'way', 'blend', 'exposure']) {
+        $(key).value = state[key]
+      }
+      $('exposure-out').textContent = `${state.exposure > 0 ? '+' : state.exposure < 0 ? '−' : ''}${Math.abs(state.exposure)}`
+      $('exposure').setAttribute('aria-valuetext', `${state.exposure} stops`)
+      $('peak').value = Math.log10(state.peak)
+      $('peak-out').textContent = state.peak
+      $('peak').disabled = $('way').disabled = state.curve === 'none'
+      $('blend').disabled = state.curve === 'none' || state.way !== 'max'
+      const blend = `${Math.round(state.blend * 100)}%`
+      $('blend-out').textContent = blend
+      $('curve-about').textContent = CURVES[state.curve][1]
+      $('way-about').textContent = WAYS[state.way][1]
+      for (const b of $('strips').querySelectorAll('button')) {
+        b.setAttribute('aria-pressed', b.dataset.way === state.way)
+        if (b.dataset.way === 'max') {
+          b.textContent = state.blend && state.curve !== 'none' ? `The strongest, ${blend} blended` : 'The strongest of the three'
+        }
+      }
+    }
+
+    function change(custom = true) {
+      if (custom) {
+        state.preset = ''
+      }
+      sync()
+      const {way, curve, blend, peak, color} = state
+      worker.postMessage({way, curve, blend, peak, color})
+      explain()
+      remember()
+    }
+
+    function load(name) {
+      const {lesson, set, ...rest} = PRESETS[name]
+      Object.assign(state, {blend: 0}, rest, {preset: name, color: set === 'night' ? [9, 0.405, 0.18] : [5.2, 2.3, 0.45]})
+      $('lesson').textContent = lesson
+      if (state.set !== set) {
+        show(set)
+      }
+      marks.forEach(m => { m.hidden = true })
+      change(false)
+      schedule()
+    }
+
+    function update({job, result}) {
+      solved = result
+      $('status').textContent = ''
+      showColor()
+      drawStrips()
+      drawCurves()
+      $('code').textContent = code(job)
+    }
+
+    // ---- Controls ----
+
+    let spot = [W / 2, H / 2]
+    function pickAt(x, y) {
+      const [i, j] = [clamp(Math.floor(x * W), 0, W - 1), clamp(Math.floor(y * H), 0, H - 1)]
+      const at = (j * W + i) * 3
+      spot = [i, j]
+      state.color = [...scene.subarray(at, at + 3)].map(v => Number(digits(v, 4).toFixed(6)))
+      for (const m of marks) {
+        m.hidden = false
+        m.style.left = `${(i + 0.5) / W * 100}%`
+        m.style.top = `${(j + 0.5) / H * 100}%`
+      }
+      change(false)
+    }
+
+    function setLevel(level) {
+      const top = strength()
+      const base = top > 1e-6 ? state.color : [1, 1, 1]
+      const by = clamp(level, 0.01, HIGH) / (top > 1e-6 ? top : 1)
+      state.color = base.map(v => Number(digits(v * by, 4).toFixed(6)))
+      marks.forEach(m => { m.hidden = true })
+      change(false)
+    }
+
+    // Follow the pointer while it is down
+    function follow(canvas, act) {
+      const send = e => {
+        const b = canvas.getBoundingClientRect()
+        act((e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height)
+      }
+      canvas.addEventListener('pointerdown', e => {
+        if (!e.button) {
+          canvas.setPointerCapture(e.pointerId)
+          send(e)
+        }
+      })
+      canvas.addEventListener('pointermove', e => {
+        if (canvas.hasPointerCapture(e.pointerId)) {
+          send(e)
+        }
+      })
+    }
+
+    function setup() {
+      $('preset').append(make('option', {value: '', textContent: 'Custom', hidden: true}), ...Object.keys(PRESETS).map(n => new Option(n, n)))
+      $('curve').append(...Object.entries(CURVES).map(([v, [t]]) => new Option(t, v)))
+      $('way').append(...Object.entries(WAYS).map(([v, [t]]) => new Option(t, v)))
+      for (const [way, [name]] of Object.entries(WAYS)) {
+        const b = make('button', {type: 'button', textContent: name})
+        b.dataset.way = way
+        b.addEventListener('click', () => {
+          state.way = way
+          change()
+        })
+        const canvas = make('canvas')
+        canvas.dataset.way = way
+        canvas.setAttribute('role', 'img')
+        canvas.setAttribute('aria-label', `The color with more and more light: ${name}`)
+        follow(canvas, x => setLevel(10 ** (clamp(x, 0, 1) * span - 2)))
+        $('strips').append(b, canvas)
+      }
+      $('strips').append(make('span'), make('canvas', {className: 'scale'}))
+
+      const params = new URLSearchParams(window.location.search)
+      const has = (all, key) => Object.hasOwn(all, params.get(key) || '')
+      if (has(CURVES, 'curve') && has(WAYS, 'way')) {
+        state.curve = params.get('curve')
+        state.way = params.get('way')
+        const [peak, exposure, blend] = ['peak', 'exposure', 'blend'].map(k => parseFloat(params.get(k)))
+        state.blend = Number.isFinite(blend) ? Math.round(clamp(blend, 0, 1) * 20) / 20 : 0
+        state.peak = Number.isFinite(peak) ? clamp(Math.round(peak), WHITE, 10000) : 4000
+        state.exposure = Number.isFinite(exposure) ? Math.round(clamp(exposure, -7, 4) * 4) / 4 : 0
+        const color = (params.get('color') || '').split('_').map(parseFloat)
+        if (color.length === 3 && color.every(v => Number.isFinite(v) && v >= 0 && v <= HIGH)) {
+          state.color = color.map(v => Number(digits(v, 4).toFixed(6)))
+        }
+        if (['8', '10', '12'].includes(params.get('bits'))) {
+          state.bits = Number(params.get('bits'))
+        }
+        show(params.get('set') === 'sunset' ? 'sunset' : 'night')
+        change()
+      } else {
+        load(Object.keys(PRESETS)[0])
+      }
+      worker.postMessage({bits: state.bits})
+      showSteps()
+
+      $('preset').addEventListener('change', e => load(e.target.value))
+      for (const key of ['curve', 'way']) {
+        $(key).addEventListener('change', e => {
+          state[key] = e.target.value
+          change()
+        })
+      }
+      $('peak').addEventListener('input', e => {
+        state.peak = clamp(digits(10 ** Number(e.target.value), 3), WHITE, 10000)
+        change()
+      })
+      $('blend').addEventListener('input', e => {
+        state.blend = Number(e.target.value)
+        change()
+      })
+      $('exposure').addEventListener('input', e => {
+        state.exposure = Number(e.target.value)
+        sync()
+        schedule()
+        remember()
+      })
+      $('level').addEventListener('input', e => setLevel(10 ** Number(e.target.value)))
+      for (const b of $('bits').children) {
+        b.addEventListener('click', () => {
+          state.bits = Number(b.dataset.bits)
+          worker.postMessage({bits: state.bits})
+          showSteps()
+          remember()
+        })
+      }
+      for (const b of $('sets').querySelectorAll('button')) {
+        b.addEventListener('click', () => {
+          if (b.dataset.set === 'own') {
+            $('file').click()
+          } else {
+            show(b.dataset.set)
+            change()
+          }
+        })
+      }
+      $('file').addEventListener('change', e => {
+        if (e.target.files[0]) {
+          open(e.target.files[0])
+        }
+        e.target.value = ''
+      })
+      for (const canvas of [$('scene'), $('fit')]) {
+        follow(canvas, pickAt)
+        canvas.addEventListener('dragover', e => e.preventDefault())
+        canvas.addEventListener('drop', e => {
+          e.preventDefault()
+          if (e.dataTransfer.files[0]) {
+            open(e.dataTransfer.files[0])
+          }
+        })
+      }
+      $('scene').addEventListener('keydown', e => {
+        const by = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key]
+        if (by) {
+          e.preventDefault()
+          const far = e.shiftKey ? 30 : 6
+          pickAt((spot[0] + by[0] * far + 0.5) / W, (spot[1] + by[1] * far + 0.5) / H)
+        }
+      })
+      $('copy').addEventListener('click', async () => {
+        let label = 'Copied'
+        try {
+          await navigator.clipboard.writeText($('code').textContent)
+        } catch (err) {
+          label = 'Failed'
+        }
+        $('copy').textContent = label
+        setTimeout(() => { $('copy').textContent = 'Copy' }, 1200)
+      })
+
+      $('panel').disabled = false
+      $('status').textContent = ''
+      const redraw = () => {
+        drawStrips()
+        drawCurves()
+        drawSteps()
+      }
+      new ResizeObserver(redraw).observe($('curves'))
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw)
+    }
+
+    worker.onmessage = ({data}) => {
+      if (data.type === 'ready') {
+        shared = data.result
+        setup()
+      } else if (data.type === 'solved') {
+        update(data)
+      } else if (data.type === 'table') {
+        lut = data
+        schedule()
+      } else if (data.type === 'steps') {
+        stepped = data
+        showSteps()
+      } else if (data.type === 'failed') {
+        $('status').textContent = `ColorAide could not be loaded: ${data.message}`
+      } else {
+        $('status').textContent = `Something went wrong: ${data.message}`
+      }
+    }
+})()
+  </script>
+</body>
+</html>

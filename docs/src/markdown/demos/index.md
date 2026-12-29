@@ -234,3 +234,22 @@ without any color, and the values that look the most alike are marked.
 The Python code that reproduces the color map is provided.
 
 [Try it out](../examples/color_maps.html){target="_blank" rel="noopener"}
+
+## SDR and HDR
+
+![SDR and HDR](../images/sdr-hdr-demo.png)
+
+A sunset has a lot more light than a normal screen can show. See what it takes to make it fit with [tone
+mapping](../tonemap.md), and compare the result with the original scene at any exposure. You can also use your own HDR
+files (Radiance `.hdr`), which never leave the browser.
+
+Any of the tone mapping methods that ColorAide provides can be used, and so can all of the ways to apply them. Click on
+the picture to choose a color, and see what happens to it as it gets brighter and brighter: it may keep its color, turn
+white, or change its hue along the way.
+
+HDR also needs its own signals. See how PQ, HLG, and sRGB store the same color, how much light they can represent, and
+whether the steps between their values are small enough to not be seen.
+
+The Python code that reproduces the chosen color is provided.
+
+[Try it out](../examples/sdr_hdr.html){target="_blank" rel="noopener"}
