@@ -9,6 +9,9 @@ icon: lucide/scroll-text
     an absolute tolerance of zero.
 -   **FIX**: `point_on_segment()` now treats `abs_tol` as a distance from the segment, regardless of the segment's
     length, and applies it to both ends of the segment.
+-   **FIX**: `weighted_mix()`, including spectral mixing, should allow undefined channels to inherit from the colors that
+    define them even if those colors have a weight of zero or are fully transparent. This brings the results in line
+    with `mix()`.
 
 ## 8.20.1
 

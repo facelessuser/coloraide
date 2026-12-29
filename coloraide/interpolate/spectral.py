@@ -358,6 +358,10 @@ class Spectral(Interpolate):
         cweights = [0.0] * 3
         usums = [0.0] * 3
         uweights = [0.0] * 3
+        # Sums, and counts, of the defined values (including alpha) with no weighting applied. Undefined channels should
+        # inherit from the colors that define them, even if those colors have no weight.
+        sums = [0.0] * 4
+        defined = [0] * 4
         pending: list[tuple[Vector, float, float]] = []
 
         count = 0
@@ -414,11 +418,15 @@ class Spectral(Interpolate):
                 res_counts[-1] += 1
                 res_avgs[-1] += ((alpha * w) - res_avgs[-1]) / res_counts[-1]
                 walpha += (w - walpha) / res_counts[-1]
+                sums[-1] += alpha
+                defined[-1] += 1
 
             # Track what undefined channels may inherit
             weight = w if undefined or not premultiplied else alpha * w
             for i, x in enumerate(coords):
                 if not math.isnan(x):
+                    sums[i] += x
+                    defined[i] += 1
                     if undefined:
                         usums[i] += x * w
                         uweights[i] += w
@@ -438,12 +446,19 @@ class Spectral(Interpolate):
         # Mix colors that required inherited values
         if pending:
             # The alpha of the colors that define it is what undefined alphas will inherit, or opaque if none do.
-            inherited_alpha = (res_avgs[-1] / walpha if walpha else 0.0) if res_counts[-1] else 1.0
+            # If only colors with no weight, or that are fully transparent, define a channel, inherit from them evenly.
+            if not defined[-1]:
+                inherited_alpha = 1.0
+            else:
+                inherited_alpha = res_avgs[-1] / walpha if walpha else sums[-1] / defined[-1]
             factor = inherited_alpha if premultiplied else 1.0
             inherited = []
             for i in range(3):
                 total = cweights[i] + uweights[i] * factor
-                inherited.append((csums[i] + usums[i] * factor) / total if total else 0.0)
+                if total:
+                    inherited.append((csums[i] + usums[i] * factor) / total)
+                else:
+                    inherited.append(sums[i] / defined[i] if defined[i] else 0.0)
             for coords, alpha, w in pending:
                 mix(
                     [inherited[i] if math.isnan(x) else x for i, x in enumerate(coords)],
@@ -458,7 +473,12 @@ class Spectral(Interpolate):
         if not wavg:
             wavg = math.nan
         # Resulting alpha is the weighted average of only the colors that define it
-        res_avgs[-1] = alpha = math.nan if not res_counts[-1] else res_avgs[-1] / (walpha or wavg)
+        if res_counts[-1] and not walpha and not math.isnan(wavg):
+            # Only colors with no weight define alpha, so inherit from them
+            res_avgs[-1] = sums[-1] / defined[-1]
+        else:
+            res_avgs[-1] = math.nan if not res_counts[-1] else res_avgs[-1] / (walpha or wavg)
+        alpha = res_avgs[-1]
         factor = 1 if not premultiplied or not alpha or (math.isnan(alpha) and not math.isnan(wavg)) else alpha
         # The residual is a weighted average like everything else, so it must be normalized by the average weight.
         xyz = [(xyz1[i] + res_avgs[i] / wavg) / factor for i in range(3)]

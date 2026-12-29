@@ -3129,6 +3129,75 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
             Color('srgb', [0.5, 0, 0], NaN)
         )
 
+    def test_weighted_mix_none_no_weight(self):
+        """Test undefined channels inherit from the colors that define them, even if those colors have no weight."""
+
+        cases = (
+            # Zero weight
+            ('oklab', 'oklab(0.7 0.15 0.08)', 'oklab(0.7 none 0.08)'),
+            ('oklch', 'oklch(0.7 0.13 240)', 'oklch(0.7 0.13 none)'),
+            ('oklab', 'oklab(0.7 0.15 0.08)', 'oklab(0.7 -0.12 0.08 / none)'),
+            # Fully transparent
+            ('oklab', 'oklab(0.7 0.15 0.08 / 0)', 'oklab(0.7 none 0.08)'),
+            ('oklch', 'oklch(0.7 0.13 240 / 0)', 'oklch(0.7 none none)')
+        )
+        for space, c1, c2 in cases:
+            for colors in ((c1, c2), (c2, c1)):
+                for p in (0, 0.25, 0.5, 1):
+                    for premultiplied in (True, False):
+                        for hue in ('shorter', 'longer'):
+                            kwargs = {'space': space, 'premultiplied': premultiplied, 'hue': hue}
+                            with self.subTest(colors=colors, p=p, **kwargs):
+                                self.assertColorEqual(
+                                    Color.weighted_mix(colors, [1 - p, p], **kwargs).normalize(),
+                                    Color(colors[0]).mix(colors[1], p, **kwargs).normalize(),
+                                    none=True
+                                )
+
+    def test_weighted_mix_none_no_weight_multiple_colors(self):
+        """Test inheriting from colors with no weight when mixing more than two colors."""
+
+        # Colors with no weight are not considered if a color with weight defines the channel
+        self.assertColorEqual(
+            Color.weighted_mix(['oklab(0.6 0.1 0)', 'oklab(0.6 none 0)', 'oklab(0.6 0.2 0)'], [0, 1, 1]),
+            Color('oklab(0.6 0.2 0)')
+        )
+        # If only colors with no weight define the channel, they contribute evenly
+        self.assertColorEqual(
+            Color.weighted_mix(['oklab(0.6 0.1 0)', 'oklab(0.6 none 0)', 'oklab(0.6 0.2 0)'], [0, 1, 0]),
+            Color('oklab(0.6 0.15 0)')
+        )
+        self.assertColorEqual(
+            Color.weighted_mix(
+                ['oklch(0.6 0.1 0)', 'oklch(0.6 0.1 60)', 'oklch(0.6 0.1 none)'],
+                [0, 0, 1],
+                space='oklch'
+            ),
+            Color('oklch(0.6 0.1 30)')
+        )
+
+        # Hues are mixed in pairs, so an undefined hue inherits from the color it is paired with, regardless of weight,
+        # and contributes that hue with its own weight.
+        for colors in (
+            ['oklch(0.6 0.1 0)', 'oklch(0.6 0.1 none)', 'oklch(0.6 0.1 240)'],
+            ['oklch(0.6 0.1 none)', 'oklch(0.6 0.1 0)', 'oklch(0.6 0.1 240)']
+        ):
+            weights = [0 if c == 'oklch(0.6 0.1 0)' else 1 for c in colors]
+            with self.subTest(colors=colors):
+                self.assertColorEqual(
+                    Color.weighted_mix(colors, weights, space='oklch'),
+                    Color('oklch(0.6 0.1 300)')
+                )
+
+        # If nothing has weight, the color is undefined
+        color = Color.weighted_mix(
+            ['oklch(0.6 0.1 0)', 'oklch(0.6 0.1 60)'],
+            [0, 0],
+            space='oklch',
+            out_space='oklch'
+        )
+        self.assertTrue(all(math.isnan(c) for c in color))
+
     def test_average_undefined_alpha(self):
         """Test average with colors that have an undefined alpha."""
 
@@ -3222,6 +3291,45 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
             )
             self.assertColorEqual(result, expected)
             self.assertEqual(result.alpha(), 0.375)
+
+    def test_spectral_weighted_mix_undefined_no_weight(self):
+        """Test undefined values inherit from the colors that define them, even if those colors have no weight."""
+
+        cases = (
+            # Zero weight
+            ('color(xyz-d65 0.4 0.35 0.2)', 'color(xyz-d65 none 0.3 0.6)'),
+            ('color(xyz-d65 0.4 0.35 0.2)', 'color(xyz-d65 0.2 0.3 0.6 / none)'),
+            # Fully transparent
+            ('color(xyz-d65 0.4 0.35 0.2 / 0)', 'color(xyz-d65 none 0.3 0.6)')
+        )
+        for c1, c2 in cases:
+            for colors in ((c1, c2), (c2, c1)):
+                for p in (0, 0.25, 0.5, 1):
+                    for premultiplied in (True, False):
+                        for method in ('spectral', 'spectral-continuous'):
+                            kwargs = {'method': method, 'premultiplied': premultiplied}
+                            with self.subTest(colors=colors, p=p, **kwargs):
+                                self.assertColorEqual(
+                                    Color.weighted_mix(colors, [1 - p, p], **kwargs),
+                                    Color(colors[0]).mix(colors[1], p, **kwargs),
+                                    none=True
+                                )
+
+    def test_spectral_weighted_mix_undefined_no_weight_multiple_colors(self):
+        """Test undefined values inherit evenly if only multiple colors with no weight define them."""
+
+        self.assertColorEqual(
+            Color.weighted_mix(
+                [
+                    'color(xyz-d65 0.2 0.3 0.4 / 0.2)',
+                    'color(xyz-d65 0.4 0.3 0.2 / 0.6)',
+                    'color(xyz-d65 none 0.3 0.3 / none)'
+                ],
+                [0, 0, 1],
+                method='spectral'
+            ),
+            Color('color(xyz-d65 0.3 0.3 0.3 / 0.4)')
+        )
 
     def test_spectral_weighted_mix_no_alpha_defined(self):
         """Test spectral weighted mix when no colors define alpha."""

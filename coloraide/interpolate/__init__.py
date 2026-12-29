@@ -175,6 +175,10 @@ def multi_mix(
     usin = 0.0
     ucos = 0.0
 
+    # Sum of the defined values with no weighting applied. When mixing, an undefined channel inherits from the colors
+    # that define it, even if those colors have no weight, but weighting discards the values of such colors.
+    sums = [0.0] * chan_count
+
     # Sum channel values using a rolling average. Apply premultiplication and additional weighting as required.
     count = 0
     for c, w in zip(colors, _iter_weights(weights)):
@@ -200,6 +204,7 @@ def multi_mix(
             counts[-1] += 1
             avgs[-1] += ((coords[-1] * w) - avgs[-1]) / counts[-1]
             wavgs[-1] += (w - wavgs[-1]) / counts[-1]
+            sums[-1] += alpha
 
         # Colors with an undefined alpha inherit the resulting alpha, so alpha weighting must be deferred.
         # If not premultiplying, alpha only matters when averaging.
@@ -210,6 +215,9 @@ def multi_mix(
         for i in range(chan_count - 1):
             coord = coords[i]
             is_hue = i == hue_index
+
+            if not is_hue and not math.isnan(coord):
+                sums[i] += coord
 
             # Defer color components that need the resulting alpha (hues are not alpha weighted when not averaging).
             if defer and not math.isnan(coord) and (average or not is_hue):
@@ -234,10 +242,11 @@ def multi_mix(
                         rad = coord * to_rad
                         sin += ((math.sin(rad) * wfactor) - sin) / n
                         cos += ((math.cos(rad) * wfactor) - cos) / n
-                    # CSS style hue interpolation
+                    # CSS style hue interpolation. If nothing has any weight yet, mix evenly so that the hue is not
+                    # lost and can still be inherited.
                     else:
                         avgs[i], coord = normalize_hue(avgs[i], coord, hue, hue_max)
-                        avgs[i] += (coord - avgs[i]) * (w / (wavg * n)) if wavg else math.nan
+                        avgs[i] += (coord - avgs[i]) * (w / (wavg * n) if wavg else 1 / n)
                 else:
                     avgs[i] += (coord * wfactor - avgs[i]) / n
 
@@ -248,7 +257,12 @@ def multi_mix(
     # Adjust a channel to be undefined if all values in channel were undefined or if it is an achromatic hue channel.
     if not wavg:
         wavg = math.nan
-    avgs[-1] = alpha = math.nan if not counts[-1] else avgs[-1] / (wavgs[-1] or wavg)
+    if not average and counts[-1] and not wavgs[-1] and not math.isnan(wavg):
+        # Only colors with no weight define alpha, so inherit from them
+        avgs[-1] = sums[-1] / counts[-1]
+    else:
+        avgs[-1] = math.nan if not counts[-1] else avgs[-1] / (wavgs[-1] or wavg)
+    alpha = avgs[-1]
     if math.isnan(alpha):
         alpha = 1.0
 
@@ -282,8 +296,13 @@ def multi_mix(
                     avgs[i] = math.nan
                 else:
                     avgs[i] = util.constrain_hue(math.atan2(sin, cos) * to_hue, hue_max)
+            elif math.isnan(factor):
+                avgs[i] = math.nan
         elif factor:
             avgs[i] /= factor
+        elif not average and (alpha or not premultiplied):
+            # Only colors with no weight, or that are fully transparent, define the channel, so inherit from them
+            avgs[i] = sums[i] / (counts[i] + ucounts[i])
 
     # Create the color.
     color = obj.update(space, avgs[:-1], avgs[-1])
