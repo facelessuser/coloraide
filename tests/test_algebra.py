@@ -544,6 +544,14 @@ class TestAlgebra(unittest.TestCase):
         with self.assertRaises(ValueError):
             alg.hstack([[[1, 2]], 3])
 
+        # Same number of dimensions, but the rows do not match
+        with self.assertRaises(ValueError):
+            alg.hstack([[[1, 2], [3, 4]], [[5, 6]]])
+
+        # Same number of dimensions, but a dimension after the concatenation axis does not match
+        with self.assertRaises(ValueError):
+            alg.hstack([[[[1, 2]]], [[[1, 2, 3]]]])
+
         with self.assertRaises(ValueError):
             alg.hstack([])
 
