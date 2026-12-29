@@ -525,12 +525,11 @@ class Interpolator(Generic[AnyColor], metaclass=ABCMeta):
         if actual_steps == 1:
             ret = [(0.5, self(0.5))]
         elif actual_steps > 1:
-            step = 1 / (actual_steps - 1)
-            for i in range(actual_steps - 1):
-                p = i * step
+            # Multiplying by a rounded step can put a sample on the wrong side of a hard stop.
+            intervals = actual_steps - 1
+            for i in range(actual_steps):
+                p = i / intervals
                 ret.append((p, self(p)))
-            # A rounded step can fall just short of a hard transition at the last stop.
-            ret.append((1.0, self(1.0)))
 
         # Iterate over all the stops inserting stops in between all colors
         # if we have any two colors with a max delta greater than what was requested.
