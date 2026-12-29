@@ -16,6 +16,7 @@ from . import contrast
 from . import harmonies
 from . import temperature
 from . import tonal
+from . import tonemap
 from . import util
 from . import algebra as alg
 from . import spectrum
@@ -87,6 +88,9 @@ from .interpolate.monotone import Monotone
 from .temperature import CCT
 from .temperature.ohno_2013 import Ohno2013
 from .temperature.robertson_1968 import Robertson1968
+from .tonemap import ToneMap
+from .tonemap.bt2390 import BT2390
+from .tonemap.reinhard import Reinhard
 from .types import Plugin
 from collections.abc import Sequence, Mapping, Iterator, Iterable, Callable
 from typing import overload, Any, cast, Self
@@ -139,6 +143,7 @@ class ColorMeta(abc.ABCMeta):
             cls.INTERPOLATE_MAP: dict[str, Interpolate] = cls.INTERPOLATE_MAP.copy()
             cls.CCT_MAP: dict[str, CCT] = cls.CCT_MAP.copy()
             cls.GAMUT_MAP: dict[str, Gamut] = cls.GAMUT_MAP.copy()
+            cls.TONEMAP_MAP: dict[str, ToneMap] = cls.TONEMAP_MAP.copy()
 
         # Ensure each derived class tracks its own conversion paths for color spaces
         # relative to the installed color space plugins.
@@ -168,6 +173,7 @@ class Color(metaclass=ColorMeta):
     INTERPOLATE_MAP: dict[str, Interpolate] = {}
     CCT_MAP: dict[str, CCT] = {}
     GAMUT_MAP: dict[str, Gamut] = {}
+    TONEMAP_MAP: dict[str, ToneMap] = {}
     PRECISION = util.DEF_PREC
     ROUNDING = util.DEF_ROUND_MODE
     FIT = util.DEF_FIT
@@ -176,6 +182,7 @@ class Color(metaclass=ColorMeta):
     DELTA_E = util.DEF_DELTA_E
     HARMONY = util.DEF_HARMONY
     TONAL = util.DEF_TONAL
+    TONEMAP = util.DEF_TONEMAP
     AVERAGE = util.DEF_AVERAGE
     CHROMATIC_ADAPTATION = util.DEF_CHROMATIC_ADAPTATION
     CONTRAST = util.DEF_CONTRAST
@@ -405,6 +412,9 @@ class Color(metaclass=ColorMeta):
             elif isinstance(i, CCT):
                 mapping = cls.CCT_MAP
                 p = i
+            elif isinstance(i, ToneMap):
+                mapping = cls.TONEMAP_MAP
+                p = i
             elif isinstance(i, Fit):
                 mapping = cls.FIT_MAP
                 p = i
@@ -452,6 +462,7 @@ class Color(metaclass=ColorMeta):
                 cls.CCT_MAP.clear()
                 cls.FIT_MAP.clear()
                 cls.GAMUT_MAP.clear()
+                cls.TONEMAP_MAP.clear()
                 return
 
             ptype, name = p.split(':', 1)
@@ -472,6 +483,8 @@ class Color(metaclass=ColorMeta):
                 mapping = cls.INTERPOLATE_MAP
             elif ptype == 'cct':
                 mapping = cls.CCT_MAP
+            elif ptype == 'tonemap':
+                mapping = cls.TONEMAP_MAP
             elif ptype == "fit":
                 mapping = cls.FIT_MAP
                 if name == 'clip':
@@ -1072,6 +1085,34 @@ class Color(metaclass=ColorMeta):
             raise ValueError(f"'{method}' gamut mapping is not currently supported")
 
         mapping.fit(self, target, **kwargs)
+        return self
+
+    def tonemap(
+        self,
+        source: float,
+        target: float | None = None,
+        *,
+        white: float = tonemap.YW,
+        method: str | None = None,
+        **kwargs: Any
+    ) -> Self:
+        """
+        Tone map from the source peak luminance to the target peak luminance, both in cd/m^2.
+
+        `white` is the luminance of SDR white in cd/m^2, and is also the default target. It only needs to be changed if
+        using color spaces that do not place SDR white at 203 cd/m^2.
+
+        Colors are not guaranteed to be in gamut afterwards.
+        """
+
+        if method is None:
+            method = self.TONEMAP
+
+        mapping = self.TONEMAP_MAP.get(method)
+        if not mapping:
+            raise ValueError(f"'{method}' tone mapping is not currently supported")
+
+        mapping.tonemap(self, source, white if target is None else target, white=white, **kwargs)
         return self
 
     def in_gamut(self, space: str | None = None, *, tolerance: float | None = None, **kwargs: Any) -> bool:
@@ -1787,6 +1828,10 @@ Color.register(
 
         # CCT
         Robertson1968(),
-        Ohno2013()
+        Ohno2013(),
+
+        # Tone Mapping
+        BT2390(),
+        Reinhard()
     ]
 )

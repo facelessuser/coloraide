@@ -40,6 +40,7 @@ nav:
       - Tonal Palettes: tonal.md
       - Contrast: contrast.md
       - Gamut Mapping: gamut.md
+      - Tone Mapping: tonemap.md
       - Chromaticity: chromaticity.md
       - Wavelengths: wavelengths.md
       - Correlated Color Temperature: temperature.md
@@ -152,6 +153,7 @@ nav:
       - Fit/Gamut Mapping: plugins/fit.md
       - Gamut: plugins/gamut.md
       - Interpolation: plugins/interpolate.md
+      - Tone Mapping: plugins/tonemap.md
 
   - Demos:
     - demos/index.md

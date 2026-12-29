@@ -208,7 +208,7 @@ Parameters
 - 
     Parameters  | Defaults       | Description
     ----------- | -------------- | -----------
-    `plugin`    |                | A string or list of strings that describe the plugin(s) to be removed. Strings should be in the format `category:name` where `category` is either `space`, `delta-e`, `cat`, `filter`, `contrast`, `interpolate`, `cct`, `fit`, or `gamut` and `name` is the name the plugin was registered under. `*` will remove all plugins and `category:*` will remove all within a specific category.
+    `plugin`    |                | A string or list of strings that describe the plugin(s) to be removed. Strings should be in the format `category:name` where `category` is either `space`, `delta-e`, `cat`, `filter`, `contrast`, `interpolate`, `cct`, `fit`, `gamut`, or `tonemap` and `name` is the name the plugin was registered under. `*` will remove all plugins and `category:*` will remove all within a specific category.
     `silent`    | `#!py False`   | `silent` will avoid throwing an error if the `name` can not be found in the specified category.
 ///
 
@@ -1486,6 +1486,51 @@ Parameters
 Return
 
 -   Returns a reference to the current [`Color`](#color) after fitting its coordinates to the specified gamut.
+///
+
+## `#!py Color.tonemap` {#tonemap}
+
+```py
+def tonemap(
+    self,
+    source: float,
+    target: float | None = None,
+    *,
+    white: float = 203.0,
+    method: str | None = None,
+    **kwargs: Any
+) -> Self:
+    ...
+```
+
+/// define
+Description
+
+-   Compresses the brightness of a color from the peak luminance of the source to the peak luminance of the target. Colors
+    are not guaranteed to be in gamut afterwards, so if this is required, [`fit`](#fit) should be called after. See [Tone
+    Mapping](../tonemap.md) for more details.
+
+    The supported tone mapping methods are:
+
+    Name              | Input
+    ----------------- | -----
+    BT.2390           | `bt2390`
+    Extended Reinhard | `reinhard`
+
+Parameters
+
+- 
+    Parameters | Defaults      | Description
+    ---------- | ------------- | -----------
+    `source`   |               | Peak luminance of the source in cd/m^2^.
+    `target`   | `#!py None`   | Peak luminance of the target in cd/m^2^. If `#!py None`, `white` is used.
+    `white`    | `#!py 203.0`  | Luminance of SDR white in cd/m^2^. Only needs to be changed if using color spaces that do not place SDR white at 203 cd/m^2^.
+    `method`   | `#!py None`   | String that specifies which tone mapping method to use. If `#!py None`, the class object's default method will be used, which is `#!py "bt2390"` by default.
+    `**kwargs` |               | Any supported parameters that should be passed to the tone mapping method. All default methods support `apply`, `blend`, and `space`.
+
+Return
+
+-   Returns a reference to the current [`Color`](#color) after tone mapping it.
 ///
 
 ## `#!py Color.in_gamut` {#in_gamut}

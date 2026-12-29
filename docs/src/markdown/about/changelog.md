@@ -3,8 +3,12 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
-## Unreleased
+## 8.21
 
+-   **NEW**: Add new `tonemap` method which compresses the brightness of HDR colors to fit a target with a lower peak
+    luminance. Methods are provided as plugins, and `bt2390` and `reinhard` are available by default.
+-   **FIX**: `Color.steps()` now calculates sample positions and implicit color stops without accumulating rounding error.
+    Previously, a sample that should land exactly on a hard transition could return the color from the wrong side.
 -   **FIX**: Avoid division by zero when checking a point on a segment or intersecting lines with
     an absolute tolerance of zero.
 -   **FIX**: `point_on_segment()` now treats `abs_tol` as a distance from the segment, regardless of the segment's
@@ -15,11 +19,6 @@ icon: lucide/scroll-text
 -   **FIX**: `average()` should not treat a channel as defined if it is only defined by colors with a weight of zero or
     colors that are fully transparent.
 -   **FIX**: Fix loss of precision in spectral mixing when converting very dark colors back to reflectance.
-
-## 8.20.1
-
--   **FIX**: `Color.steps()` now calculates sample positions and implicit color stops without accumulating rounding error.
-    Previously, a sample that should land exactly on a hard transition could return the color from the wrong side.
 
 ## 8.20
 

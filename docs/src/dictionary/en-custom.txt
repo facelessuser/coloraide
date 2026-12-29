@@ -69,6 +69,7 @@ Diagonalization
 Dichromacy
 Dormont
 Duv
+EETF
 EOTF
 Easings
 Ebner
@@ -223,6 +224,7 @@ ROMM
 RYB
 Raphson
 Rasmus
+Reinhard
 Reinsch
 Renotation
 Rösch

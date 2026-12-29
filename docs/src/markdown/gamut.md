@@ -26,6 +26,10 @@ In order to visually represent a color from a wider gamut color space, such as D
 such as sRGB, a suitable color within the more narrow color space must be selected and be shown in its place. This
 selecting of a suitable replacement is called gamut mapping.
 
+> [!tip] HDR Colors
+> Gamut mapping alone will usually turn colors that are much brighter than SDR white into white. If colors need to be fit
+> to a less bright target, consider [tone mapping](./tonemap.md) them first.
+
 ColorAide defines a couple methods to help identify when a color is outside the gamut bounds of a color space and to
 help find a suitable, alternative color that is within the gamut.
 

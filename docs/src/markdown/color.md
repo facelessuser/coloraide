@@ -356,6 +356,7 @@ Properties             | Defaults               | Description
 `CHROMATIC_ADAPTATION` | `#!py "bradford"`      | Chromatic adaptation method used when converting between two color spaces with different white points. See [Chromatic Adaptation](./cat.md) for more information.
 `HARMONY`              | `#!py "oklch"`         | Default color space to use for calculating color harmonies. This should be a cylindrical color space.
 `TONAL`                | `#!py "oklch"`         | Default color space to use for generating tonal palettes. This should be a Lab-like or LCh-like color space.
+`TONEMAP`              | `#!py "bt2390"`        | The default [tone mapping](./tonemap.md) method.
 `CONTRAST`             | `#!py "wcag21"`        | Default contrast algorithm.
 `AVERAGE`              | `#!py "srgb-linear"`   | Default color space for averaging.
 `CCT`                  | `#!py "robertson-1968"` | Default CCT method.
@@ -365,7 +366,7 @@ Properties             | Defaults               | Description
 ### Plugins
 
 Currently, color spaces, delta E methods, chromatic adaptation, filters, contrast, interpolation, CCT, gamut mapping,
-and special gamut methods are exposed as plugins. As previously mentioned, `Color` does not register all plugins, and
+special gamut, and tone mapping methods are exposed as plugins. As previously mentioned, `Color` does not register all plugins, and
 `ColorAll` is often more than a user needs by default. Registering exactly what you need is normally the recommended
 approach when more functionality is required.
 
@@ -410,7 +411,8 @@ Custom('red').delta_e('blue')
 If a deregistration is desired, the `deregister` method can be used. It takes a string that describes the plugin to
 deregister: `category:name`.
 
-Valid categories are `space`, `delta-e`, `cat`, `contrast`, `filter`, `interpolate`, `fit`, `gamut`, and `cct`.
+Valid categories are `space`, `delta-e`, `cat`, `contrast`, `filter`, `interpolate`, `fit`, `gamut`, `cct`, and
+`tonemap`.
 
 If the given plugin is not found, an error will be thrown, but if this notification is found to be unnecessary, `silent`
 can be enabled and there will be no error thrown.

@@ -6,6 +6,7 @@
 *[COMBVD]: Combined Visual-Difference Dataset
 *[CVD]: color vision deficiency
 *[CVDs]: color vision deficiency
+*[EETF]: electrical-electrical transfer function
 *[EOTF]: electro-optical transfer function
 *[GMA]: gamut mapping algorithm
 *[HDR]: High Dynamic Range
