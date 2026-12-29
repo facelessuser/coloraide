@@ -794,6 +794,13 @@ Steps(
 )
 ```
 
+In either case, while the color channels of a fully transparent color are ignored, its transparency is not and will still
+contribute to the alpha of the result.
+
+```py play
+Color.average(['red', 'rgb(0 0 255 / 0)'])
+```
+
 Lastly, [`powerless`](#powerless-hues) logic is always applied when averaging. This also differs from `weighted_mix` and
 means that implied achromatic colors are treated as such. This is to prevent powerless hues from distorting the color
 average.

@@ -2632,6 +2632,44 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
         a = Color.average(['#ff0000', '#00ff00', '#ffff00', '#0000ff'], [0.0] * 4, space='hsl')
         self.assertColorEqual(a, Color('hsl(none none none / none)'), none=True)
 
+    def test_average_none_no_weight(self):
+        """Test colors with no weight are ignored, even if they are the only ones that define a channel."""
+
+        for space, c1, c2 in (
+            ('oklab', 'oklab(0.7 0.15 0.08)', 'oklab(0.7 none 0.08)'),
+            ('oklab', 'oklab(0.7 0.15 0.08)', 'oklab(0.7 -0.12 0.08 / none)'),
+            ('oklch', 'oklch(0.7 0.13 240)', 'oklch(0.7 0.13 none)'),
+            ('oklch', 'oklch(0.7 0.13 240)', 'oklch(0.7 0.13 40 / none)')
+        ):
+            for premultiplied in (True, False):
+                with self.subTest(space=space, c2=c2, premultiplied=premultiplied):
+                    expected = Color.average([c2], space=space, premultiplied=premultiplied)
+                    self.assertColorEqual(
+                        Color.average([c1, c2], [0, 1], space=space, premultiplied=premultiplied),
+                        expected,
+                        none=True
+                    )
+                    self.assertColorEqual(
+                        Color.average([c2, c1], [1, 0], space=space, premultiplied=premultiplied),
+                        expected,
+                        none=True
+                    )
+
+    def test_average_none_transparent(self):
+        """Test fully transparent colors only contribute to alpha, even if only they define a channel."""
+
+        for premultiplied in (True, False):
+            with self.subTest(premultiplied=premultiplied):
+                self.assertColorEqual(
+                    Color.average(
+                        ['oklab(0.7 0.15 0.08 / 0)', 'oklab(0.7 none 0.08)'],
+                        space='oklab',
+                        premultiplied=premultiplied
+                    ),
+                    Color('oklab(0.7 none 0.08 / 0.5)'),
+                    none=True
+                )
+
     def test_average_carryforward(self):
         """Test carry forwarding."""
 

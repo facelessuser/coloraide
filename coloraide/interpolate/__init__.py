@@ -197,6 +197,10 @@ def multi_mix(
         count += 1
         wavg += (w - wavg) / count
 
+        # A color with no weight has no say in an average, so it should not be considered as defining any channels.
+        if average and not w:
+            continue
+
         # Include alpha in average if it is defined.
         alpha = coords[-1]
         undefined = math.isnan(alpha)
@@ -230,9 +234,9 @@ def multi_mix(
                 else:
                     usums[i] += coord * w
 
-            # When averaging, mo need to include a color component alpha is zero and not doing premultiplication.
+            # When averaging, a fully transparent color only contributes to alpha, not to the color components.
             # Also, don't include if coordinate is undefined; hues are an exception when not averaging.
-            elif (not math.isnan(coord) or (not average and is_hue)) and (premultiplied or not average or alpha):
+            elif (not math.isnan(coord) or (not average and is_hue)) and (not average or alpha):
                 counts[i] += 1
                 n = counts[i]
                 wavgs[i] += (wfactor - wavgs[i]) / n
