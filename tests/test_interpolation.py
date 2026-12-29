@@ -1052,6 +1052,26 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
         self.assertColorEqual(colors[-2], Color('red'))
         self.assertColorEqual(colors[-1], Color('blue'))
 
+    def test_steps_at_interior_hard_stop(self):
+        """Sample the stop at 3 / 5, not just beyond it at 3 * (1 / 5)."""
+
+        gradient = Color.interpolate(['red', stop('red', 0.6), stop('blue', 0.6), 'blue'], space='srgb')
+        colors = gradient.steps(6)
+        self.assertColorEqual(colors[3], gradient(0.6))
+        self.assertColorEqual(colors[4], Color('blue'))
+
+    def test_steps_at_implicit_stops(self):
+        """Sample evenly spaced stops exactly when hints create hard transitions."""
+
+        colors = [Color('srgb', [i / 12, 0, 0]) for i in range(13)]
+        for h in (0, 1):
+            with self.subTest(hint=h):
+                args = [colors[0]]
+                for color in colors[1:]:
+                    args.extend([hint(h), color])
+                for result, expected in zip(Color.steps(args, space='srgb', steps=13), colors):
+                    self.assertColorEqual(result, expected)
+
     def test_steps(self):
         """Test steps."""
 

@@ -525,12 +525,11 @@ class Interpolator(Generic[AnyColor], metaclass=ABCMeta):
         if actual_steps == 1:
             ret = [(0.5, self(0.5))]
         elif actual_steps > 1:
-            step = 1 / (actual_steps - 1)
-            for i in range(actual_steps - 1):
-                p = i * step
+            # Multiplying by a rounded step can put a sample on the wrong side of a hard stop.
+            intervals = actual_steps - 1
+            for i in range(actual_steps):
+                p = i / intervals
                 ret.append((p, self(p)))
-            # A rounded step can fall just short of a hard transition at the last stop.
-            ret.append((1.0, self(1.0)))
 
         # Iterate over all the stops inserting stops in between all colors
         # if we have any two colors with a max delta greater than what was requested.
@@ -783,9 +782,9 @@ def calc_stops(stops: dict[int, float], count: int) -> dict[int, float]:
 
     # Ensure the first stop is set to zero if not explicitly set
     if 0 not in stops or stops[0] is None:
-        stops[0] = 0
+        stops[0] = 0.0
 
-    last = stops[0] * 100
+    last = stops[0]
     highest = last
     empty = None
     final = {}
@@ -793,8 +792,6 @@ def calc_stops(stops: dict[int, float], count: int) -> dict[int, float]:
     # Build up normalized stops
     for i in range(count):
         value = stops.get(i)
-        if value is not None:
-            value *= 100
 
         # Found an empty hole, track the start
         if value is None and empty is None:
@@ -816,15 +813,15 @@ def calc_stops(stops: dict[int, float], count: int) -> dict[int, float]:
         # current and last stop.
         if empty is not None:
             r = i - empty
-            increment = (value - last) / r
+            span = value - last
             for j in range(empty + 1, i):
-                last += increment
-                final[j] = last / 100
+                # Calculate directly from the last stop to avoid accumulating rounding error.
+                final[j] = last + span * (j - empty) / r
             empty = None
 
         # Set the stop and track it as the last
         last = value
-        final[i] = last / 100
+        final[i] = last
 
     # If there is a hole at the end, fill in the hole,
     # equally spacing the stops from the last to 100%.
@@ -832,15 +829,11 @@ def calc_stops(stops: dict[int, float], count: int) -> dict[int, float]:
     # be equal to the last.
     if empty is not None:
         r = (count - 1) - empty
-        if highest > 100:
-            increment = 0
-        else:
-            increment = (100 - last) / r
+        span = max(0.0, 1.0 - last)
         for j in range(empty + 1, count - 1):
-            last += increment
-            final[j] = last / 100
-        # Keep the implicit endpoint exact instead of accumulating rounding error.
-        final[count - 1] = max(1.0, highest / 100)
+            final[j] = last + span * (j - empty) / r
+        # Keep the implicit endpoint exact.
+        final[count - 1] = max(1.0, highest)
 
     return final
 
