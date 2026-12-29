@@ -3,6 +3,11 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
+## Unreleased
+
+-   **FIX**: Avoid division by zero when checking a point on a segment or intersecting lines with
+    an absolute tolerance of zero.
+
 ## 8.20.1
 
 -   **FIX**: `Color.steps()` now calculates sample positions and implicit color stops without accumulating rounding error.

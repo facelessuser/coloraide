@@ -1707,14 +1707,14 @@ def point_on_segment(
 
     # Check if the point is between a and b
     for i in range(l):
-        if abs(ab[i]) < abs_tol:
+        if not ab[i] or abs(ab[i]) < abs_tol:
             continue
         t = ap[i] / ab[i]
         break
 
     # See if `ab` is a point and `p` is that point
     else:
-        return _all(abs(i - j) < abs_tol for i, j in zip(a, p))
+        return _all(i == j or abs(i - j) < abs_tol for i, j in zip(a, p))
 
     return 0 <= t <= 1
 
@@ -1750,9 +1750,9 @@ def line_interesect(
     m2 = math.sqrt(sum(a ** 2 for a in l2))
 
     # One of the lines is a point.
-    if m1 < abs_tol:
+    if not m1 or m1 < abs_tol:
         return list(s1) if point_on_segment(e2, s2, s1, abs_tol=abs_tol) else None
-    elif m2 < abs_tol:
+    elif not m2 or m2 < abs_tol:
         return list(s2) if point_on_segment(e1, s1, s2, abs_tol=abs_tol) else None
 
     # Unit vector

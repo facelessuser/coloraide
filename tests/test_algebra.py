@@ -4701,6 +4701,22 @@ class TestAlgebra(unittest.TestCase):
         self.assertEqual(alg.line_interesect([0, 0], [1, 0], [0.5, 0], [0.5, 0]), [0.5, 0])
         self.assertIsNone(alg.line_interesect([0.5, 1], [0.5, 1], [0, 0], [1, 0]))
 
+    def test_point_on_segment_zero_tolerance(self):
+        """A vertical segment and a single point can be checked exactly."""
+
+        self.assertTrue(alg.point_on_segment([1, 0], [1, 2], [1, 1], abs_tol=0))
+        self.assertFalse(alg.point_on_segment([1, 0], [1, 2], [1, 3], abs_tol=0))
+        self.assertTrue(alg.point_on_segment([1, 1], [1, 1], [1, 1], abs_tol=0))
+        self.assertFalse(alg.point_on_segment([1, 1], [1, 1], [1, 2], abs_tol=0))
+
+    def test_intersection_zero_tolerance(self):
+        """A point can intersect a segment in either argument order."""
+
+        point = [1, 1, 1]
+        start, end = [1, 0, 1], [1, 2, 1]
+        self.assertEqual(alg.line_interesect(point, point, start, end, abs_tol=0), point)
+        self.assertEqual(alg.line_interesect(start, end, point, point, abs_tol=0), point)
+
     def test_point_on_segment(self):
         """Test point on segment in 2D and 3D."""
 
