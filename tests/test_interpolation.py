@@ -4,6 +4,7 @@ import math
 from itertools import pairwise
 from coloraide.everything import ColorAll as Color
 from coloraide import NaN, stop, hint, ease_in
+from coloraide.interpolate import spectral
 from . import util
 import pytest
 
@@ -3343,6 +3344,26 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
             result.set('alpha', 1),
             Color.weighted_mix(['color(xyz-d65 0.2 0.3 0.4)', 'color(xyz-d65 0.6 0.3 0.1)'], method='spectral')
         )
+
+    def test_spectral_km_round_trip(self):
+        """Test that very small reflectance values survive the round trip through Kubelka-Munk."""
+
+        for r in (1.0, 0.5, 1e-3, 1e-8, 1e-12, spectral.EPSILON):
+            with self.subTest(r=r):
+                self.assertTrue(math.isclose(spectral.km_to_r(spectral.km_to_ks(r)), r, rel_tol=1e-12))
+
+    def test_spectral_no_luminance_continuous(self):
+        """Test that mixing colors with no luminance does not jump due to a loss of precision."""
+
+        colors = ['color(xyz-d65 0.4 0 0.2 / 0.5)', 'color(xyz-d65 0.2 0 0.6 / 0)']
+        for p in (0.499, 0.5, 0.501):
+            with self.subTest(p=p):
+                result = Color(colors[0]).mix(colors[1], p, method='spectral')
+                self.assertColorEqual(
+                    result,
+                    Color('xyz-d65', [-0.13566, -0.27133, -0.04522], 0.5 * (1 - p))
+                )
+                self.assertColorEqual(result, Color.weighted_mix(colors, [1 - p, p], method='spectral'))
 
     def test_spectral_weighted_mix_black(self):
         """Test that spectral weighted mix does not ignore black or other colors with no luminance."""

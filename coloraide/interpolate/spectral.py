@@ -167,9 +167,14 @@ def km_to_ks(r: float) -> float:
 
 
 def km_to_r(ks: float) -> float:
-    """Kubelka-Munk function that converts the absorption/scattering (KS) back to reflectance values."""
+    """
+    Kubelka-Munk function that converts the absorption/scattering (KS) back to reflectance values.
 
-    return 1 + ks - alg.nth_root(ks ** 2 + 2 * ks, 2)
+    This is normally given as `1 + ks - sqrt(ks ** 2 + 2 * ks)`, but that loses all precision with a large KS (very dark
+    colors) as it subtracts two nearly equal values. This form is equivalent and avoids the subtraction.
+    """
+
+    return 1 / (1 + ks + alg.nth_root(ks ** 2 + 2 * ks, 2))
 
 
 def xyz_to_concentration(xyz: Vector) -> Vector:

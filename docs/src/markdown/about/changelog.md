@@ -12,6 +12,7 @@ icon: lucide/scroll-text
 -   **FIX**: `weighted_mix()`, including spectral mixing, should allow undefined channels to inherit from the colors that
     define them even if those colors have a weight of zero or are fully transparent. This brings the results in line
     with `mix()`.
+-   **FIX**: Fix loss of precision in spectral mixing when converting very dark colors back to reflectance.
 
 ## 8.20.1
 
