@@ -34,6 +34,11 @@ class sRGB(base.sRGB):
     ) -> str:
         """Convert to CSS."""
 
+        # Legacy RGB requires all three channels to use the same units. Alpha is independent.
+        if comma and not color and not isinstance(percent, bool):
+            if len(percent) < 3 or not all(percent[:3]):
+                percent = [False, False, False, *percent[3:4]]
+
         return serialize.serialize_css(
             parent,
             func='rgb',

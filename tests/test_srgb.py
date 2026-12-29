@@ -152,6 +152,15 @@ class TestsRGBSerialize(util.ColorAssertsPyTest):
         ('rgb(260 0 0 )', {'hex': True}, '#ff2117'),
         # Test legacy
         ('rgb(255 0 0)', {'comma': True}, 'rgb(255, 0, 0)'),
+        # Legacy RGB requires uniform units, independent of alpha
+        ('rgb(51 102 153)', {'comma': True, 'percent': [True]}, 'rgb(51, 102, 153)'),
+        ('rgb(51 102 153)', {'comma': True, 'percent': [True, True, True]}, 'rgb(20%, 40%, 60%)'),
+        (
+            'rgb(51 102 153 / 0.5)',
+            {'comma': True, 'percent': [False, True, True, True]},
+            'rgba(51, 102, 153, 50%)'
+        ),
+        ('rgb(51 102 153)', {'percent': [True]}, 'rgb(20% 102 153)'),
         # Test legacy alpha
         ('rgb(255 0 0 / 0.5)', {'comma': True}, 'rgba(255, 0, 0, 0.5)'),
         ('rgb(255 0 0)', {'comma': True, 'alpha': True}, 'rgba(255, 0, 0, 1)'),
