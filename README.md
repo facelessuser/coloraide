@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/facelessuser/coloraide/main/docs/src/markdown/images/logo.svg" alt="ColorAide logo" width="128">
+</p>
+
 [![Donate via PayPal][donate-image]][donate-link]
 [![Coverage Status][codecov-image]][codecov-link]
 [![PyPI Version][pypi-image]][pypi-link]
