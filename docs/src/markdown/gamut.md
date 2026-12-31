@@ -37,13 +37,13 @@ help find a suitable, alternative color that is within the gamut.
 
 When dealing with colors, it can be important to know whether a color is within its own gamut. Let's say we are working
 with colors in Display P3, but we want to output to an sRGB display. Let's say the color of interest is
-`#!color color(display-p3 1 0 0)`. If we plot the color as shown below, we can see that it is in Display P3, the faint
-transparent shell, but it is outside the sRGB gamut, the color solid in the middle. We'd like to detect these cases and
+`#!color color(display-p3 1 0 0)`. If we plot the color on a slice of OkLCh, as shown below, we can see that it is on the edge of Display P3, the outline,
+but it is outside the sRGB gamut, the filled area. We'd like to detect these cases and
 make an adjustment to ensure we don't get unexpected behavior.
 
 
-![Out of Gamut](images/diagrams/out-of-gamut-3d.png#only-dark)
-![Out of Gamut](images/diagrams/out-of-gamut-3d-light.png#only-light)
+![Out of Gamut](images/diagrams/out-of-gamut.png#only-dark)
+![Out of Gamut](images/diagrams/out-of-gamut-light.png#only-light)
 
 
 The `in_gamut` function allows for comparing the current color's specified values against the target color space's
@@ -230,6 +230,13 @@ There are actually many different ways to gamut map a color. Some are computatio
 and many do really well in some cases and not so well in others. There is probably no perfect gamut mapping method, but
 some are better than others.
 
+To compare a few of them, the chart below maps every hue of `#!color oklch(90% 0.4 0)` into sRGB, and shows how much
+the OkLCh channels of each color shift. `clip` and `scale` keep more chroma, but darken many colors, while `raytrace`
+and `minde-chroma` give up chroma to better preserve lightness.
+
+![Gamut mapping every hue](images/diagrams/gamut-map-channels.png#only-dark)
+![Gamut mapping every hue](images/diagrams/gamut-map-channels-light.png#only-light)
+
 ### Clip
 
 > [!success] The `clip` gamut mapping is registered in `Color` by default and cannot be unregistered
@@ -386,6 +393,12 @@ original.luminance(), scaled.luminance(), scaled_lum.luminance()
 original.wavelength()[0], scaled.wavelength()[0], scaled_lum.wavelength()[0]
 original, scaled, scaled_lum
 ```
+
+Mapping every hue shows the tradeoff. Preserving luminance keeps lightness much closer to the original, but costs more
+chroma and, for many hues, shifts the OkLCh hue further.
+
+![Preserving colorfulness vs luminance](images/diagrams/scale-luminance-channels.png#only-dark)
+![Preserving colorfulness vs luminance](images/diagrams/scale-luminance-channels-light.png#only-light)
 
 To make it easy to select this option, we've also provided the `scale-luminance` method which is the `scale` method
 with `preserve_luminance` enabled by default.

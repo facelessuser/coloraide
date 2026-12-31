@@ -1,0 +1,21 @@
+{
+  "title": "Gamut Mapping Every Hue",
+  "view": "mapping",
+  "space": "oklch",
+  "size": [
+    800,
+    1000
+  ],
+  "layers": [
+    {
+      "type": "gamut-sweep",
+      "color": "oklch(90% 0.4 0)",
+      "methods": [
+        "clip",
+        "scale",
+        "raytrace",
+        "minde-chroma"
+      ]
+    }
+  ]
+}

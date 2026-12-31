@@ -1,0 +1,29 @@
+{
+  "title": "RYB and RYB Biased, Red to Blue",
+  "view": "channels",
+  "space": "srgb",
+  "size": [
+    800,
+    800
+  ],
+  "layers": [
+    {
+      "type": "interpolate",
+      "title": "ryb",
+      "space": "ryb",
+      "colors": [
+        "color(--ryb 1 0 0)",
+        "color(--ryb 0 0 1)"
+      ]
+    },
+    {
+      "type": "interpolate",
+      "title": "ryb-biased",
+      "space": "ryb-biased",
+      "colors": [
+        "color(--ryb-biased 1 0 0)",
+        "color(--ryb-biased 0 0 1)"
+      ]
+    }
+  ]
+}

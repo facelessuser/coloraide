@@ -1,0 +1,43 @@
+{
+  "title": "Equal Differences with Delta E CIEDE2000",
+  "view": "2d",
+  "space": "lab-d65",
+  "size": [
+    700,
+    700
+  ],
+  "cut": {
+    "channel": "l",
+    "at": 60
+  },
+  "plane": {
+    "x": [
+      -100,
+      120
+    ],
+    "y": [
+      -130,
+      90
+    ]
+  },
+  "layers": [
+    {
+      "type": "gamut",
+      "style": "cloud"
+    },
+    {
+      "type": "delta-e",
+      "colors": [
+        "color(--lab-d65 60 3.097 -38.37)",
+        "color(--lab-d65 60 37.03 26.91)",
+        "color(--lab-d65 60 -34.01 27.07)",
+        "color(--lab-d65 60 0 0)"
+      ],
+      "method": "2000",
+      "distances": [
+        5,
+        10
+      ]
+    }
+  ]
+}

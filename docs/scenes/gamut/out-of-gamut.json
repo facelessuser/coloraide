@@ -1,20 +1,23 @@
 {
   "title": "Out of Gamut Colors",
-  "space": "oklab",
-  "camera": {
-    "azimuth": -45,
-    "elevation": 45,
-    "distance": 5.6
+  "view": "2d",
+  "space": "oklch",
+  "size": [
+    800,
+    600
+  ],
+  "cut": {
+    "channel": "h",
+    "through": "color(display-p3 1 0 0)"
   },
   "layers": [
     {
-      "type": "gamut",
-      "gamut": "srgb"
+      "type": "gamut"
     },
     {
       "type": "gamut",
       "gamut": "display-p3",
-      "opacity": 0.25
+      "style": "wire"
     },
     {
       "type": "colors",

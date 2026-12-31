@@ -94,18 +94,15 @@ better simulate how paint clumps when mixing. While we've also implemented this 
 RYB color space does not utilize this biasing by default, but we instead provide an alternative RYB color space
 (`ryb-biased`) that implements everything fully.
 
-Notice how the colors in the "biased" RYB are more concentrated at the corners while in the normal RYB they blend more.
-
-//// tab | RYB
 ![RYB](../images/diagrams/ryb-3d.png#only-dark)
 ![RYB](../images/diagrams/ryb-3d-light.png#only-light)
-////
 
-//// tab | RYB Biased
-![RYB](../images/diagrams/ryb-biased-3d.png#only-dark)
-![RYB](../images/diagrams/ryb-biased-3d-light.png#only-light)
-////
+The biased RYB has the same eight corners, but the colors between them are more concentrated at the corners, while in the
+normal RYB they blend more. Below, red is interpolated to blue in each space, and the sRGB channels are shown. The biased
+RYB changes more slowly near the ends and more quickly in the middle.
 
+![RYB and RYB biased, channel by channel](../images/diagrams/ryb-biased-channels.png#only-dark)
+![RYB and RYB biased, channel by channel](../images/diagrams/ryb-biased-channels-light.png#only-light)
 
 ```py play
 Color.interpolate(Color('ryb', [1, 0, 0]).harmony('wheel', space='ryb'), space='ryb')

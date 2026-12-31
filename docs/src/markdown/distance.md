@@ -47,6 +47,20 @@ Color("red").delta_e("blue", method="2000")
 > [!warning] Distancing and Symmetry
 > It should be noted that not all distancing algorithms are symmetrical. Some are order dependent.
 
+Methods can disagree quite a bit. Below, each line marks all the colors that are the same distance from the color in its
+center, on a slice of CIELab at a lightness of 60. With CIE76, these are circles of the same size everywhere. With
+CIEDE2000, they are stretched, and their size depends on the color, as the eye does not notice every change equally.
+
+/// tab | CIE76
+![Equal differences with Delta E CIE76](images/diagrams/delta-e-76.png#only-dark)
+![Equal differences with Delta E CIE76](images/diagrams/delta-e-76-light.png#only-light)
+///
+
+/// tab | CIEDE2000
+![Equal differences with Delta E CIEDE2000](images/diagrams/delta-e-2000.png#only-dark)
+![Equal differences with Delta E CIEDE2000](images/diagrams/delta-e-2000-light.png#only-light)
+///
+
 ### Delta E CIE76
 
 > [!success] The ∆E~ab~ distancing algorithm is registered in `Color` by default
