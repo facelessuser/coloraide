@@ -44,7 +44,7 @@ def srgb_to_hsv(rgb: Vector) -> Vector:
     s = 0.0
     c = v - mn
 
-    if c != 0.0:
+    if c > util.ACHROMATIC_THRESHOLD_SM:
         if v == r:
             h = (g - b) / c
         elif v == g:
@@ -52,9 +52,8 @@ def srgb_to_hsv(rgb: Vector) -> Vector:
         else:
             h = (r - g) / c + 4.0
         h *= 60.0
-
-    if v:
-        s = c / v
+        if v:
+            s = c / v
 
     return [util.constrain_hue(h), s, v]
 
