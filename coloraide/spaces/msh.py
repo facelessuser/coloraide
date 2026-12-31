@@ -25,7 +25,7 @@ def lab_to_msh(lab: Vector) -> Vector:
 
     l, a, b = lab
     m = math.copysign(math.sqrt(l ** 2 + a ** 2 + b ** 2), l)
-    s = math.acos(l / m) if m else 0
+    s = math.acos(l / m) if math.sqrt(a ** 2 + b ** 2) > util.ACHROMATIC_THRESHOLD_SM else 0.0
     return [m, s, util.constrain_hue(math.atan2(b, a), math.tau)]
 
 

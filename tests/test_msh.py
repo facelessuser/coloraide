@@ -123,6 +123,20 @@ class TestQuirks(util.ColorAsserts, unittest.TestCase):
         )
 
 
+class TestNull(util.ColorAsserts, unittest.TestCase):
+    """Test Null cases."""
+
+    def test_black_noise(self):
+        """Test that floating point noise in black is not amplified into saturation."""
+
+        for space in ('ryb', 'ryb-biased'):
+            with self.subTest(space=space):
+                self.assertColorEqual(
+                    Color('black').convert(space).convert('msh'),
+                    Color('msh', [0, 0, NaN])
+                )
+
+
 class TestsAchromatic(util.ColorAsserts, unittest.TestCase):
     """Test achromatic."""
 

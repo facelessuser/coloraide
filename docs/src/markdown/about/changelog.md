@@ -27,9 +27,9 @@ icon: lucide/scroll-text
 -   **FIX**: `average()` should not treat a channel as defined if it is only defined by colors with a weight of zero or
     colors that are fully transparent.
 -   **FIX**: Fix loss of precision in spectral mixing when converting very dark colors back to reflectance.
--   **FIX**: Converting white or black to HSL, HSV, HSI, Okhsl, Okhsv, and Cubehelix no longer amplifies floating point
-    noise into saturation. Depending on the original color space, this could noticeably alter interpolation and
-    harmonies. Colors with a chroma of 1e-6 or less are now treated as achromatic.
+-   **FIX**: Converting white or black to HSL, HSV, HSI, Okhsl, Okhsv, Cubehelix, and Msh no longer amplifies floating
+    point noise into saturation. Depending on the original color space, this could noticeably alter interpolation and
+    harmonies. Colors with a chroma of very low chroma are now treated as achromatic.
 -   **FIX**: Legacy RGB output (`comma=True`) no longer mixes percentages and numbers when `percent` is given as a list, as
     the result is not valid CSS. Numbers are used unless percentages are enabled for all three color channels.
 -   **FIX**: HSL no longer forces percentages in the `color()` output format when `comma` is enabled.
