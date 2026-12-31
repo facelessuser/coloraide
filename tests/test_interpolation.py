@@ -3411,6 +3411,20 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
             with self.subTest(r=r):
                 self.assertTrue(math.isclose(spectral.km_to_r(spectral.km_to_ks(r)), r, rel_tol=1e-12))
 
+    def test_spectral_mix_xyz(self):
+        """Test that mixing XYZ coordinates directly, as external tools do, matches interpolation."""
+
+        for c1, c2 in (('orange', 'blue'), ('color(rec2020 0 1 0)', 'black')):
+            a, b = Color(c1).convert('xyz-d65'), Color(c2).convert('xyz-d65')
+            for method in ('spectral', 'spectral-continuous'):
+                i = Color.interpolate([a, b], method=method)
+                for t in (0, 0.3, 0.5, 1):
+                    with self.subTest(c1=c1, c2=c2, method=method, t=t):
+                        self.assertColorEqual(
+                            Color('xyz-d65', spectral.spectral_mix(a[:-1], b[:-1], t)),
+                            i(t).convert('xyz-d65')
+                        )
+
     def test_spectral_no_luminance_continuous(self):
         """Test that mixing colors with no luminance does not jump due to a loss of precision."""
 

@@ -38,6 +38,7 @@ Modified by Isaac Muse
 """
 from __future__ import annotations
 import math
+from functools import cached_property
 from .. import algebra as alg
 from ..types import Vector, AnyColor, ColorInput
 from . import Interpolator, Interpolate, _iter_weights
@@ -140,6 +141,9 @@ REF_B = [
 SIZE = len(X_BAR)
 REFLECTANCE = [REF_R, REF_G, REF_B]
 
+# KS coefficients, residual XYZ, and luminance
+Pigment = tuple[Vector, Vector, float]
+
 
 def calculate_mixing_concentration(t: float, l1: float, l2: float) -> tuple[float, float]:
     """Calculate the concentrations of the colors based on the interpolation progress and luminance."""
@@ -213,26 +217,65 @@ def reflectance_to_xyz(r: Vector) -> Vector:
     return [alg.vdot(r, X_BAR), alg.vdot(r, Y_BAR), alg.vdot(r, Z_BAR)]
 
 
-def spectral_mix(xyz1: Vector, xyz2: Vector, t: float) -> Vector:
-    """Interpolate two colors applying Kubelka-Munk theory."""
+def xyz_to_pigment(xyz: Vector) -> Pigment:
+    """Get everything needed to mix a color: the KS coefficients, the residual XYZ, and the luminance."""
 
-    # Convert the colors into a reflectance curve
-    r1, res1 = single_constant_xyz_to_reflectance(xyz1)
-    r2, res2 = single_constant_xyz_to_reflectance(xyz2)
+    r, residual = single_constant_xyz_to_reflectance(xyz)
+    return [km_to_ks(v) for v in r], residual, xyz[1]
+
+
+def mix_pigments(pigment1: Pigment, pigment2: Pigment, t: float) -> Vector:
+    """Interpolate two pigments, as returned by `xyz_to_pigment`, applying Kubelka-Munk theory."""
+
+    ks1, res1, y1 = pigment1
+    ks2, res2, y2 = pigment2
+
     # Calculate weighting for the given interpolation factor using luminance.
     # This gives more weight to high luminance colors.
-    c1, c2 = calculate_mixing_concentration(t, xyz1[1], xyz2[1])
+    c1, c2 = calculate_mixing_concentration(t, y1, y2)
 
     # Apply the Kubelka-Munk mixing.
-    r = [km_to_r(km_to_ks(r1[i]) * c1 + km_to_ks(r2[i]) * c2) for i in range(SIZE)]
+    r = [km_to_r(a * c1 + b * c2) for a, b in zip(ks1, ks2)]
 
     # Convert the reflection back to XYZ and add back in any residual
-    xyz1 = reflectance_to_xyz(r)
-    xyz2 = [alg.lerp(r1, r2, t) for r1, r2 in zip(res1, res2)]
-    return [xyz1[0] + xyz2[0], xyz1[1] + xyz2[1], xyz1[2] + xyz2[2]]
+    xyz = reflectance_to_xyz(r)
+    return [x + alg.lerp(a, b, t) for x, a, b in zip(xyz, res1, res2)]
 
 
-class InterpolatorSpectralContinuous(InterpolatorContinuous[AnyColor]):
+def spectral_mix(xyz1: Vector, xyz2: Vector, t: float) -> Vector:
+    """
+    Interpolate two XYZ colors applying Kubelka-Munk theory.
+
+    If mixing the same colors many times, it is faster to reuse the pigments with `mix_pigments`.
+    """
+
+    return mix_pigments(xyz_to_pigment(xyz1), xyz_to_pigment(xyz2), t)
+
+
+class _PigmentCache(Interpolator[AnyColor]):
+    """
+    Mixin that caches the pigment of each color.
+
+    Calculating the pigments is the most expensive part of mixing, but they do not change between samples.
+    """
+
+    @cached_property
+    def pigments(self) -> dict[int, Pigment]:
+        """Pigments by coordinate index, calculated as they are needed."""
+
+        return {}
+
+    def get_pigment(self, index: int) -> Pigment:
+        """Get the pigment for the color at the given index, treating undefined channels as zero."""
+
+        pigment = self.pigments.get(index)
+        if pigment is None:
+            pigment = xyz_to_pigment([0.0 if math.isnan(c) else c for c in self.coordinates[index][:-1]])
+            self.pigments[index] = pigment
+        return pigment
+
+
+class InterpolatorSpectralContinuous(_PigmentCache[AnyColor], InterpolatorContinuous[AnyColor]):
     """Interpolate with continuous piecewise."""
 
     def interpolate(
@@ -242,17 +285,11 @@ class InterpolatorSpectralContinuous(InterpolatorContinuous[AnyColor]):
     ) -> Vector:
         """Interpolate."""
 
-        # Interpolate between the values of the two colors for each channel.
-        channels = []
         idx = index - 2 if index == self.length else index - 1
 
         # Handle spectral interpolation
         c1, c2 = self.coordinates[idx:idx + 2]
-        channels = spectral_mix(
-            [0.0 if math.isnan(i) else i for i in c1[:-1]],
-            [0.0 if math.isnan(i) else i for i in c2[:-1]],
-            self.ease(point, 0)
-        )
+        channels = mix_pigments(self.get_pigment(idx), self.get_pigment(idx + 1), self.ease(point, 0))
         channels.append(alg.lerp(c1[-1], c2[-1], self.ease(point, len(c1) - 1)))
         return channels
 
@@ -273,29 +310,23 @@ class InterpolatorSpectralContinuous(InterpolatorContinuous[AnyColor]):
         return progress(t) if progress is not None else t
 
 
-class InterpolatorSpectralLinear(InterpolatorLinear[AnyColor]):
+class InterpolatorSpectralLinear(_PigmentCache[AnyColor], InterpolatorLinear[AnyColor]):
     """Interpolate multiple ranges of colors using linear, Piecewise interpolation."""
 
     def interpolate(
-            self,
-            point: float,
-            index: int
-        ) -> Vector:
-            """Interpolate."""
+        self,
+        point: float,
+        index: int
+    ) -> Vector:
+        """Interpolate."""
 
-            i = (index - 1) * 2
+        i = (index - 1) * 2
 
-            # Apply spectral interpolation
-            c1, c2 = self.coordinates[i:i + 2]
-            aidx = len(c1) - 1
-            for i in range(len(c1)):
-                a, b = c1[i], c2[i]
-                if math.isnan(a) and math.isnan(b):
-                    if i != aidx:
-                        c1[i], c2[i] = 0.0, 0.0
-            coords = spectral_mix(c1[:-1], c2[:-1], self.ease(point, 0))
-            coords.append(alg.lerp(c1[aidx], c2[aidx], self.ease(point, aidx)))
-            return coords
+        # Apply spectral interpolation
+        c1, c2 = self.coordinates[i:i + 2]
+        coords = mix_pigments(self.get_pigment(i), self.get_pigment(i + 1), self.ease(point, 0))
+        coords.append(alg.lerp(c1[-1], c2[-1], self.ease(point, len(c1) - 1)))
+        return coords
 
     def ease(self, t: float, channel_index: int) -> float:
         """Provide a progression time and channel index."""
