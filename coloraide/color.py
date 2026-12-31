@@ -206,7 +206,7 @@ class Color(metaclass=ColorMeta):
     #    XYZ -> sRGB Linear -> sRGB -> HSL -> HSV -> HWB
     _MAX_CONVERT_ITERATIONS = 10
 
-    # Whether `clone` can skip normal creation, determined for each subclass by the metaclass.
+    # Whether `clone` can skip normal creation, determined for each subclass by the `metaclass`.
     _DIRECT_CLONE = True
 
     def __init__(
