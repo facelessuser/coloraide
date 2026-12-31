@@ -121,6 +121,16 @@ class TestNull(util.ColorAsserts, unittest.TestCase):
         c = Color('color(--hsi none 0% 75% / 1)')
         self.assertTrue(c.is_nan('hue'))
 
+    def test_black_noise(self):
+        """Test that floating point noise in black is not amplified into saturation."""
+
+        for space in ('ryb', 'ryb-biased'):
+            with self.subTest(space=space):
+                self.assertColorEqual(
+                    Color('black').convert(space).convert('hsi'),
+                    Color('hsi', [NaN, 0, 0])
+                )
+
     def test_null_normalization_min_sat(self):
         """Test minimum saturation."""
 

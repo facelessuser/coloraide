@@ -47,11 +47,14 @@ def srgb_to_cubehelix(coords: Vector) -> Vector:
     """Convert sRGB to Cubehelix."""
 
     r, g, b = coords
+    c = max(coords) - min(coords)
     l = (BC_DA * b + ED * r - EB * g) / (BC_DA + ED - EB)
-    bl = b - l
-    k = (E * (g - l) - C * bl) / D
-    s = math.sqrt(k * k + bl * bl) / (E * l * (1 - l)) if l not in (0.0, 1.0) else 0.0
-    h = (math.degrees(math.atan2(k, bl)) - 120) if s else 0.0
+    h = s = 0.0
+    if c > util.ACHROMATIC_THRESHOLD_SM:
+        bl = b - l
+        k = (E * (g - l) - C * bl) / D
+        s = math.sqrt(k * k + bl * bl) / (E * l * (1 - l)) if l not in (0.0, 1.0) else 0.0
+        h = (math.degrees(math.atan2(k, bl)) - 120) if s else 0.0
     return [util.constrain_hue(h), s, l]
 
 

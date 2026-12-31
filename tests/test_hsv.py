@@ -2,6 +2,7 @@
 import unittest
 from . import util
 from coloraide import Color, NaN
+from coloraide.everything import ColorAll
 import pytest
 
 
@@ -133,6 +134,16 @@ class TestNull(util.ColorAsserts, unittest.TestCase):
 
         c = Color('color(--hsv none 0% 0.75 / 1)')
         self.assertTrue(c.is_nan('hue'))
+
+    def test_black_noise(self):
+        """Test that floating point noise in black is not amplified into saturation."""
+
+        for space in ('ryb', 'ryb-biased'):
+            with self.subTest(space=space):
+                self.assertColorEqual(
+                    ColorAll('black').convert(space).convert('hsv'),
+                    ColorAll('hsv', [NaN, 0, 0])
+                )
 
     def test_null_normalization_min_sat(self):
         """Test minimum saturation."""

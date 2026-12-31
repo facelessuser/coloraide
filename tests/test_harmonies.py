@@ -79,6 +79,17 @@ class TestHarmonies(util.ColorAssertsPyTest):
                 {"count": 5}
             ),
             (
+                'steelblue',
+                'mono',
+                ['rgb(35.556 42.222 47.778)',
+                 'rgb(58.889 85.556 107.78)',
+                 'rgb(70 130 180)',
+                 'rgb(142.91 170.64 193.76)',
+                 'rgb(205.31 212.24 218.02)'],
+                'hsl',
+                {"count": 5}
+            ),
+            (
                 'red',
                 'mono',
                 ['rgb(255 0 0)'],

@@ -436,7 +436,7 @@ def oklab_to_okhsl(
     c = math.sqrt(lab[1] ** 2 + lab[2] ** 2)
     h = 0.5 + math.atan2(-lab[2], -lab[1]) / math.tau
 
-    if l != 0.0 and l != 1.0 and c != 0:
+    if l != 0.0 and l != 1.0 and c > util.ACHROMATIC_THRESHOLD_SM:
         a_ = lab[1] / c
         b_ = lab[2] / c
 

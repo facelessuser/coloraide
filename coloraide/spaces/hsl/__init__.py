@@ -26,14 +26,14 @@ def srgb_to_hsl(rgb: Vector) -> Vector:
     l = (mn + mx) / 2
     c = mx - mn
 
-    if c != 0.0:
+    if c > util.ACHROMATIC_THRESHOLD_SM:
         if mx == r:
             h = (g - b) / c
         elif mx == g:
             h = (b - r) / c + 2.0
         else:
             h = (r - g) / c + 4.0
-        s = 0 if l == 0.0 or l == 1.0 else (mx - l) / min(l, 1 - l)
+        s = 0.0 if l == 0.0 or l == 1.0 else (mx - l) / min(l, 1.0 - l)
         h *= 60.0
 
     # Adjust for negative saturation
