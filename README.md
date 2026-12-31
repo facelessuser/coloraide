@@ -21,11 +21,11 @@ ColorAide is a pure Python, object oriented approach to colors.
 >>> c.to_string()
 'rgb(255 0 0)'
 >>> c.convert('hsl').to_string()
-'hsl(0 100% 50%)'
+'hsl(0 100 50)'
 >>> c.set("lch.chroma", 30).to_string()
-'rgb(173.81 114.29 97.218)'
+'rgb(173.81 114.28 97.213)'
 >>> Color("blue").mix("yellow", space="lch").to_string()
-'rgb(255 65.751 107.47)'
+'lch(63.588 112.96 20.468)'
 ```
 
 ColorAide particularly has a focus on the following:
