@@ -105,12 +105,10 @@ class VisibleSpectrum(Gamut):
 
         # Adjust color is out of luminance range or outside the spectral locus limits
         if oog_lum or l < 0 or oog_chroma:
-            color.update(
-                color.chromaticity(
-                    color.space(),
-                    [*(dominant if oog_chroma else xy), alg.clamp(l, 0, 1)],
-                    'xy-1931',
-                    white=white,
-                    scale=False
-                )
-            )
+            color[:-1] = color.chromaticity(
+                color.space(),
+                [*(dominant if oog_chroma else xy), alg.clamp(l, 0, 1)],
+                'xy-1931',
+                white=white,
+                scale=False
+            )[:-1]

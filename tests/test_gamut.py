@@ -1111,6 +1111,19 @@ class TestVisibleSpectrum(util.ColorAsserts, unittest.TestCase):
             color.clone().fit('visible-spectrum')
         )
 
+    def test_fit_visible_spectrum_alpha(self):
+        """Test that alpha is preserved when fitting the visible spectrum."""
+
+        self.assertColorEqual(
+            Color('prophoto-rgb', [0, 1, 0], 0.5).fit('visible-spectrum'),
+            Color('color(prophoto-rgb 0.14843 0.99272 0.14843 / 0.5)')
+        )
+        self.assertColorEqual(
+            Color('prophoto-rgb', [0, 1, 0], math.nan).fit('visible-spectrum'),
+            Color('color(prophoto-rgb 0.14843 0.99272 0.14843 / none)'),
+            none=True
+        )
+
     def test_ignore_luminance(self):
         """Test ignore luminance."""
 
