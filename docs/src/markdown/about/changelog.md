@@ -8,7 +8,8 @@ icon: lucide/scroll-text
 -   **NEW**: Add new `tonemap` method which compresses the brightness of HDR colors to fit a target with a lower peak
     luminance. Methods are provided as plugins, and `bt2390` and `reinhard` are available by default.
 -   **ENHANCE**: Faster import time by generating the tables for the CCT plugins on first use.
--   **ENHANCE**: Faster `spectral` and `spectral-continuous` interpolation when sampling multiple colors.
+-   **ENHANCE**: Faster spectral mixing, especially when sampling multiple colors from `spectral` and
+    `spectral-continuous` interpolations.
 -   **ENHANCE**: Faster cloning of colors, which speeds up conversions, color distancing, and gamut mapping.
 -   **FIX**: `Color.steps()` now calculates sample positions and implicit color stops without accumulating rounding error.
     Previously, a sample that should land exactly on a hard transition could return the color from the wrong side.

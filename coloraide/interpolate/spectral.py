@@ -178,7 +178,7 @@ def km_to_r(ks: float) -> float:
     colors) as it subtracts two nearly equal values. This form is equivalent and avoids the subtraction.
     """
 
-    return 1 / (1 + ks + alg.nth_root(ks ** 2 + 2 * ks, 2))
+    return 1 / (1 + ks + math.sqrt(ks ** 2 + 2 * ks))
 
 
 def xyz_to_concentration(xyz: Vector) -> Vector:
