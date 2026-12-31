@@ -145,6 +145,12 @@ class ColorMeta(abc.ABCMeta):
             cls.GAMUT_MAP: dict[str, Gamut] = cls.GAMUT_MAP.copy()
             cls.TONEMAP_MAP: dict[str, ToneMap] = cls.TONEMAP_MAP.copy()
 
+            # Colors can only be cloned by directly copying the data if a subclass doesn't alter how colors are created
+            cls._DIRECT_CLONE = all(
+                next(c for c in cls.mro() if name in vars(c)) in (Color, object)
+                for name in ('__new__', '__init__', 'new', '_parse')
+            )
+
         # Ensure each derived class tracks its own conversion paths for color spaces
         # relative to the installed color space plugins.
         @classmethod  # type: ignore[misc]
@@ -199,6 +205,9 @@ class Color(metaclass=ColorMeta):
     # is 6, and increasing that past 10 seems highly unlikely:
     #    XYZ -> sRGB Linear -> sRGB -> HSL -> HSV -> HWB
     _MAX_CONVERT_ITERATIONS = 10
+
+    # Whether `clone` can skip normal creation, determined for each subclass by the metaclass.
+    _DIRECT_CLONE = True
 
     def __init__(
         self,
@@ -649,6 +658,13 @@ class Color(metaclass=ColorMeta):
 
     def clone(self) -> Self:
         """Clone."""
+
+        # The data is already valid, so avoid the cost of parsing it again unless a subclass customizes creation
+        if self._DIRECT_CLONE:
+            obj = object.__new__(type(self))
+            obj._space = self._space
+            obj._coords = self._coords[:]
+            return obj
 
         return self.new(self.space(), self[:-1], self[-1])
 

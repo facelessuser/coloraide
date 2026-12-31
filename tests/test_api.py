@@ -444,6 +444,75 @@ class TestMisc(util.ColorAsserts, unittest.TestCase):
         c2 = c1.clone()
         self.assertEqual(c1, c2)
 
+        # Changing the clone should not affect the original
+        c2['red'] = 1
+        c2['alpha'] = 0.5
+        self.assertEqual(c1, Color('purple'))
+
+    def test_clone_undefined(self):
+        """Test that undefined values survive cloning."""
+
+        c1 = Color('hsl(none 0% 50% / none)')
+        c2 = c1.clone()
+        self.assertEqual(c1, c2)
+        self.assertTrue(c2.is_nan('hue'))
+        self.assertTrue(c2.is_nan('alpha'))
+
+    def test_clone_subclass(self):
+        """Test that cloning a subclass gives the subclass."""
+
+        class Custom(Color):
+            """Custom color."""
+
+        self.assertIs(type(Custom('purple').clone()), Custom)
+        self.assertIs(type(Custom('purple').convert('hsl')), Custom)
+
+    def test_clone_custom_creation(self):
+        """Test that cloning uses the normal creation process if a subclass, or something it inherits, alters it."""
+
+        class CustomInit(Color):
+            """Custom initialization."""
+
+            def __init__(self, *args, **kwargs):
+                """Initialize."""
+
+                super().__init__(*args, **kwargs)
+                self.custom = True
+
+        class CustomNew(Color):
+            """Custom `new`."""
+
+            @classmethod
+            def new(cls, *args, **kwargs):
+                """Create a new color."""
+
+                obj = super().new(*args, **kwargs)
+                obj.custom = True
+                return obj
+
+        class Mixin:
+            """Mixin that alters creation."""
+
+            def __new__(cls, *args, **kwargs):
+                """Create a new object."""
+
+                obj = super().__new__(cls)
+                obj.custom = True
+                return obj
+
+        class CustomMixin(Mixin, Color):
+            """Custom color with a mixin."""
+
+        class Derived(CustomInit):
+            """Derived from a class with custom initialization."""
+
+        for cls in (CustomInit, CustomNew, CustomMixin, Derived):
+            with self.subTest(cls=cls.__name__):
+                color = cls('purple')
+                self.assertTrue(color.clone().custom)
+                self.assertTrue(color.convert('hsl').custom)
+                self.assertEqual(color.clone(), color)
+
     def test_update(self):
         """Test update."""
 
