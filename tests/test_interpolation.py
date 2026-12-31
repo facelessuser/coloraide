@@ -160,6 +160,22 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
         self.assertColorEqual(i(79), Color('oklab(0.83476 0.0259 0.17031)'))
         self.assertColorEqual(i(95), Color('oklab(0.62796 0.22486 0.12585)'))
 
+    def test_domain_at_hard_stop(self):
+        """A domain boundary at 3 / 10 must land exactly on the stop."""
+
+        colors = ['red', stop('red', 0.3), stop('blue', 0.3), 'blue']
+        gradient = Color.interpolate(colors, space='srgb', domain=list(range(11)))
+        self.assertColorEqual(gradient(3), Color('red'))
+        self.assertColorEqual(gradient(math.nextafter(3, 4)), Color('blue'))
+
+    def test_steps_domain_at_hard_stop(self):
+        """Normalizing the domain must not shift a boundary below 8 / 10."""
+
+        colors = ['red', stop('red', 0.8), stop('blue', 0.8), 'blue']
+        steps = Color.steps(colors, space='srgb', steps=11, domain=list(range(10, -1, -1)))
+        self.assertColorEqual(steps[8], Color('red'))
+        self.assertColorEqual(steps[9], Color('blue'))
+
     def test_domain_reversed(self):
         """Test that domains work."""
 

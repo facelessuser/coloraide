@@ -341,14 +341,10 @@ def hint(mid: float) -> Callable[..., float]:
 def normalize_domain(d: Vector) -> Vector:
     """Normalize domain between 0 and 1."""
 
-    total = d[-1] - d[0]
-    regions = len(d) - 1
-    values = [0.0]
-    for index in range(regions):
-        a, b = d[index:index + 2]
-        l = b - a
-        values.append(values[-1] + (l / total if total else 0))
-    return values
+    start = d[0]
+    total = d[-1] - start
+    # Accumulating rounded intervals can move a boundary across a hard stop.
+    return [(value - start) / total if total else 0.0 for value in d]
 
 
 class Interpolator(Generic[AnyColor], metaclass=ABCMeta):
@@ -707,12 +703,11 @@ class Interpolator(Generic[AnyColor], metaclass=ABCMeta):
             p = 1.0 + (p - self._domain[-1]) / span if self.extrapolate and span else 1.0
         else:
             regions = len(self._domain) - 1
-            size = (1 / regions)
             index = bisect_left(self._domain, p) - 1
             a, b = self._domain[index:index + 2]
             l = b - a
             adjusted = ((p - a) / l) if l else 0.0
-            p = size * index + (adjusted * size)
+            p = (index + adjusted) / regions
         return p
 
     def __call__(self, point: float) -> AnyColor:
