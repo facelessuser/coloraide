@@ -25,6 +25,7 @@ icon: lucide/scroll-text
 -   **FIX**: HSL no longer forces percentages in the `color()` output format when `comma` is enabled.
 -   **FIX**: `cubic_bezier()` now extrapolates the same as browsers. If the tangent at an endpoint is vertical, the value of
     the endpoint is returned.
+-   **FIX**: `cubic_bezier()` no longer raises a `ValueError` for some inputs that are extremely close to 0 or 1.
 
 ## 8.20
 

@@ -60,6 +60,29 @@ class TestCubicBezier(unittest.TestCase):
                 with self.subTest(points=points, t=t):
                     self.assertEqual(easing(t), t)
 
+    def test_close_to_endpoints(self):
+        """Rounding should not keep us from finding a solution right next to an endpoint."""
+
+        eps = 2 ** -53
+        for points in (
+            (0.1, 0.25, 0.25, 0.75),
+            (0.075, 0.820, 0.165, 1.0),
+            # The only root the polynomial solver finds is nowhere near the endpoint
+            (0.25, 0.25, 1, 0.75),
+            (0, 0.25, 0.75, 0.75)
+        ):
+            easing = cubic_bezier(*points)
+            for i in range(1, 65):
+                with self.subTest(points=points, i=i):
+                    self.assertAlmostEqual(easing(i * eps), 0.0, places=6)
+                    self.assertAlmostEqual(easing(1 - i * eps), 1.0, places=6)
+
+    def test_nan(self):
+        """There is no solution for an undefined input."""
+
+        with self.assertRaises(ValueError):
+            cubic_bezier(0.25, 0.1, 0.25, 1.0)(float('nan'))
+
     def test_difficult_case(self):
         """
         Previously, difficult case.

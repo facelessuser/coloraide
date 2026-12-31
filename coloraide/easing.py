@@ -79,6 +79,12 @@ def _solve_bezier(
         if 0 <= r <= 1:
             return r
 
+    # Close to 0 and 1, rounding can push the root just out of range, or even cause it to be missed if the curve is
+    # vertical at that end. `x` never decreases between 0 and 1, so the root can always be found with bisection.
+    t, converged = alg.solve_bisect(0.0, 1.0, _bezier(a, b, c, target), maxiter=64, atol=alg.RTOL)
+    if converged:
+        return t
+
     # We should never hit this in normal situations
     raise ValueError(f'Could not find a solution for {a}t ** 3 + {b}t ** 2 + {c} = {target}')
 
