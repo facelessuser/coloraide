@@ -131,6 +131,16 @@ class TestNull(util.ColorAsserts, unittest.TestCase):
         c = Color('color(--okhsv 270 0% 0.75 / 1)').normalize()
         self.assertTrue(c.is_nan('hue'))
 
+    def test_black_noise(self):
+        """Test that floating point noise in black is not amplified into saturation."""
+
+        for space in ('ryb', 'ryb-biased'):
+            with self.subTest(space=space):
+                self.assertColorEqual(
+                    Color('black').convert(space).convert('okhsv'),
+                    Color('okhsv', [NaN, 0, 0])
+                )
+
 
 class TestsAchromatic(util.ColorAsserts, unittest.TestCase):
     """Test achromatic."""
