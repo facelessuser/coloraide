@@ -142,3 +142,13 @@ class TestNull(util.ColorAsserts, unittest.TestCase):
 
         c = Color('color(--cubehelix 270 20% 0% / 1)').normalize()
         self.assertTrue(c.is_nan('hue'))
+
+    def test_white_noise(self):
+        """Test that floating point noise in white is not amplified into saturation."""
+
+        for space in ('lab', 'oklab', 'jzazbz', 'xyz-d65'):
+            with self.subTest(space=space):
+                self.assertColorEqual(
+                    Color('white').convert(space).convert('cubehelix'),
+                    Color('cubehelix', [NaN, 0, 1])
+                )

@@ -230,6 +230,25 @@ class TestNull(util.ColorAsserts, unittest.TestCase):
         c = Color('color(srgb -2 0 2)').convert('hsl')
         self.assertTrue(c.is_nan('hue'))
 
+    def test_white_noise(self):
+        """Test that floating point noise in white is not amplified into saturation."""
+
+        for space in ('lab', 'lch', 'oklab', 'oklch', 'jzazbz', 'xyz-d65', 'display-p3', 'rec2100-pq'):
+            with self.subTest(space=space):
+                c = Color('white').convert(space).convert('hsl')
+                self.assertColorEqual(c, Color('hsl', [NaN, 0, 1]))
+                self.assertTrue(c.in_gamut())
+                self.assertColorEqual(
+                    Color('white').convert(space).mix('red', space='hsl'),
+                    Color('white').mix('red', space='hsl')
+                )
+
+    def test_near_white_saturation(self):
+        """Test that actual colors that are close to white keep their saturation."""
+
+        self.assertColorEqual(Color('color(srgb 1 0.9999 0.9999)').convert('hsl'), Color('hsl', [0, 1, 0.99995]))
+        self.assertColorEqual(Color('#fffffe').convert('hsl'), Color('hsl', [60, 1, 0.99804]))
+
 
 class TestsAchromatic(util.ColorAsserts, unittest.TestCase):
     """Test achromatic."""
