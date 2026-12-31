@@ -382,64 +382,60 @@ class Color(metaclass=ColorMeta):
         reset_convert_cache = False
         mapping: Any = None
         p: Any = None
-        for i in [plugin] if not isinstance(plugin, Sequence) else plugin:
-            if isinstance(i, Space):
-                mapping = cls.CS_MAP
-                reset_convert_cache = True
-                p = i
-                if p.NAME in cls.GAMUT_MAP:
-                    raise ValueError(f"Color space '{p.NAME}' conflicts with gamut {p.NAME}")
-            elif isinstance(i, Gamut):
-                mapping = cls.GAMUT_MAP
-                p = i
-                if p.NAME in cls.CS_MAP:
-                    raise ValueError(f"Gamut {p.NAME} conflicts with color space {p.NAME}")
-            elif isinstance(i, DeltaE):
-                mapping = cls.DE_MAP
-                p = i
-            elif isinstance(i, CAT):
-                mapping = cls.CAT_MAP
-                p = i
-            elif isinstance(i, Filter):
-                mapping = cls.FILTER_MAP
-                p = i
-            elif isinstance(i, ColorContrast):
-                mapping = cls.CONTRAST_MAP
-                p = i
-            elif isinstance(i, Interpolate):
-                mapping = cls.INTERPOLATE_MAP
-                p = i
-            elif isinstance(i, CCT):
-                mapping = cls.CCT_MAP
-                p = i
-            elif isinstance(i, ToneMap):
-                mapping = cls.TONEMAP_MAP
-                p = i
-            elif isinstance(i, Fit):
-                mapping = cls.FIT_MAP
-                p = i
-                if p.NAME == 'clip':
-                    if reset_convert_cache:  # pragma: no cover
-                        cls._get_convert_chain.cache_clear()
-                    if not silent:
-                        raise ValueError(
-                            f"'{p.NAME}' is a reserved name for gamut mapping/reduction and cannot be overridden"
-                        )
-                    continue  # pragma: no cover
-            else:
-                if reset_convert_cache:  # pragma: no cover
-                    cls._get_convert_chain.cache_clear()
-                raise TypeError(f"Cannot register plugin of type '{type(i)}'")
+        try:
+            for i in [plugin] if not isinstance(plugin, Sequence) else plugin:
+                if isinstance(i, Space):
+                    mapping = cls.CS_MAP
+                    reset_convert_cache = True
+                    p = i
+                    if p.NAME in cls.GAMUT_MAP:
+                        raise ValueError(f"Color space '{p.NAME}' conflicts with gamut {p.NAME}")
+                elif isinstance(i, Gamut):
+                    mapping = cls.GAMUT_MAP
+                    p = i
+                    if p.NAME in cls.CS_MAP:
+                        raise ValueError(f"Gamut {p.NAME} conflicts with color space {p.NAME}")
+                elif isinstance(i, DeltaE):
+                    mapping = cls.DE_MAP
+                    p = i
+                elif isinstance(i, CAT):
+                    mapping = cls.CAT_MAP
+                    p = i
+                elif isinstance(i, Filter):
+                    mapping = cls.FILTER_MAP
+                    p = i
+                elif isinstance(i, ColorContrast):
+                    mapping = cls.CONTRAST_MAP
+                    p = i
+                elif isinstance(i, Interpolate):
+                    mapping = cls.INTERPOLATE_MAP
+                    p = i
+                elif isinstance(i, CCT):
+                    mapping = cls.CCT_MAP
+                    p = i
+                elif isinstance(i, ToneMap):
+                    mapping = cls.TONEMAP_MAP
+                    p = i
+                elif isinstance(i, Fit):
+                    mapping = cls.FIT_MAP
+                    p = i
+                    if p.NAME == 'clip':
+                        if not silent:
+                            raise ValueError(
+                                f"'{p.NAME}' is a reserved name for gamut mapping/reduction and cannot be overridden"
+                            )
+                        continue  # pragma: no cover
+                else:
+                    raise TypeError(f"Cannot register plugin of type '{type(i)}'")
 
-            if p.NAME != "*" and (p.NAME not in mapping or overwrite):
-                mapping[p.NAME] = p
-            elif not silent:
-                if reset_convert_cache:  # pragma: no cover
-                    cls._get_convert_chain.cache_clear()
-                raise ValueError(f"A plugin of name '{p.NAME}' already exists or is not allowed")
-
-        if reset_convert_cache:
-            cls._get_convert_chain.cache_clear()
+                if p.NAME != "*" and (p.NAME not in mapping or overwrite):
+                    mapping[p.NAME] = p
+                elif not silent:
+                    raise ValueError(f"A plugin of name '{p.NAME}' already exists or is not allowed")
+        finally:
+            # Plugins may have changed even if we failed part way through
+            if reset_convert_cache:
+                cls._get_convert_chain.cache_clear()
 
     @classmethod
     def deregister(cls, plugin: str | Sequence[str], *, silent: bool = False) -> None:
@@ -451,67 +447,63 @@ class Color(metaclass=ColorMeta):
             plugin = [plugin]
 
         mapping: dict[str, Any] | None = None
-        for p in plugin:
-            if p == '*':
-                cls.CS_MAP.clear()
-                cls.DE_MAP.clear()
-                cls.CAT_MAP.clear()
-                cls.FILTER_MAP.clear()
-                cls.CONTRAST_MAP.clear()
-                cls.INTERPOLATE_MAP.clear()
-                cls.CCT_MAP.clear()
-                cls.FIT_MAP.clear()
-                cls.GAMUT_MAP.clear()
-                cls.TONEMAP_MAP.clear()
+        try:
+            for p in plugin:
+                if p == '*':
+                    reset_convert_cache = True
+                    cls.CS_MAP.clear()
+                    cls.DE_MAP.clear()
+                    cls.CAT_MAP.clear()
+                    cls.FILTER_MAP.clear()
+                    cls.CONTRAST_MAP.clear()
+                    cls.INTERPOLATE_MAP.clear()
+                    cls.CCT_MAP.clear()
+                    cls.FIT_MAP.clear()
+                    cls.GAMUT_MAP.clear()
+                    cls.TONEMAP_MAP.clear()
+                    return
+
+                ptype, name = p.split(':', 1)
+                if ptype == 'space':
+                    mapping = cls.CS_MAP
+                    reset_convert_cache = True
+                elif ptype == 'gamut':
+                    mapping = cls.GAMUT_MAP
+                elif ptype == "delta-e":
+                    mapping = cls.DE_MAP
+                elif ptype == 'cat':
+                    mapping = cls.CAT_MAP
+                elif ptype == 'filter':
+                    mapping = cls.FILTER_MAP
+                elif ptype == 'contrast':
+                    mapping = cls.CONTRAST_MAP
+                elif ptype == 'interpolate':
+                    mapping = cls.INTERPOLATE_MAP
+                elif ptype == 'cct':
+                    mapping = cls.CCT_MAP
+                elif ptype == 'tonemap':
+                    mapping = cls.TONEMAP_MAP
+                elif ptype == "fit":
+                    mapping = cls.FIT_MAP
+                    if name == 'clip':
+                        if not silent:
+                            raise ValueError(
+                                f"'{name}' is a reserved name gamut mapping/reduction and cannot be removed"
+                            )
+                        continue  # pragma: no cover
+                else:
+                    raise ValueError(f"The plugin category of '{ptype}' is not recognized")
+
+                if name == '*':
+                    mapping.clear()
+                elif name in mapping:
+                    del mapping[name]
+                elif not silent:
+                    raise ValueError(f"A plugin of name '{name}' under category '{ptype}' could not be found")
+        finally:
+            # Plugins may have changed even if we failed part way through
+            if reset_convert_cache:
                 cls._get_convert_chain.cache_clear()
-                return
-
-            ptype, name = p.split(':', 1)
-            if ptype == 'space':
-                mapping = cls.CS_MAP
-                reset_convert_cache = True
-            elif ptype == 'gamut':
-                mapping = cls.GAMUT_MAP
-            elif ptype == "delta-e":
-                mapping = cls.DE_MAP
-            elif ptype == 'cat':
-                mapping = cls.CAT_MAP
-            elif ptype == 'filter':
-                mapping = cls.FILTER_MAP
-            elif ptype == 'contrast':
-                mapping = cls.CONTRAST_MAP
-            elif ptype == 'interpolate':
-                mapping = cls.INTERPOLATE_MAP
-            elif ptype == 'cct':
-                mapping = cls.CCT_MAP
-            elif ptype == 'tonemap':
-                mapping = cls.TONEMAP_MAP
-            elif ptype == "fit":
-                mapping = cls.FIT_MAP
-                if name == 'clip':
-                    if reset_convert_cache:  # pragma: no cover
-                        cls._get_convert_chain.cache_clear()
-                    if not silent:
-                        raise ValueError(
-                            f"'{name}' is a reserved name gamut mapping/reduction and cannot be removed"
-                        )
-                    continue  # pragma: no cover
-            else:
-                if reset_convert_cache:  # pragma: no cover
-                    cls._get_convert_chain.cache_clear()
-                raise ValueError(f"The plugin category of '{ptype}' is not recognized")
-
-            if name == '*':
-                mapping.clear()
-            elif name in mapping:
-                del mapping[name]
-            elif not silent:
-                if reset_convert_cache:
-                    cls._get_convert_chain.cache_clear()
-                raise ValueError(f"A plugin of name '{name}' under category '{ptype}' could not be found")
-
-        if reset_convert_cache:
-            cls._get_convert_chain.cache_clear()
 
     @classmethod
     def random(cls, space: str, *, limits: Sequence[Sequence[float] | None] | None = None) -> Self:

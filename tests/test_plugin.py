@@ -389,6 +389,51 @@ class TestCustom(util.ColorAsserts, unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "'oklab' is not a valid color space"):
             color.convert('oklab', in_place=True)
 
+    def test_failed_register_clears_conversion_cache(self):
+        """Test that a replaced color space is used even if a later plugin in the list fails."""
+
+        from coloraide.spaces.oklab.css import Oklab
+        from coloraide.spaces.srgb.css import sRGB
+
+        class CustomOklab(Oklab):
+            def from_base(self, coords):
+                return [0.1, 0.2, 0.3]
+
+        class BadSpace(sRGB):
+            NAME = 'pointer-gamut'
+
+        class BadGamut(type(Color.GAMUT_MAP['pointer-gamut'])):
+            NAME = 'srgb'
+
+        for bad in (BadSpace(), BadGamut(), object()):
+            with self.subTest(bad=type(bad).__name__):
+                class Custom(Color):
+                    pass
+
+                Custom('red').convert('oklab')
+
+                with self.assertRaises((ValueError, TypeError)):
+                    Custom.register([CustomOklab(), bad], overwrite=True)
+
+                self.assertEqual(Custom('red').convert('oklab')[:-1], [0.1, 0.2, 0.3])
+
+    def test_failed_deregister_clears_conversion_cache(self):
+        """Test that a removed color space is not used even if a later name in the list fails."""
+
+        for bad in ('bad', 'bad:name', 'space:bad', 'fit:clip'):
+            with self.subTest(bad=bad):
+                class Custom(Color):
+                    pass
+
+                color = Custom('red')
+                color.convert('oklab')
+
+                with self.assertRaises(ValueError):
+                    Custom.deregister(['space:oklab', bad])
+
+                with self.assertRaisesRegex(ValueError, "'oklab' is not a valid color space"):
+                    color.convert('oklab', in_place=True)
+
     def test_reserved_registration_fit(self):
         """Test override registration of reserved fit method."""
 

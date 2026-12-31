@@ -27,6 +27,8 @@ icon: lucide/scroll-text
     the endpoint is returned.
 -   **FIX**: `cubic_bezier()` no longer raises a `ValueError` for some inputs that are extremely close to 0 or 1.
 -   **FIX**: `Color.deregister('*')` now clears cached conversion chains when removing all plugins.
+-   **FIX**: `Color.register()` and `Color.deregister()` now always clear cached conversion chains if they fail after some
+    color spaces were already changed.
 
 ## 8.20
 
