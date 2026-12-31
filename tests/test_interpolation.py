@@ -160,6 +160,14 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
         self.assertColorEqual(i(79), Color('oklab(0.83476 0.0259 0.17031)'))
         self.assertColorEqual(i(95), Color('oklab(0.62796 0.22486 0.12585)'))
 
+    def test_nan_point(self):
+        """A NaN point cannot be located, with or without a domain."""
+
+        for domain in (None, [0, 10]):
+            gradient = Color.interpolate(['red', 'blue'], domain=domain)
+            with self.assertRaises(ValueError):
+                gradient(math.nan)
+
     def test_domain_at_hard_stop(self):
         """A domain boundary at 3 / 10 must land exactly on the stop."""
 

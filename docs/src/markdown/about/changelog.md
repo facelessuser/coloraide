@@ -41,6 +41,7 @@ icon: lucide/scroll-text
 -   **FIX**: `Color.deregister('*')` now clears cached conversion chains when removing all plugins.
 -   **FIX**: `Color.register()` and `Color.deregister()` now always clear cached conversion chains if they fail after some
     color spaces were already changed.
+-   **FIX**: Sampling an interpolation at NaN now raises a `ValueError` with a clear message.
 
 ## 8.20
 

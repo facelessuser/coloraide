@@ -713,6 +713,9 @@ class Interpolator(Generic[AnyColor], metaclass=ABCMeta):
     def __call__(self, point: float) -> AnyColor:
         """Find which leg of the interpolation the request is between."""
 
+        if math.isnan(point):
+            raise ValueError('Interpolation point cannot be NaN')
+
         if self._domain:
             point = self.handle_domain(point)
 
