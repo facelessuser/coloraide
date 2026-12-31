@@ -463,6 +463,7 @@ class Color(metaclass=ColorMeta):
                 cls.FIT_MAP.clear()
                 cls.GAMUT_MAP.clear()
                 cls.TONEMAP_MAP.clear()
+                cls._get_convert_chain.cache_clear()
                 return
 
             ptype, name = p.split(':', 1)
