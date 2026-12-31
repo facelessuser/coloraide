@@ -5,7 +5,9 @@ Handle spectral related things.
 """
 from __future__ import annotations
 import math
+from bisect import bisect_left
 from functools import lru_cache
+from itertools import pairwise
 from . import algebra as alg
 from . import util
 from .types import Vector, VectorLike
@@ -27,6 +29,23 @@ def get_locus_angles(cmfs: cmfs.CMFs, white: VectorLike) -> tuple[Vector, float]
         xy_to_angle(util.xyz_to_xyY(cmfs[r])[:-1], white, start)
         for r in range(cmfs.start, cmfs.end + 1, cmfs.step)
     ], start
+
+
+@lru_cache(maxsize=1)
+def get_lowest_angles(cmfs: cmfs.CMFs, white: VectorLike) -> Vector:
+    """
+    Get the lowest angle reached by each point of the locus.
+
+    Locus angles should always decrease, but there is noise in the flat, red end. The lowest angle never increases, so
+    it can be searched. If an angle notably increases, a white point is likely outside the locus. No assumptions can be
+    made about what comes after, so use negative infinity to ensure that point is never skipped.
+    """
+
+    locus = get_locus_angles(cmfs, white)[0]
+    lowest = [locus[0]]
+    for a, b in pairwise(locus):
+        lowest.append(-math.inf if b - a >= FLAT_ANGLE else min(lowest[-1], b))
+    return lowest
 
 
 def compare_angle(f: float, cmfs: cmfs.CMFs, p: float, n: float, t: float, w: Vector, o: float) -> float:
@@ -81,6 +100,51 @@ def ray_line_intersect(
     return None  # pragma: no cover
 
 
+def find_wavelength(target: float, cmfs: cmfs.CMFs, white: VectorLike) -> tuple[float, Vector] | None:
+    """Find the wavelength, and its xy point, where the spectral locus is at the target angle."""
+
+    locus, offset = get_locus_angles(cmfs, white)
+
+    # Nothing can match until the locus gets close to the target angle, so skip everything before that.
+    limit = target + 2 * FLAT_ANGLE
+    first = bisect_left(get_lowest_angles(cmfs, white), True, key=lambda angle: angle <= limit)
+
+    for i in range(max(first, 1), len(locus) - 1):
+        a_prev = locus[i - 1]
+        a_next = locus[i]
+
+        # Skip if:
+        # 1. Target is not between the two wavelengths.
+        # 2. An exception to (1) is if the range overlaps due to floating point noise.
+        #    Then we test if the target is larger than the previous when this overlap occurs.
+        # 3. The locus is flat (no real angle change) across the segment, such as the red end, where
+        #    the angles only differ by floating point noise, and the target is not within that noise.
+        #    There is no solution to be found and it would just waste time trying to solve.
+        if (
+            (abs(a_prev - a_next) < FLAT_ANGLE and abs(target - a_prev) > FLAT_ANGLE) or
+            not (a_prev >= target and (target > a_next or (a_next > target and a_next > a_prev)))
+        ):
+            continue
+
+        # Linear interpolation of a non-linear curve will yield some offset from our current angle.
+        # While the angle is likely to be "good enough", we can do better.
+        # Go with the best approximation we can find.
+        start = cmfs.start + i - 1
+        f, converged = alg.solve_illinois(
+            0,
+            1,
+            f=compare_angle,
+            args=(cmfs, start, start + 1, target, white, offset)
+        )
+
+        # Noise in the flat, red end can prevent convergence, but a later segment may still have a solution.
+        if converged:
+            w = alg.lerp(start, start + 1, f)
+            return w, cmfs.xy(w)
+
+    return None
+
+
 def closest_wavelength(
     xy: VectorLike,
     white: VectorLike = WHITE,
@@ -101,102 +165,33 @@ def closest_wavelength(
     If `closet` is set, wavelengths are rounded to the closest.
     """
 
-    w1 = w2 = math.nan
-    dominant = [math.nan, math.nan]
-    complementary = [math.nan, math.nan]
-
     # Achromatic, no wavelength
     if all(abs(a - b) < alg.ATOL for a, b in zip(xy, white)):
-        return w1, dominant, complementary
+        return math.nan, [math.nan, math.nan], [math.nan, math.nan]
 
-    # Look for first intersection of the line drawn through the white point
-    # and the current color with the spectral locus. Check the dominant and
-    # complementary, but return as soon as we have the dominant. If no dominant
-    # is found, we'll use the complementary.
+    # Look for the intersection of the line drawn through the white point and the
+    # current color with the spectral locus in the direction we care about.
     cmfs_ = cmfs.CIE_1931_2DEG
-    locus, offset = get_locus_angles(cmfs_, tuple(white))
-    locus_start = cmfs_.start
-    locus_end = cmfs_.end
-    current = xy_to_angle(xy, white, offset)
-    invert = xy_to_angle(xy, white, offset, invert=True)
-    found = [False, False]
-    for i in range(1, len(locus) - 1):
-        # Get the next locus point angle
-        i0 = i - 1
-        a_prev = locus[i0]
-        a_next = locus[i]
+    white = tuple(white)
+    offset = get_locus_angles(cmfs_, white)[1]
+    found = find_wavelength(xy_to_angle(xy, white, offset, invert=reverse), cmfs_, white)
+    if found is not None:
+        w, intersect = found
+        return alg.round_half_up(w) if closest else w, intersect, intersect
 
-        # Check if our angle is greater than the current locus point's angle
-        for j in range(0, 2):
-            # Skip if:
-            # 1. We already found a solution.
-            # 2. Target is not between the two wavelengths.
-            # 3. An exception to (2) is if the range overlaps due to floating point noise.
-            #    Then we test if the target is larger than the previous when this overlap occurs.
-            # 4. The locus is flat (no real angle change) across the segment, such as the red end, where
-            #    the angles only differ by floating point noise, and the target is not within that noise.
-            #    There is no solution to be found and it would just waste time trying to solve.
-            target = invert if j else current
-            if (
-                found[j] or
-                (abs(a_prev - a_next) < FLAT_ANGLE and abs(target - a_prev) > FLAT_ANGLE) or
-                not (a_prev >= target and (target > a_next or (a_next > target and a_next > a_prev)))
-            ):
-                continue
-
-            # Linear interpolation of a non-linear curve will yield some offset from our current angle.
-            # While the angle is likely to be "good enough", we can do better.
-            # Go with the best approximation we can find.
-            f, converged = alg.solve_illinois(
-                0,
-                1,
-                f=compare_angle,
-                args=(cmfs_, locus_start + i0, locus_start + i, target, white, offset)
-            )
-            if not converged:  # pragma: no cover
-                continue
-
-            w = alg.lerp(locus_start + i0, locus_start + i, f)
-            intersect = cmfs_.xy(w)
-
-            if j == 0:
-                dominant = intersect
-                w1 = w
-                found[j] = True
-                if not reverse:
-                    break
-            else:
-                complementary = intersect
-                w2 = w
-                found[j] = True
-                if reverse:
-                    break
-
-        if found[reverse]:
-            break
+    # It must be on the line of purples, so use the wavelength in the opposite direction instead
+    found = find_wavelength(xy_to_angle(xy, white, offset, invert=not reverse), cmfs_, white)
 
     # Unlikely catastrophic failure
-    if not any(found):  # pragma: no cover
-        return w1, dominant, complementary
+    if found is None:  # pragma: no cover
+        return math.nan, [math.nan, math.nan], [math.nan, math.nan]
 
-    # Swap dominant and complementary if we are looking for complementary
-    if reverse:
-        dominant, complementary = complementary, dominant
-        w1, w2 = w2, w1
-
-    # If dominant isn't found, it is on the line of purples; use complementary instead
-    if not found[reverse]:
-        pt = ray_line_intersect(white, xy, cmfs_.xy(locus_start),  cmfs_.xy(locus_end))
-        # Shouldn't happen, but just in case
-        if pt is not None:  # pragma: no cover
-            dominant = pt
-        w1 = -alg.round_half_up(w2) if closest else -w2
-    else:
-        complementary = dominant
-        if closest:
-            w1 = alg.round_half_up(w1)
-
-    return w1, dominant, complementary
+    w, intersect = found
+    purple = ray_line_intersect(white, xy, cmfs_.xy(cmfs_.start), cmfs_.xy(cmfs_.end))
+    # Shouldn't happen, but just in case
+    if purple is None:  # pragma: no cover
+        purple = [math.nan, math.nan]
+    return -alg.round_half_up(w) if closest else -w, purple, intersect
 
 
 def wavelength_to_color(wavelength: float) -> Vector:

@@ -13,6 +13,7 @@ icon: lucide/scroll-text
 -   **ENHANCE**: Faster cloning of colors, which speeds up conversions, color distancing, and gamut mapping.
 -   **ENHANCE**: Faster `Color.steps()` and `Color.discrete()` when using `max_delta_e`. ∆E plugins can now specify the color
     space they measure distance in via the new, optional `get_space` method.
+-   **ENHANCE**: Faster `Color.wavelength()`, which also speeds up the `visible-spectrum` gamut.
 -   **FIX**: `Color.steps()` now calculates sample positions and implicit color stops without accumulating rounding error.
     Previously, a sample that should land exactly on a hard transition could return the color from the wrong side.
 -   **FIX**: `Color.steps()` and `Color.discrete()` now ignore negative values of `max_delta_e`.
