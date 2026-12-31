@@ -22,6 +22,20 @@ class TestCubicBezier(unittest.TestCase):
         with self.assertRaises(ValueError):
             cubic_bezier(0, 0, -0.2, 1)
 
+    def test_extrapolate_without_tangent(self):
+        """Return the endpoint when neither control point gives a usable tangent."""
+
+        start = cubic_bezier(0, 0.25, 0, 0.75)
+        end = cubic_bezier(1, 0.25, 1, 0.75)
+        for easing, t, expected in (
+            (start, -0.25, 0.0),
+            (start, 1.25, 1.0625),
+            (end, -0.25, -0.0625),
+            (end, 1.25, 1.0)
+        ):
+            with self.subTest(t=t, expected=expected):
+                self.assertEqual(easing(t), expected)
+
     def test_difficult_case(self):
         """
         Previously, difficult case.

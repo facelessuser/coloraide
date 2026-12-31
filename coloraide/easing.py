@@ -87,14 +87,11 @@ def _extrapolate(t: float, p1: tuple[float, float], p2: tuple[float, float]) -> 
     """
     Extrapolate.
 
-    Try to use the closest tangent to the endpoint, but if we can't,
-    we'll just end up returning the same `t`.
+    Use the closest usable tangent, or return the endpoint's output progress.
     """
 
     # See if we can use the tangent of a point closest to P3
     if t > 1:
-        slope = 1.0
-
         # Use a straight line through P2 and P3
         if p2[0] < 1:
             slope = (p2[1] - 1.0) / (p2[0] - 1.0)
@@ -102,13 +99,13 @@ def _extrapolate(t: float, p1: tuple[float, float], p2: tuple[float, float]) -> 
         # Use a straight line through P1 and P3
         elif p1[0] < 1:
             slope = (p1[1] - 1.0) / (p1[0] - 1.0)
+        else:
+            return 1.0
 
         intercept = 1.0 - slope
 
     # See if we can use the tangent of a point closest to P0
     else:
-        slope = 1.0
-
         # Use a straight line through P1 and P0
         if p1[0] > 0.0:
             slope = p1[1] / p1[0]
@@ -116,6 +113,8 @@ def _extrapolate(t: float, p1: tuple[float, float], p2: tuple[float, float]) -> 
         # Use a straight line through P2 and P0
         elif p2[0] > 0:
             slope = p2[1] / p2[0]
+        else:
+            return 0.0
 
         intercept = 0.0
 
