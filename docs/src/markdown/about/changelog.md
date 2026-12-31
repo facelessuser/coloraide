@@ -9,6 +9,7 @@ icon: lucide/scroll-text
     luminance. Methods are provided as plugins, and `bt2390` and `reinhard` are available by default.
 -   **FIX**: `Color.steps()` now calculates sample positions and implicit color stops without accumulating rounding error.
     Previously, a sample that should land exactly on a hard transition could return the color from the wrong side.
+-   **FIX**: `Color.steps()` and `Color.discrete()` now ignore negative values of `max_delta_e`.
 -   **FIX**: Avoid division by zero when checking a point on a segment or intersecting lines with
     an absolute tolerance of zero.
 -   **FIX**: `point_on_segment()` now treats `abs_tol` as a distance from the segment, regardless of the segment's

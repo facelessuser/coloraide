@@ -537,7 +537,7 @@ class Interpolator(Generic[AnyColor], metaclass=ABCMeta):
             delta_e_args = {}
 
         # Allocate at least two steps if we are doing a maximum delta E,
-        if max_delta_e != 0 and actual_steps < 2:
+        if max_delta_e > 0 and actual_steps < 2:
             actual_steps = 2
 
         # Make sure we don't start out allocating too many colors
