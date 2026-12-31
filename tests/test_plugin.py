@@ -375,6 +375,20 @@ class TestCustom(util.ColorAsserts, unittest.TestCase):
         self.assertEqual(Custom.CONTRAST_MAP, {})
         self.assertEqual(Custom.CCT_MAP, {})
 
+    def test_deregister_all_clears_conversion_cache(self):
+        """Test conversion after deregistering all plugins."""
+
+        class Custom(Color):
+            pass
+
+        color = Custom('red')
+        color.convert('oklab')
+
+        Custom.deregister('*')
+
+        with self.assertRaisesRegex(ValueError, "'oklab' is not a valid color space"):
+            color.convert('oklab', in_place=True)
+
     def test_reserved_registration_fit(self):
         """Test override registration of reserved fit method."""
 
