@@ -36,6 +36,30 @@ class TestCubicBezier(unittest.TestCase):
             with self.subTest(t=t, expected=expected):
                 self.assertEqual(easing(t), expected)
 
+    def test_extrapolate_vertical_tangent(self):
+        """Return the endpoint if the closest control point gives a vertical tangent, even if the other does not."""
+
+        for points in ((0, 1.5, 1, 1.5), (0, -0.5, 1, -0.5)):
+            easing = cubic_bezier(*points)
+            for t, expected in ((-0.25, 0.0), (1.25, 1.0)):
+                with self.subTest(points=points, t=t):
+                    self.assertEqual(easing(t), expected)
+
+    def test_extrapolate_far_control_point(self):
+        """Use the farther control point if the closest one is on the endpoint."""
+
+        self.assertEqual(cubic_bezier(0, 0, 0.5, 1.5)(-0.25), -0.75)
+        self.assertEqual(cubic_bezier(0.5, -0.5, 1, 1)(1.25), 1.75)
+
+    def test_extrapolate_straight_line(self):
+        """Curves with both control points on the same endpoint are straight lines."""
+
+        for points in ((0, 0, 0, 0), (1, 1, 1, 1)):
+            easing = cubic_bezier(*points)
+            for t in (-0.25, 1.25):
+                with self.subTest(points=points, t=t):
+                    self.assertEqual(easing(t), t)
+
     def test_difficult_case(self):
         """
         Previously, difficult case.

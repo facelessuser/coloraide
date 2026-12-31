@@ -23,7 +23,8 @@ icon: lucide/scroll-text
 -   **FIX**: Legacy RGB output (`comma=True`) no longer mixes percentages and numbers when `percent` is given as a list, as
     the result is not valid CSS. Numbers are used unless percentages are enabled for all three color channels.
 -   **FIX**: HSL no longer forces percentages in the `color()` output format when `comma` is enabled.
--   **FIX**: `cubic_bezier()` now returns the endpoint value when extrapolating without a usable tangent.
+-   **FIX**: `cubic_bezier()` now extrapolates the same as browsers. If the tangent at an endpoint is vertical, the value of
+    the endpoint is returned.
 
 ## 8.20
 

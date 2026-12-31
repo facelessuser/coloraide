@@ -85,40 +85,39 @@ def _solve_bezier(
 
 def _extrapolate(t: float, p1: tuple[float, float], p2: tuple[float, float]) -> float:
     """
-    Extrapolate.
+    Extrapolate using the tangent of the curve at the closest endpoint.
 
-    Use the closest usable tangent, or return the endpoint's output progress.
+    The tangent passes through the endpoint and the closest control point that is not on that endpoint.
+    If the tangent is vertical, there is no usable slope, so the output progress of the endpoint is returned.
+    If both control points are on the endpoint, the curve is a straight line.
+
+    This intentionally follows browsers and the web platform tests, not the text of the CSS specification.
+    The specification uses the farther control point even when the closer one gives a vertical tangent, and
+    does not account for both control points being on the endpoint.
+
+    https://github.com/w3c/csswg-drafts/issues/4046
     """
 
-    # See if we can use the tangent of a point closest to P3
+    # Extrapolate from P3, P2 being the closest control point
     if t > 1:
-        # Use a straight line through P2 and P3
-        if p2[0] < 1:
-            slope = (p2[1] - 1.0) / (p2[0] - 1.0)
+        end = (1.0, 1.0)
+        near, far = p2, p1
 
-        # Use a straight line through P1 and P3
-        elif p1[0] < 1:
-            slope = (p1[1] - 1.0) / (p1[0] - 1.0)
-        else:
-            return 1.0
-
-        intercept = 1.0 - slope
-
-    # See if we can use the tangent of a point closest to P0
+    # Extrapolate from P0, P1 being the closest control point
     else:
-        # Use a straight line through P1 and P0
-        if p1[0] > 0.0:
-            slope = p1[1] / p1[0]
+        end = (0.0, 0.0)
+        near, far = p1, p2
 
-        # Use a straight line through P2 and P0
-        elif p2[0] > 0:
-            slope = p2[1] / p2[0]
-        else:
-            return 0.0
+    # Only a control point that is not on the endpoint can give a tangent
+    point = near if near != end else far
+    if point == end:
+        slope = 1.0
+    elif point[0] != end[0]:
+        slope = (point[1] - end[1]) / (point[0] - end[0])
+    else:
+        return end[1]
 
-        intercept = 0.0
-
-    return slope * t + intercept
+    return end[1] + slope * (t - end[0])
 
 
 def _calc_bezier(
@@ -139,7 +138,7 @@ def _calc_bezier(
     # Solve for `t` in relation to `x`
     t = _solve_bezier(target, a[0], b[0], c[0])
 
-    # Extrapolate for `y` per the spec
+    # Extrapolate for `y` using the tangent at the closest endpoint
     if t > 1 or t < 0:
         return _extrapolate(t, p1, p2)
 
