@@ -12,6 +12,7 @@
   "layers": [
     {
       "type": "gamut",
+      "title": "MacAdam Limits",
       "gamut": "macadam-limits",
       "style": "solid",
       "luminance": [

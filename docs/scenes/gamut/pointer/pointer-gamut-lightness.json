@@ -12,11 +12,13 @@
   "layers": [
     {
       "type": "gamut",
+      "title": "Pointer Gamut",
       "gamut": "pointer-gamut",
       "casing": false
     },
     {
       "type": "gamut",
+      "title": "Pointer Gamut",
       "gamut": "pointer-gamut",
       "style": "wire",
       "lightness": [

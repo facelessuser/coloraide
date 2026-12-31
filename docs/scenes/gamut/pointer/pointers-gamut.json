@@ -12,12 +12,14 @@
   "layers": [
     {
       "type": "gamut",
+      "title": "Pointer Gamut",
       "gamut": "pointer-gamut",
       "thickness": 1.5,
       "casing": false
     },
     {
       "type": "gamut",
+      "title": "sRGB",
       "gamut": "srgb",
       "thickness": 1.5,
       "casing": false

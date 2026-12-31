@@ -12,23 +12,27 @@
   "layers": [
     {
       "type": "gamut",
+      "title": "ProPhoto RGB",
       "gamut": "prophoto-rgb",
       "thickness": 1.5
     },
     {
       "type": "gamut",
+      "title": "sRGB",
       "gamut": "srgb",
       "style": "wire",
       "thickness": 1.5
     },
     {
       "type": "gamut",
+      "title": "Display P3",
       "gamut": "display-p3",
       "style": "wire",
       "thickness": 1.5
     },
     {
       "type": "gamut",
+      "title": "Rec. 2020",
       "gamut": "rec2020",
       "style": "wire",
       "thickness": 1.5
