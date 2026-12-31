@@ -5,6 +5,7 @@ https://www.researchgate.net/publication/263373260_Practical_Use_and_Calculation
 """
 from __future__ import annotations
 import math
+from functools import cached_property
 from . import planck
 from .. import cat
 from .. import cmfs
@@ -26,7 +27,8 @@ class BlackBodyCurve:
     acquired via `exact`.
 
     For improved accuracy, we split spline data for low temps and high temps
-    and assign the number of required data points accordingly.
+    and assign the number of required data points accordingly. Splines are
+    generated on first use as they are expensive to calculate.
     """
 
     def __init__(
@@ -43,43 +45,29 @@ class BlackBodyCurve:
         self.planck_step = planck_step
         self.to_uv = util.xy_to_uv_1960 if chromaticity == 'uv-1960' else util.xy_to_uv
 
-        # Low temperature range
-        start = 1000
-        end = 20000
-        step = 100
-        inc = (end - start) / step
-        count = step + 1
-        points = []
-        domain = []
-        for r in range(count):
-            k = r * inc + start
-            u, v = self.to_uv(
-                planck.temp_to_xy_planckian_locus(
-                    k, self.cmfs, self.white, self.cmfs.start, self.cmfs.end, self.planck_step
-                )
-            )
-            domain.append(k)
-            points.append([u, v])
-        self.spline = alg.interpolate(points, domain=domain, method='sprague')
+    @cached_property
+    def spline(self) -> alg.Interpolator:
+        """Spline for the low temperature range."""
 
-        # High temperature range
-        start = end
-        end = 100000
-        step = 150
+        return self.generate_spline(1000, 20000, 100)
+
+    @cached_property
+    def spline2(self) -> alg.Interpolator:
+        """Spline for the high temperature range."""
+
+        return self.generate_spline(20000, 100000, 150)
+
+    def generate_spline(self, start: float, end: float, step: int) -> alg.Interpolator:
+        """Generate a spline of the black body curve for the given temperature range."""
+
         inc = (end - start) / step
-        count = step + 1
-        points = []
-        domain.clear()
-        for r in range(count):
+        points: list[Vector] = []
+        domain: list[float] = []
+        for r in range(step + 1):
             k = r * inc + start
-            u, v = self.to_uv(
-                planck.temp_to_xy_planckian_locus(
-                    k, self.cmfs, self.white, self.cmfs.start, self.cmfs.end, self.planck_step
-                )
-            )
             domain.append(k)
-            points.append([u, v])
-        self.spline2 = alg.interpolate(points, domain=domain, method='sprague')
+            points.append([*self(k, exact=True)])
+        return alg.interpolate(points, domain=domain, method='sprague')
 
     def __call__(self, temp: float, exact: bool = False) -> Vector:
         """Get the uv for the given temp."""

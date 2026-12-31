@@ -9,6 +9,7 @@ Uses Robertson 1968 method.
 from __future__ import annotations
 import math
 from bisect import bisect_left
+from functools import cached_property
 from . import planck
 from .. import algebra as alg
 from .. import util
@@ -55,8 +56,17 @@ class Robertson1968(CCT):
     ) -> None:
         """Initialize."""
 
+        self.cmfs = cmfs
         self.white = white
-        self.table = self.generate_table(cmfs, white, mired, sigfig, planck_step)
+        self.mired = mired
+        self.sigfig = sigfig
+        self.planck_step = planck_step
+
+    @cached_property
+    def table(self) -> list[CCTEntry]:
+        """The isotherm table, generated on first use as it is expensive to calculate."""
+
+        return self.generate_table(self.cmfs, self.white, self.mired, self.sigfig, self.planck_step)
 
     def generate_table(
         self,

@@ -7,6 +7,7 @@ icon: lucide/scroll-text
 
 -   **NEW**: Add new `tonemap` method which compresses the brightness of HDR colors to fit a target with a lower peak
     luminance. Methods are provided as plugins, and `bt2390` and `reinhard` are available by default.
+-   **ENHANCE**: Faster import time by generating the tables for the CCT plugins on first use.
 -   **FIX**: `Color.steps()` now calculates sample positions and implicit color stops without accumulating rounding error.
     Previously, a sample that should land exactly on a hard transition could return the color from the wrong side.
 -   **FIX**: `Color.steps()` and `Color.discrete()` now ignore negative values of `max_delta_e`.
