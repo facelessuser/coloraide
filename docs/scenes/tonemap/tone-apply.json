@@ -1,0 +1,16 @@
+{
+  "title": "Tone Mapping a Brighter and Brighter Orange",
+  "view": "tone-mapping",
+  "space": "oklch",
+  "size": [
+    800,
+    900
+  ],
+  "layers": [
+    {
+      "type": "tone-sweep",
+      "color": "color(rec2100-linear 1 0.5 0.1)",
+      "source": 1000
+    }
+  ]
+}

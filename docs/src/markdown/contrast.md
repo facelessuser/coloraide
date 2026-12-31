@@ -90,6 +90,14 @@ Methods  | Symmetrical         | Description
 `lstar`  | :octicons-check-16: | Color difference between two tones in the HCT color space.
 
 
+The methods don't share a scale, and they don't grow the same way. Below, gray text goes from black to white on a blue
+background. Both are at their lowest when the text is as light as the background, but the WCAG 2.1 ratio grows slowly
+at first and then faster, while Lstar mostly grows evenly. The dashed line is the ratio of 4.5 that WCAG requires for normal
+text.
+
+![Contrast of gray text on a blue background](images/diagrams/contrast-methods.png#only-dark)
+![Contrast of gray text on a blue background](images/diagrams/contrast-methods-light.png#only-light)
+
 ### WCAG 2.1 Contrast Ratio
 
 > [!success] The WCAG 2.1 contrast ratio is registered in `Color` by default

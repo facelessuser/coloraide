@@ -1,0 +1,76 @@
+{
+  "title": "Interpolation Methods, Channel by Channel",
+  "view": "channels",
+  "space": "oklab",
+  "size": [
+    800,
+    900
+  ],
+  "layers": [
+    {
+      "type": "interpolate",
+      "colors": [
+        "#51A5E6",
+        "#79AF58",
+        "#92A854",
+        "#A097BE",
+        "#CF8E38",
+        "#CF83A1",
+        "#F76B5C"
+      ],
+      "method": "linear"
+    },
+    {
+      "type": "interpolate",
+      "colors": [
+        "#51A5E6",
+        "#79AF58",
+        "#92A854",
+        "#A097BE",
+        "#CF8E38",
+        "#CF83A1",
+        "#F76B5C"
+      ],
+      "method": "bspline"
+    },
+    {
+      "type": "interpolate",
+      "colors": [
+        "#51A5E6",
+        "#79AF58",
+        "#92A854",
+        "#A097BE",
+        "#CF8E38",
+        "#CF83A1",
+        "#F76B5C"
+      ],
+      "method": "natural"
+    },
+    {
+      "type": "interpolate",
+      "colors": [
+        "#51A5E6",
+        "#79AF58",
+        "#92A854",
+        "#A097BE",
+        "#CF8E38",
+        "#CF83A1",
+        "#F76B5C"
+      ],
+      "method": "catrom"
+    },
+    {
+      "type": "interpolate",
+      "colors": [
+        "#51A5E6",
+        "#79AF58",
+        "#92A854",
+        "#A097BE",
+        "#CF8E38",
+        "#CF83A1",
+        "#F76B5C"
+      ],
+      "method": "monotone"
+    }
+  ]
+}

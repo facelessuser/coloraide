@@ -4,8 +4,8 @@
   "space": "oklch",
   "detail": "fine",
   "cut": {
-    "channel": "l",
-    "through": "red"
+    "channel": "h",
+    "at": 29.23
   },
   "plane": {
     "even": true

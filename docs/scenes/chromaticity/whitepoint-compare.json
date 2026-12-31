@@ -2,8 +2,8 @@
   "title": "White Point Comparison",
   "view": "cie",
   "size": [
-    600,
-    800
+    800,
+    600
   ],
   "diagram": {
     "border": false,
@@ -18,5 +18,15 @@
       ],
       "edge": "#333333"
     }
-  ]
+  ],
+  "plane": {
+    "x": [
+      0.26,
+      0.4
+    ],
+    "y": [
+      0.29,
+      0.4
+    ]
+  }
 }

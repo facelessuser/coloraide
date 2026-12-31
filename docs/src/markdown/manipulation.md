@@ -418,48 +418,21 @@ distance, convert a color, serialize a color, or various other reasons.
 Normally, an undefined value defaults to `0` when forced to be defined, but there are a few cases where this may not
 always be true.
 
-1.  When a color is achromatic the hue becomes meaningless in most cylindrical color spaces. This makes sense as
-    achromatic colors have no hues, but this is also because the algorithms usually work out this way. When chroma is
-    small enough, it usually makes the hue mathematically insignificant. In these cases, when a hue must be defined, we
-    will generally assume `0` as an arbitrary default, but there are some color spaces that have algorithms where the
-    hue actually becomes more important for precise conversions.
+Most of the time, if you set all color channels to undefined, when resolved, the color will be black (or white in
+the case of CMYK). Unfortunately, using `0` for undefined channels in some color spaces can create colors outside
+the viewable gamut. One such example is ACEScct (a logarithmic encoding of ACES) which has a greater value than zero
+for black. In this case, setting undefined channels to zero will cause nonsense colors. In this specific case, we
+use ACEScct's value for black instead of `0` for a more practical default.
 
-    The color spaces CAM16 JMh and HCT are color models that allow you to set the viewing environment. One of the
-    options determines whether the eye is adapted to the illuminant or not. If not adapted, which is our default for
-    both CAM16 JMh and HCT, you can get an achromatic response where grayscale colors lean heavily into one specific
-    hue. Additionally, achromatic chroma may grow to a value much greater than `0` as lightness increases. If we were
-    to use `0` as a default for chroma and/or hue, we'd actually not convert back to a real achromatic color.
-
-    We can see in the example below that using `0` for an undefined hue in CAM16 JMh will not convert `#!py gray` back
-    to sRGB properly, but using the one calculated for the color space gets us much closer.
-
-    ```py play
-    srgb = Color('gray')
-    srgb
-    jmh = srgb.convert('cam16-jmh')
-    jmh.coords(nans=False)
-    jmh.convert('srgb')
-    jmh.set('hue', 0).convert('srgb')
-    ```
-
-    Some color spaces, due to things like adapting luminance and background luminance, will have their own achromatic
-    response, meaning that achromatic colors are neutral, but may not be pure white, gray, etc.
-
-2.  Most of the time, if you set all color channels to undefined, when resolved, the color will be black (or white in
-    the case of CMYK). Unfortunately, using `0` for undefined channels in some color spaces can create colors outside
-    the viewable gamut. One such example is ACEScct (a logarithmic encoding of ACES) which has a greater value than zero
-    for black. In this case, setting undefined channels to zero will cause nonsense colors. In this specific case, we
-    use ACEScct's value for black instead of `0` for a more practical default.
-
-    ```py play
-    aces = Color('black').convert('acescct')
-    aces
-    aces.mask(['alpha'], invert=True, in_place=True)
-    aces.coords(nans=False)
-    aces.in_gamut()
-    aces[:] = [0] * 3
-    aces.in_gamut()
-    ```
+```py play
+aces = Color('black').convert('acescct')
+aces
+aces.mask(['alpha'], invert=True, in_place=True)
+aces.coords(nans=False)
+aces.in_gamut()
+aces[:] = [0] * 3
+aces.in_gamut()
+```
 
 ## Achromatic Colors
 

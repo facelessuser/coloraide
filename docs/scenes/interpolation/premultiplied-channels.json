@@ -1,0 +1,33 @@
+{
+  "title": "Premultiplication",
+  "view": "channels",
+  "space": "srgb",
+  "size": [
+    800,
+    900
+  ],
+  "layers": [
+    {
+      "type": "interpolate",
+      "colors": [
+        "orange",
+        "rgb(0 0 255 / 0.25)"
+      ],
+      "space": "srgb",
+      "options": {
+        "premultiplied": false
+      }
+    },
+    {
+      "type": "interpolate",
+      "colors": [
+        "orange",
+        "rgb(0 0 255 / 0.25)"
+      ],
+      "space": "srgb",
+      "options": {
+        "premultiplied": true
+      }
+    }
+  ]
+}

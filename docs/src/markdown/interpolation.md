@@ -315,6 +315,13 @@ Inspired by some efforts seen on the [web][catmull-observe] and in the great Jav
 Because splines require taking into account more than two colors at a time, all spline based interpolation methods are
 built off of the [`continuous` interpolation](#continuous-interpolation) approach of handling undefined values.
 
+The chart below shows each channel of the same colors as they are interpolated in Oklab with the different methods. It
+includes [`linear`](#linear-interpolation) for comparison. B-spline does not pass through most of the colors, the other
+splines do, but natural and Catmull-Rom can overshoot them, and monotone does not.
+
+![Interpolation methods, channel by channel](images/diagrams/spline-channels.png#only-dark)
+![Interpolation methods, channel by channel](images/diagrams/spline-channels-light.png#only-light)
+
 ### B-Spline
 
 > [!success] B-Spline interpolation is registered in `Color` by Default
@@ -605,6 +612,12 @@ If we interpolate it, we can see the difference in transition.
 Color.interpolate(['orange', Color('blue').set('alpha', 0.25)], space='srgb', premultiplied=False)
 Color.interpolate(['orange', Color('blue').set('alpha', 0.25)], space='srgb')
 ```
+
+Looking at the individual channels, we can see that without premultiplication, each channel changes linearly. With it,
+the channels stay closer to those of the more opaque color for longer.
+
+![Premultiplication, channel by channel](images/diagrams/premultiplied-channels.png#only-dark)
+![Premultiplication, channel by channel](images/diagrams/premultiplied-channels-light.png#only-light)
 
 There may be some cases where it is desired to use no premultiplication in alpha blending. One could simply be that you
 need to mimic the same behavior of a system that does not use premultiplied interpolation. If so, simply set
@@ -1115,6 +1128,12 @@ from coloraide import hint
 Color.interpolate(['orange', 'purple', 'green'])
 Color.interpolate(['orange', hint(0.75), 'purple', 'green'])
 ```
+
+The chart below shows how the channels change between two colors with and without `hint(0.75)`. With the hint, the
+halfway point between the two colors is not reached until 75% of the way.
+
+![Color hints, channel by channel](images/diagrams/hint-channels.png#only-dark)
+![Color hints, channel by channel](images/diagrams/hint-channels-light.png#only-light)
 
 ## Padding
 

@@ -1,0 +1,15 @@
+{
+  "title": "Tone Mapping Curves",
+  "view": "tone-curve",
+  "size": [
+    800,
+    600
+  ],
+  "layers": [
+    {
+      "type": "tone-curve",
+      "source": 4000,
+      "target": 203
+    }
+  ]
+}

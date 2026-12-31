@@ -1,0 +1,26 @@
+{
+  "title": "Color Hints",
+  "view": "channels",
+  "space": "oklab",
+  "size": [
+    800,
+    800
+  ],
+  "layers": [
+    {
+      "type": "interpolate",
+      "colors": [
+        "orange",
+        "purple"
+      ]
+    },
+    {
+      "type": "interpolate",
+      "colors": [
+        "orange",
+        "purple"
+      ],
+      "easing": "hint(0.75)"
+    }
+  ]
+}

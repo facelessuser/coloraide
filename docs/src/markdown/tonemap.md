@@ -119,6 +119,13 @@ Steps([c.clone().tonemap(1000, method='bt2390').fit('srgb') for c in colors])
 Steps([c.clone().tonemap(1000, method='reinhard').fit('srgb') for c in colors])
 ```
 
+The difference is easier to see when the curves are plotted. Here, a source with a peak of 4000 cd/m^2^ is mapped to
+SDR. BT.2390 leaves darker colors unchanged, while Reinhard starts to darken them much sooner. Note that both axes are
+logarithmic.
+
+![Tone mapping curves](images/diagrams/tone-curves.png#only-dark)
+![Tone mapping curves](images/diagrams/tone-curves-light.png#only-light)
+
 ### Applying the Curve
 
 Both methods define a curve that maps one luminance to another, but there are different ways to apply that curve to a
@@ -136,6 +143,13 @@ Steps([c.clone().tonemap(1000, apply='max').fit('srgb') for c in colors])
 Steps([c.clone().tonemap(1000, apply='luminance').fit('srgb') for c in colors])
 Steps([c.clone().tonemap(1000, apply='channels').fit('srgb') for c in colors])
 ```
+
+The chart below takes an orange, makes it brighter and brighter, and tone maps it with each approach, showing what
+happens to its OkLCh channels. `max` preserves the hue and much of the chroma, but is the darkest. `luminance` loses its
+chroma after gamut mapping and ends up white. `channels` fades towards white as well, but shifts the hue towards yellow.
+
+![Tone mapping a brighter and brighter orange](images/diagrams/tone-apply.png#only-dark)
+![Tone mapping a brighter and brighter orange](images/diagrams/tone-apply-light.png#only-light)
 
 As `max` preserves the color of even the brightest lights, results may not always look natural. `blend` can be used to
 mix in some of what `channels` would give, where `0`, the default, is only `max`, and `1` is the same as `channels`. The

@@ -43,6 +43,12 @@ Steps([c.clone().set('l', t / 100).fit('srgb', method='raytrace', pspace='oklch'
 Steps(c.tones(tones))
 ```
 
+Plotting the default palette of green on a slice of OkLCh shows the result. The hue stays the same while lightness changes,
+and chroma is as high as the color's own, or as high as the gamut allows, getting smaller towards black and white.
+
+![Tonal palette of green](images/diagrams/tonal-slice.png#only-dark)
+![Tonal palette of green](images/diagrams/tonal-slice-light.png#only-light)
+
 ## Tones
 
 Tones range from 0 to 100, where 0 is black and 100 is SDR white. If no tones are specified, a default set of 18 is

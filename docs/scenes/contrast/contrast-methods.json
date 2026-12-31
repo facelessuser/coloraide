@@ -1,0 +1,10 @@
+{
+  "title": "Contrast of Gray Text on Blue",
+  "view": "contrast",
+  "layers": [
+    {
+      "type": "contrast",
+      "background": "#3b6fd4"
+    }
+  ]
+}
