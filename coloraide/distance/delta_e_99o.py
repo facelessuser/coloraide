@@ -14,6 +14,11 @@ class DE99o(DeltaE):
 
     NAME = '99o'
 
+    def get_space(self, **kwargs: Any) -> str:
+        """Get the color space the distance is measured in."""
+
+        return 'din99o'
+
     def distance(self, color: AnyColor, sample: AnyColor, **kwargs: Any) -> float:
         """Get delta E 99o."""
 

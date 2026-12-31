@@ -21,6 +21,11 @@ class DEEvenlab(DeltaE):
 
     NAME = "evenlab"
 
+    def get_space(self, **kwargs: Any) -> str:
+        """Get the color space the distance is measured in."""
+
+        return 'evenlab'
+
     def distance(self, color: AnyColor, sample: AnyColor, **kwargs: Any) -> float:
         """
         Delta E Evenlab color distance formula.

@@ -4,6 +4,7 @@ import math
 from itertools import pairwise
 from coloraide.everything import ColorAll as Color
 from coloraide import NaN, stop, hint, ease_in
+from coloraide.distance import DeltaE
 from coloraide.interpolate import spectral
 from . import util
 import pytest
@@ -1372,6 +1373,67 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
         self.assertGreater(len(colors), 2)
         for left, right in pairwise(colors):
             self.assertLessEqual(left.delta_e(right), 10)
+
+    def test_steps_max_delta_e_methods(self):
+        """Test that all delta E methods add the same steps as when comparing the actual colors."""
+
+        cases = [(method, {}) for method in Color.DE_MAP]
+        cases.extend([
+            ('76', {'space': 'lab'}),
+            ('94', {'space': 'lab', 'kl': 2}),
+            ('2000', {'space': 'lab'}),
+            ('cmc', {'space': 'lab', 'l': 1}),
+            ('hyab', {'space': 'oklab'}),
+            ('cam02', {'space': 'cam02-lcd'}),
+            ('cam16', {'space': 'cam16-scd'})
+        ])
+        for method, args in cases:
+            with self.subTest(method=method, args=args):
+                # HCT cannot be converted ahead of time without altering the distance of extreme colors
+                space = Color.DE_MAP[method].get_space(**args)
+                self.assertTrue(space is None if method == 'hct' else space in Color.CS_MAP)
+                i = Color.interpolate(['orange', 'blue'], space='oklch')
+                limit = i(0).delta_e(i(1), method=method, **args) / 8
+                count = 2
+                while True:
+                    expected = [i(r / (count - 1)) for r in range(count)]
+                    if max(a.delta_e(b, method=method, **args) for a, b in pairwise(expected)) <= limit:
+                        break
+                    count = count * 2 - 1
+                colors = i.steps(max_delta_e=limit, delta_e=method, delta_e_args=args)
+                self.assertGreater(count, 2)
+                self.assertEqual(colors, expected)
+
+    def test_steps_max_delta_e_custom(self):
+        """Test that methods which do not specify a space are given the actual colors."""
+
+        spaces = set()
+
+        class CustomDE(DeltaE):
+            NAME = 'custom'
+
+            def distance(self, color, sample, **kwargs):
+                spaces.update((color.space(), sample.space()))
+                return abs(color['red'] - sample['red'])
+
+        class Custom(Color):
+            pass
+
+        Custom.register(CustomDE())
+        self.assertEqual(len(Custom.steps(['black', 'white'], space='srgb', max_delta_e=0.25, delta_e='custom')), 5)
+        self.assertEqual(spaces, {'srgb'})
+
+    def test_steps_max_delta_e_bad(self):
+        """Test bad methods and bad spaces."""
+
+        with self.assertRaises(ValueError):
+            Color.steps(['red', 'blue'], max_delta_e=1, delta_e='bad')
+
+        with self.assertRaises(ValueError):
+            Color.steps(['red', 'blue'], max_delta_e=1, delta_e='2000', delta_e_args={'space': 'srgb'})
+
+        with self.assertRaises(KeyError):
+            Color.steps(['red', 'blue'], max_delta_e=1, delta_e='2000', delta_e_args={'space': 'bad'})
 
     def test_too_few_colors_linear(self):
         """Test too few colors during linear interpolation."""

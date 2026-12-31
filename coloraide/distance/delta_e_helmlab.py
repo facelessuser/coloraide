@@ -23,6 +23,11 @@ class DEHelmlab(DeltaE):
 
     NAME = "helmlab"
 
+    def get_space(self, **kwargs: Any) -> str:
+        """Get the color space the distance is measured in."""
+
+        return 'helmlab-metric'
+
     def distance(self, color: AnyColor, sample: AnyColor, **kwargs: Any) -> float:
         """Delta E Helmlab color distance formula."""
 

@@ -17,6 +17,11 @@ class DEHyAB(DeltaE):
 
         self.space = space
 
+    def get_space(self, *, space: str | None = None, **kwargs: Any) -> str:
+        """Get the color space the distance is measured in."""
+
+        return self.space if space is None else space
+
     def distance(self, color: AnyColor, sample: AnyColor, space: str | None = None, **kwargs: Any) -> float:
         """
         HyAB distance for Lab-ish spaces.

@@ -23,6 +23,11 @@ class DECAM02(DeltaE):
 
     NAME = "cam02"
 
+    def get_space(self, *, space: str = "cam02-ucs", **kwargs: Any) -> str:
+        """Get the color space the distance is measured in."""
+
+        return space
+
     def distance(
         self,
         color: AnyColor,

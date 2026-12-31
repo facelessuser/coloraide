@@ -34,6 +34,9 @@ class DEHCT(DeltaE):
 
     NAME = "hct"
 
+    # `get_space` is intentionally not overridden. Extreme colors can have a negative chroma after conversion, and such
+    # colors are only normalized when provided directly in HCT, so converting them ahead of time alters the distance.
+
     def distance(self, color: AnyColor, sample: AnyColor, **kwargs: Any) -> float:
         """Delta E HCT color distance formula."""
 

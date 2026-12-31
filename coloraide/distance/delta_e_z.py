@@ -15,6 +15,11 @@ class DEZ(DeltaE):
 
     NAME = "jz"
 
+    def get_space(self, **kwargs: Any) -> str:
+        """Get the color space the distance is measured in."""
+
+        return 'jzazbz'
+
     def distance(self, color: AnyColor, sample: AnyColor, **kwargs: Any) -> float:
         """Delta E z color distance formula."""
 

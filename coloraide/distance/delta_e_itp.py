@@ -20,6 +20,11 @@ class DEITP(DeltaE):
 
         self.scalar = scalar
 
+    def get_space(self, **kwargs: Any) -> str:
+        """Get the color space the distance is measured in."""
+
+        return 'ictcp'
+
     def distance(self, color: AnyColor, sample: AnyColor, scalar: float | None = None, **kwargs: Any) -> float:
         """Delta E ITP color distance formula."""
 

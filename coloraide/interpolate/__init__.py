@@ -558,13 +558,21 @@ class Interpolator(Generic[AnyColor], metaclass=ABCMeta):
         # if we have any two colors with a max delta greater than what was requested.
         # We inject between every stop to ensure the midpoint does not shift.
         if max_delta_e > 0:
+            # Each color is compared multiple times, so convert it to the space distance is measured in only once
+            cls = self.color_cls
+            method = cls.DE_MAP.get(cls.DELTA_E if delta_e is None else delta_e)
+            space = method.get_space(**delta_e_args) if method else None
+            if space not in cls.CS_MAP:
+                space = None
+            samples = [c if space is None else c.convert(space, norm=False) for _, c in ret]
+
             # Initial check to see if we need to insert more stops
             m_delta = 0.0
             for i in range(1, len(ret)):
                 m_delta = max(
                     m_delta,
-                    ret[i - 1][1].delta_e(
-                        ret[i][1],
+                    samples[i - 1].delta_e(
+                        samples[i],
                         method=delta_e,
                         **delta_e_args
                     )
@@ -583,12 +591,14 @@ class Interpolator(Generic[AnyColor], metaclass=ABCMeta):
                     cur = ret[index]
                     p = (cur[0] + prev[0]) / 2
                     color = self(p)
+                    sample = color if space is None else color.convert(space, norm=False)
                     m_delta = max(
                         m_delta,
-                        prev[1].delta_e(color, method=delta_e, **delta_e_args),
-                        color.delta_e(cur[1], method=delta_e, **delta_e_args)
+                        samples[index - 1].delta_e(sample, method=delta_e, **delta_e_args),
+                        sample.delta_e(samples[index], method=delta_e, **delta_e_args)
                     )
                     ret.insert(index, (p, color))
+                    samples.insert(index, sample)
                     total += 1
                     index += 2
 

@@ -67,6 +67,16 @@ class DeltaE(Plugin, metaclass=ABCMeta):
 
     NAME = ''
 
+    def get_space(self, **kwargs: Any) -> str | None:
+        """
+        Get the color space the distance is measured in when given the same `kwargs` as `distance`.
+
+        When a color is compared many times, it can be converted to this space once, ahead of time.
+        If `None`, colors are always passed to `distance` as they are.
+        """
+
+        return None
+
     @abstractmethod
     def distance(self, color: AnyColor, sample: AnyColor, **kwargs: Any) -> float:
         """Get distance between color and sample."""
