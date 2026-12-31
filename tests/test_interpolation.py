@@ -1345,6 +1345,18 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
         colors = Color.steps(['lightblue', 'blue'], space="srgb", steps=1, max_delta_e=10)
         self.assertTrue(len(colors) > 2)
 
+    def test_negative_max_delta_e(self):
+        """Test that a negative max delta E is ignored."""
+
+        colors = Color.steps(['black', 'white'], space="srgb", steps=1, max_delta_e=-1)
+        self.assertEqual(len(colors), 1)
+        midpoint = Color('srgb', [0.5, 0.5, 0.5])
+        self.assertColorEqual(colors[0], midpoint)
+
+        scale = Color.discrete(['black', 'white'], space="srgb", steps=1, max_delta_e=-1)
+        self.assertColorEqual(scale(0.25), midpoint)
+        self.assertColorEqual(scale(0.75), midpoint)
+
     def test_steps_max_delta_e_steps(self):
         """Test steps with a max delta e."""
 
