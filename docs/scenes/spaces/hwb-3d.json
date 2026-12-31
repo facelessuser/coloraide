@@ -1,17 +1,50 @@
 {
-  "title": "HWB Color Space",
+  "title": "HWB Color Space, Cut at 270˚ - 180˚",
   "space": "hwb",
   "camera": {
-    "azimuth": 340,
-    "elevation": 30
+    "azimuth": 243.7,
+    "elevation": -39.8,
+    "roll": 179.2
+  },
+  "cut": {
+    "channel": "",
+    "at": null
   },
   "layers": [
     {
-      "type": "gamut"
+      "type": "volume",
+      "visible": true,
+      "title": "",
+      "gamut": "srgb",
+      "channel": "h",
+      "at": null,
+      "through": "",
+      "range": [
+        270,
+        180
+      ],
+      "flip": false,
+      "opacity": 1,
+      "color": "",
+      "border": false,
+      "within": "",
+      "thickness": 1
+    },
+    {
+      "type": "gamut",
+      "visible": true,
+      "title": "",
+      "gamut": "srgb",
+      "style": "solid",
+      "face": false,
+      "opacity": 0.28,
+      "color": "",
+      "within": "",
+      "peak": null,
+      "lightness": [],
+      "luminance": [],
+      "thickness": 1,
+      "casing": false
     }
-  ],
-  "cut": {
-    "channel": "h",
-    "at": 30
-  }
+  ]
 }

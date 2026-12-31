@@ -1,13 +1,34 @@
 {
-  "title": "Okhsl Color Space",
+  "title": "Okhsl Color Space, Cut at Half Lightness",
   "space": "okhsl",
   "camera": {
-    "azimuth": -60,
+    "azimuth": 300,
     "elevation": 45
+  },
+  "cut": {
+    "channel": "",
+    "at": null
   },
   "layers": [
     {
-      "type": "gamut"
+      "type": "gamut",
+      "opacity": 0.35
+    },
+    {
+      "type": "volume",
+      "visible": true,
+      "title": "",
+      "gamut": "srgb",
+      "channel": "l",
+      "at": null,
+      "through": "",
+      "range": null,
+      "flip": false,
+      "opacity": 1,
+      "color": "",
+      "border": false,
+      "within": "",
+      "thickness": 1
     }
   ]
 }

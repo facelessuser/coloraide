@@ -1,14 +1,35 @@
 {
-  "title": "HPLuv Color Space",
+  "title": "HPLuv Color Space, Cut at Half Lightness",
   "space": "hpluv",
   "camera": {
     "azimuth": -60,
     "elevation": 45
   },
+  "cut": {
+    "channel": "",
+    "at": null
+  },
   "layers": [
     {
       "type": "gamut",
-      "gamut": "hpluv"
+      "gamut": "hpluv",
+      "opacity": 0.35
+    },
+    {
+      "type": "volume",
+      "visible": true,
+      "title": "",
+      "gamut": "hpluv",
+      "channel": "l",
+      "at": null,
+      "through": "",
+      "range": null,
+      "flip": false,
+      "opacity": 1,
+      "color": "",
+      "border": false,
+      "within": "",
+      "thickness": 1
     }
   ]
 }
