@@ -16,6 +16,7 @@ icon: lucide/scroll-text
 -   **ENHANCE**: Faster `Color.wavelength()`, which also speeds up the `visible-spectrum` gamut.
 -   **FIX**: `Color.steps()` now calculates sample positions and implicit color stops without accumulating rounding error.
     Previously, a sample that should land exactly on a hard transition could return the color from the wrong side.
+-   **FIX**: Keep hard color stops aligned when `max_delta_e` adds steps in `Color.steps()` and `Color.discrete()`.
 -   **FIX**: Custom domain boundaries now land exactly on hard color stops.
 -   **FIX**: `Color.steps()` and `Color.discrete()` now ignore negative values of `max_delta_e`.
 -   **FIX**: Avoid division by zero when checking a point on a segment or intersecting lines with

@@ -540,15 +540,13 @@ class Interpolator(Generic[AnyColor], metaclass=ABCMeta):
         if max_steps is not None:
             actual_steps = min(actual_steps, max_steps)
 
-        ret: list[tuple[float, AnyColor]] = []
+        ret: list[AnyColor] = []
         if actual_steps == 1:
-            ret = [(0.5, self(0.5))]
+            ret = [self(0.5)]
         elif actual_steps > 1:
             # Multiplying by a rounded step can put a sample on the wrong side of a hard stop.
             intervals = actual_steps - 1
-            for i in range(actual_steps):
-                p = i / intervals
-                ret.append((p, self(p)))
+            ret = [self(i / intervals) for i in range(actual_steps)]
 
         # Iterate over all the stops inserting stops in between all colors
         # if we have any two colors with a max delta greater than what was requested.
@@ -560,7 +558,7 @@ class Interpolator(Generic[AnyColor], metaclass=ABCMeta):
             space = method.get_space(**delta_e_args) if method else None
             if space not in cls.CS_MAP:
                 space = None
-            samples = [c if space is None else c.convert(space, norm=False) for _, c in ret]
+            samples = [c if space is None else c.convert(space, norm=False) for c in ret]
 
             # Initial check to see if we need to insert more stops
             m_delta = 0.0
@@ -580,25 +578,21 @@ class Interpolator(Generic[AnyColor], metaclass=ABCMeta):
             while m_delta > max_delta_e and (max_steps is None or total * 2 - 1 <= max_steps):
                 # Inject stops while measuring again to see if it was sufficient
                 m_delta = 0.0
-                i = 1
-                index = 1
-                while index < total:
-                    prev = ret[index - 1]
-                    cur = ret[index]
-                    p = (cur[0] + prev[0]) / 2
-                    color = self(p)
+                # Sample the new odd indices directly. Averaging rounded neighbors can cross a hard stop.
+                intervals = 2 * (total - 1)
+                for index in range(1, intervals, 2):
+                    color = self(index / intervals)
                     sample = color if space is None else color.convert(space, norm=False)
                     m_delta = max(
                         m_delta,
                         samples[index - 1].delta_e(sample, method=delta_e, **delta_e_args),
                         sample.delta_e(samples[index], method=delta_e, **delta_e_args)
                     )
-                    ret.insert(index, (p, color))
+                    ret.insert(index, color)
                     samples.insert(index, sample)
-                    total += 1
-                    index += 2
+                total = len(ret)
 
-        return [ri[1] for ri in ret]
+        return ret
 
     def premultiply(self, coords: Vector) -> None:
         """Apply premultiplication to semi-transparent colors."""

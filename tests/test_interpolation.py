@@ -1086,6 +1086,18 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
         self.assertColorEqual(colors[3], gradient(0.6))
         self.assertColorEqual(colors[4], Color('blue'))
 
+    def test_steps_at_refined_hard_stop(self):
+        """Refining once or twice should sample hard stops at the same points as direct steps."""
+
+        for position, count in ((0.3, 11), (0.15, 21)):
+            with self.subTest(position=position):
+                colors = ['red', stop('red', position), stop('blue', position), 'blue']
+                gradient = Color.interpolate(colors, space='srgb')
+                refined = gradient.steps(steps=6, max_delta_e=1, max_steps=count)
+                self.assertEqual(len(refined), count)
+                self.assertColorEqual(refined[3], gradient(position))
+                self.assertColorEqual(refined[4], Color('blue'))
+
     def test_steps_at_implicit_stops(self):
         """Sample evenly spaced stops exactly when hints create hard transitions."""
 
