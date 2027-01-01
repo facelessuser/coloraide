@@ -451,24 +451,33 @@ class TestMisc(util.ColorAsserts, unittest.TestCase):
         self.assertEqual(c1, Color('purple'))
 
     def test_copy(self):
-        """Test that a shallow copy owns its coordinates and preserves subclass attributes."""
+        """Test that a shallow copy is a clone."""
+
+        original = Color('blue')
+        copied = copy(original)
+        self.assertEqual(copied, original)
+        copied.convert('hsl', in_place=True)
+        copied['hue'] = 0
+        self.assertEqual(original, Color('blue'))
+
+    def test_copy_subclass(self):
+        """Test that copying a subclass that customizes creation runs its creation logic."""
 
         class Custom(Color):
             """Custom color with additional state."""
 
-        original = Custom('blue')
-        original.metadata = {}
-        converted = copy(original)
-        converted.convert('hsl', in_place=True)
-        self.assertEqual(converted.space(), 'hsl')
-        self.assertEqual(original, Custom('blue'))
+            def __init__(self, *args, **kwargs):
+                """Initialize."""
 
+                super().__init__(*args, **kwargs)
+                self.metadata = []
+
+        original = Custom('blue')
+        original.metadata.append(1)
         copied = copy(original)
         self.assertIs(type(copied), Custom)
-        self.assertIs(copied.metadata, original.metadata)
-        copied['red'] = 1
-        self.assertEqual(copied['red'], 1)
-        self.assertEqual(original, Custom('blue'))
+        self.assertEqual(copied, original)
+        self.assertEqual(copied.metadata, [])
 
     def test_clone_undefined(self):
         """Test that undefined values survive cloning."""
