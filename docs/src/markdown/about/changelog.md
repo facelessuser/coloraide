@@ -14,11 +14,12 @@ icon: lucide/scroll-text
 -   **ENHANCE**: Faster spectral mixing, especially when sampling multiple colors from `spectral` and
     `spectral-continuous` interpolations.
 -   **ENHANCE**: Faster cloning of colors, which speeds up conversions, color distancing, and gamut mapping.
--   **ENHANCE**: Faster `Color.steps()` and `Color.discrete()` when using `max_delta_e`. ∆E plugins can now specify the color
-    space they measure distance in via the new, optional `get_space` method.
+-   **ENHANCE**: Faster `Color.steps()` and `Color.discrete()` when using `max_delta_e`. ∆E plugins can now specify the
+    color space they measure distance in via the new, optional `get_space` method.
 -   **ENHANCE**: Faster `Color.wavelength()`, which also speeds up the `visible-spectrum` gamut.
--   **FIX**: `Color.steps()` now calculates sample positions and implicit color stops without accumulating rounding error.
-    Previously, a sample that should land exactly on a hard transition could return the color from the wrong side.
+-   **FIX**: `Color.steps()` now calculates sample positions and implicit color stops without accumulating rounding
+    error. Previously, a sample that should land exactly on a hard transition could return the color from the wrong
+    side.
 -   **FIX**: Custom domain boundaries now land exactly on hard color stops.
 -   **FIX**: Rounding error can no longer push a position across a hard transition, whether the position comes from a
     domain, padding, `max_delta_e`, or `discrete()`. Positions within `1e-12` of a stop are treated as on the stop.
@@ -27,47 +28,47 @@ icon: lucide/scroll-text
     an absolute tolerance of zero.
 -   **FIX**: `point_on_segment()` now treats `abs_tol` as a distance from the segment, regardless of the segment's
     length, and applies it to both ends of the segment.
--   **FIX**: `weighted_mix()`, including spectral mixing, should allow undefined channels to inherit from the colors that
-    define them even if those colors have a weight of zero or are fully transparent. This brings the results in line
-    with `mix()`.
+-   **FIX**: `weighted_mix()`, including spectral mixing, should allow undefined channels to inherit from the colors
+    that define them even if those colors have a weight of zero or are fully transparent. This brings the results in
+    line with `mix()`.
 -   **FIX**: `average()` should not treat a channel as defined if it is only defined by colors with a weight of zero or
     colors that are fully transparent.
 -   **FIX**: Fix loss of precision in spectral mixing when converting very dark colors back to reflectance.
 -   **FIX**: Converting white or black to HSL, HSV, HSI, Okhsl, Okhsv, Cubehelix, and Msh no longer amplifies floating
     point noise into saturation. Depending on the original color space, this could noticeably alter interpolation and
     harmonies. Colors with a chroma of very low chroma are now treated as achromatic.
--   **FIX**: Legacy RGB output (`comma=True`) no longer mixes percentages and numbers when `percent` is given as a list, as
-    the result is not valid CSS. Numbers are used unless percentages are enabled for all three color channels.
+-   **FIX**: Legacy RGB output (`comma=True`) no longer mixes percentages and numbers when `percent` is given as a list,
+    as the result is not valid CSS. Numbers are used unless percentages are enabled for all three color channels.
 -   **FIX**: HSL no longer forces percentages in the `color()` output format when `comma` is enabled.
 -   **FIX**: Fitting a color to `visible-spectrum` no longer resets its alpha to 1.
--   **FIX**: `cubic_bezier()` now extrapolates the same as browsers. If the tangent at an endpoint is vertical, the value of
-    the endpoint is returned.
+-   **FIX**: `cubic_bezier()` now extrapolates the same as browsers. If the tangent at an endpoint is vertical, the
+    value of the endpoint is returned.
 -   **FIX**: `cubic_bezier()` no longer raises a `ValueError` for some inputs that are extremely close to 0 or 1.
 -   **FIX**: `Color.deregister('*')` now clears cached conversion chains when removing all plugins.
--   **FIX**: `Color.register()` and `Color.deregister()` now always clear cached conversion chains if they fail after some
-    color spaces were already changed.
+-   **FIX**: `Color.register()` and `Color.deregister()` now always clear cached conversion chains if they fail after
+    some color spaces were already changed.
 -   **FIX**: Sampling an interpolation at NaN now raises a `ValueError` with a clear message.
 -   **FIX**: Changing a color created with `copy.copy()` no longer changes the original color.
--   **FIX**: `continuous` interpolation, and the interpolations derived from it, now fill undefined channels based on the
-    positions of the color stops. Previously, all stops were assumed to be evenly spaced.
+-   **FIX**: `continuous` interpolation, and the interpolations derived from it, now fill undefined channels based on
+    the positions of the color stops. Previously, all stops were assumed to be evenly spaced.
 
 ## 8.20
 
 -   **NEW**: Ray trace gamut mapping now has a `trace` option which accepts a list to which the rays that were cast are
     added. This is useful for debugging or visualizing how a color was mapped.
 -   **FIX**: `algebra.flip()` and `algebra.roll()` now preserve the shape of arrays with an empty last axis.
--   **FIX**: `algebra.flip()` and `algebra.roll()` now raise a `ValueError` for any axis that is out of bounds. Previously,
-    negative axes that were too low could be silently ignored.
+-   **FIX**: `algebra.flip()` and `algebra.roll()` now raise a `ValueError` for any axis that is out of bounds.
+    Previously, negative axes that were too low could be silently ignored.
 -   **FIX**: Fix an `IndexError` when constructing a diagonal matrix from an empty vector with `algebra.diag()`.
--   **FIX**: `algebra.vstack()` and `algebra.hstack()` now raise a `ValueError` when arrays do not have the same number of
-    dimensions. Previously, some mismatched arrays were silently stacked into an incorrect result.
+-   **FIX**: `algebra.vstack()` and `algebra.hstack()` now raise a `ValueError` when arrays do not have the same number
+    of dimensions. Previously, some mismatched arrays were silently stacked into an incorrect result.
 -   **FIX**: ∆E^\*^~94~ and ∆E^\*^~cmc~ no longer fail with an error when comparing colors that are practically the
     same.
 -   **FIX**: Fitting a color to a special gamut (`pointer-gamut`, `macadam-limits`, or `visible-spectrum`) with
     `method='clip'` no longer fails with an error. Special gamuts use their own fitting approach and ignore `method`.
 -   **FIX**: Colors fit to `visible-spectrum` no longer fail `in_gamut()` due to rounding.
--   **FIX**: `continuous` interpolation, and the spline interpolations derived from it, no longer apply premultiplication
-    twice to a color when it is followed by a color with an undefined alpha.
+-   **FIX**: `continuous` interpolation, and the spline interpolations derived from it, no longer apply
+    premultiplication twice to a color when it is followed by a color with an undefined alpha.
 -   **FIX**: `hint(0)` and `hint(1)` now produce a hard transition at the first and second color stop respectively.
     Previously, both returned the first color for the entire segment. `Color.steps()` now samples the end of the
     gradient exactly so that a transition there is not missed.

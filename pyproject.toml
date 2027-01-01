@@ -161,7 +161,7 @@ dependencies = [
     "pyspelling",
     "build",
     "python-minifier",
-    "coloraide-explorer==0.1.0b1"
+    "coloraide-explorer==0.1.0b2"
 ]
 
 [[tool.hatch.envs.dev.matrix]]
