@@ -656,6 +656,14 @@ class Color(metaclass=ColorMeta):
 
         return cls(color, data, alpha, **kwargs)
 
+    def __copy__(self) -> Self:
+        """Create a shallow copy that has its own coordinates."""
+
+        obj = object.__new__(type(self))
+        obj.__dict__.update(self.__dict__)
+        obj._coords = self._coords[:]
+        return obj
+
     def clone(self) -> Self:
         """Clone."""
 

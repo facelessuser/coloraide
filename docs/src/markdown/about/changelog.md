@@ -42,6 +42,7 @@ icon: lucide/scroll-text
 -   **FIX**: `Color.register()` and `Color.deregister()` now always clear cached conversion chains if they fail after some
     color spaces were already changed.
 -   **FIX**: Sampling an interpolation at NaN now raises a `ValueError` with a clear message.
+-   **FIX**: Changing a color created with `copy.copy()` no longer changes the original color.
 
 ## 8.20
 
