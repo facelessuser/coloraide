@@ -125,6 +125,7 @@ class InterpolatorContinuous(Interpolator[AnyColor]):
         hue_index = self.hue_index
         is_longer = self.hue == 'longer'
         mx = self.max_hue
+        stops = self.stops
 
         # Normalize hue
         offset = 0.0
@@ -183,17 +184,16 @@ class InterpolatorContinuous(Interpolator[AnyColor]):
                     # Generate new control points for the undefined value. Use linear
                     # interpolation if two known values bookend the undefined gap,
                     # else just backfill the current known value.
-                    point = 1 / (x - backfill + 1)
-                    for e, c in enumerate(coords[backfill:x], 1):
+                    for index, c in enumerate(coords[backfill:x], backfill):
                         if last is None:
                             # For hue longer, we need to simulate the behavior of resolving undefined hue before fix-up
                             if is_longer and hue_index == i:
-                                c[i] = alg.lerp(b - mx, b, (e - 1) / (x - backfill))
+                                c[i] = alg.lerp(b - mx, b, alg.ilerp(stops[backfill], stops[x], stops[index]))
                             # Handle all other channels and hue approaches in the default way
                             else:
                                 c[i] = b
                         else:
-                            c[i] = alg.lerp(last, b, point * e)
+                            c[i] = alg.lerp(last, b, alg.ilerp(stops[backfill - 1], stops[x], stops[index]))
 
                         # We just filled an alpha hole, premultiply the coordinates
                         if self.premultiplied and i == alpha:
@@ -215,11 +215,10 @@ class InterpolatorContinuous(Interpolator[AnyColor]):
             # Replace all undefined values that occurred prior to
             # finding the current defined value that have not been backfilled
             if backfill is not None and last is not None:
-                point = 1 / (len(coords) - backfill)
-                for e, c in enumerate(coords[backfill:], 1):
+                for index, c in enumerate(coords[backfill:], backfill):
                     # For hue longer, we need to simulate the behavior of resolving undefined hue before fix-up
                     if is_longer and hue_index == i:
-                        c[i] = alg.lerp(last, last + mx, point * e)
+                        c[i] = alg.lerp(last, last + mx, alg.ilerp(stops[backfill - 1], self.end, stops[index]))
                     # Handle all other channels and hue approaches in the default way
                     else:
                         c[i] = last

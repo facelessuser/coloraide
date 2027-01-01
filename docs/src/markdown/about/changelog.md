@@ -48,6 +48,8 @@ icon: lucide/scroll-text
     color spaces were already changed.
 -   **FIX**: Sampling an interpolation at NaN now raises a `ValueError` with a clear message.
 -   **FIX**: Changing a color created with `copy.copy()` no longer changes the original color.
+-   **FIX**: `continuous` interpolation, and the interpolations derived from it, now fill undefined channels based on the
+    positions of the color stops. Previously, all stops were assumed to be evenly spaced.
 
 ## 8.20
 

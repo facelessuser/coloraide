@@ -1884,6 +1884,49 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
             Color("oklab(0.45201 -0.03246 -0.31153)")
         )
 
+    def test_continuous_undefined_uneven_middle(self):
+        """Fill a missing channel at its stop position."""
+
+        colors = ['black', stop('color(srgb none 0.5 0)', 0.25), 'red']
+        i = Color.interpolate(colors, space='srgb', method='continuous')
+        self.assertAlmostEqual(i(0.25)['red'], 0.25)
+        self.assertAlmostEqual(i(0.5)['red'], 0.5)
+
+    def test_continuous_undefined_uneven_run(self):
+        """Fill multiple missing channels between stops outside the unit interval."""
+
+        missing = 'color(srgb none 0 0)'
+        colors = [stop('red', -3), stop('black', -2), stop(missing, -1), stop(missing, 1), stop('red', 2)]
+        i = Color.interpolate(colors, space='srgb', method='continuous')
+        self.assertAlmostEqual(i(-1)['red'], 0.25)
+        self.assertAlmostEqual(i(1)['red'], 0.75)
+
+    def test_continuous_undefined_longer_hue_uneven_leading(self):
+        """Distribute a leading hue turn according to stop positions."""
+
+        missing = Color('hsl', [NaN, 0.8, 0.5])
+        colors = [missing, stop(missing, 0.25), Color('hsl', [30, 0.8, 0.5])]
+        i = Color.interpolate(colors, space='hsl', method='continuous', hue='longer')
+        self.assertAlmostEqual(i(0.25)['hue'], -240)
+
+    def test_continuous_undefined_longer_hue_uneven_trailing(self):
+        """Distribute a trailing hue turn according to stop positions."""
+
+        missing = Color('hsl', [NaN, 0.8, 0.5])
+        colors = [Color('hsl', [30, 0.8, 0.5]), stop(missing, 0.25), missing]
+        i = Color.interpolate(colors, space='hsl', method='continuous', hue='longer')
+        self.assertAlmostEqual(i(0.25)['hue'], 120)
+
+    def test_bspline_undefined_uneven_stop(self):
+        """A spline uses the stop-relative fill as its control value."""
+
+        actual, expected = (
+            Color.interpolate(['black', stop(middle, 0.25), 'red'], space='srgb', method='bspline')
+            for middle in ('color(srgb none 0.5 0)', 'color(srgb 0.25 0.5 0)')
+        )
+        for point in (0.125, 0.25, 0.5):
+            self.assertColorEqual(actual(point), expected(point))
+
     def test_too_few_colors_bspline(self):
         """Test too few colors during B-spline interpolation."""
 
