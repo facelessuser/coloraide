@@ -5,6 +5,9 @@ icon: lucide/scroll-text
 
 ## 8.21
 
+-   **CHANGE**: A position exactly on a hard color stop, including a boundary between `discrete()` ranges, now returns
+    the color after the transition instead of before it. With a reversed domain, it returns the color on the side of the
+    larger domain values.
 -   **NEW**: Add new `tonemap` method which compresses the brightness of HDR colors to fit a target with a lower peak
     luminance. Methods are provided as plugins, and `bt2390` and `reinhard` are available by default.
 -   **ENHANCE**: Faster import time by generating the tables for the CCT plugins on first use.
@@ -17,6 +20,8 @@ icon: lucide/scroll-text
 -   **FIX**: `Color.steps()` now calculates sample positions and implicit color stops without accumulating rounding error.
     Previously, a sample that should land exactly on a hard transition could return the color from the wrong side.
 -   **FIX**: Custom domain boundaries now land exactly on hard color stops.
+-   **FIX**: Rounding error can no longer push a position across a hard transition, whether the position comes from a
+    domain, padding, `max_delta_e`, or `discrete()`. Positions within `1e-12` of a stop are treated as on the stop.
 -   **FIX**: `Color.steps()` and `Color.discrete()` now ignore negative values of `max_delta_e`.
 -   **FIX**: Avoid division by zero when checking a point on a segment or intersecting lines with
     an absolute tolerance of zero.

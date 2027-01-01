@@ -173,16 +173,16 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
 
         colors = ['red', stop('red', 0.3), stop('blue', 0.3), 'blue']
         gradient = Color.interpolate(colors, space='srgb', domain=list(range(11)))
-        self.assertColorEqual(gradient(3), Color('red'))
-        self.assertColorEqual(gradient(math.nextafter(3, 4)), Color('blue'))
+        self.assertColorEqual(gradient(3), Color('blue'))
+        self.assertColorEqual(gradient(3 - 1e-9), Color('red'))
 
     def test_steps_domain_at_hard_stop(self):
         """Normalizing the domain must not shift a boundary below 8 / 10."""
 
         colors = ['red', stop('red', 0.8), stop('blue', 0.8), 'blue']
         steps = Color.steps(colors, space='srgb', steps=11, domain=list(range(10, -1, -1)))
-        self.assertColorEqual(steps[8], Color('red'))
-        self.assertColorEqual(steps[9], Color('blue'))
+        self.assertColorEqual(steps[7], Color('red'))
+        self.assertColorEqual(steps[8], Color('blue'))
 
     def test_domain_reversed(self):
         """Test that domains work."""
@@ -1083,8 +1083,71 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
 
         gradient = Color.interpolate(['red', stop('red', 0.6), stop('blue', 0.6), 'blue'], space='srgb')
         colors = gradient.steps(6)
+        self.assertColorEqual(colors[2], Color('red'))
         self.assertColorEqual(colors[3], gradient(0.6))
-        self.assertColorEqual(colors[4], Color('blue'))
+        self.assertColorEqual(colors[3], Color('blue'))
+
+    def test_hard_stop_tolerance(self):
+        """A position within rounding error of a hard stop is on the stop, anything further is before it."""
+
+        red, blue = Color('red'), Color('blue')
+        for position in (0, 0.3, 1):
+            colors = ['red', stop('red', position), stop('blue', position), 'blue']
+            gradient = Color.interpolate(colors, space='srgb', extrapolate=True)
+            for offset, expected in ((-1e-9, red), (-1e-15, blue), (0, blue), (1e-15, blue), (1e-9, blue)):
+                with self.subTest(position=position, offset=offset):
+                    self.assertColorEqual(gradient(position + offset), expected)
+
+    def test_hard_stop_at_ends(self):
+        """A hard stop with no colors beyond it still has two sides."""
+
+        red, blue = Color('red'), Color('blue')
+        start = [stop('red', 0.3), stop('blue', 0.3), 'blue']
+        end = ['red', stop('red', 0.3), stop('blue', 0.3)]
+        for colors in (start, end):
+            with self.subTest(colors=colors):
+                self.assertColorEqual(Color.interpolate(colors, space='srgb')(0.3), blue)
+                self.assertColorEqual(Color.interpolate(colors, space='srgb', domain=[1, 0])(0.7), red)
+
+    def test_hard_stop_reversed_domain(self):
+        """A boundary belongs to the side with the larger input, even if the domain descends."""
+
+        i = Color.discrete(['blue', 'green', 'red'], space='srgb', domain=[30, 0])
+        for point, expected in (
+            (20 + 1e-9, 'blue'),
+            (20, 'blue'),
+            (20 - 1e-9, 'green'),
+            (10, 'green'),
+            (10 - 1e-9, 'red')
+        ):
+            with self.subTest(point=point):
+                self.assertColorEqual(i(point), Color(expected))
+
+    def test_hard_stop_through_domain_and_padding(self):
+        """Rounding while applying a domain or padding should not cross a hard stop."""
+
+        for position, kwargs, point, expected in (
+            (0.07, {'domain': [0, 10]}, 0.7, 'blue'),
+            (0.535, {'domain': [0, 1, 3]}, 1.14, 'blue'),
+            (0.332, {'padding': 0.1}, 0.29, 'blue'),
+            (0.03, {'domain': [10, 0]}, 9.7, 'red')
+        ):
+            with self.subTest(kwargs=kwargs):
+                colors = ['red', stop('red', position), stop('blue', position), 'blue']
+                gradient = Color.interpolate(colors, space='srgb', **kwargs)
+                self.assertColorEqual(gradient(point), Color(expected))
+
+    def test_hard_stop_refined_and_discrete(self):
+        """Refined steps and discrete bands should not cross a hard stop due to rounding."""
+
+        blue = Color('blue')
+        position = 5 / 12
+        colors = ['red', stop('red', position), stop('blue', position), 'blue']
+        refined = Color.steps(colors, space='srgb', steps=7, max_delta_e=1e-9, max_steps=13)
+        self.assertColorEqual(refined[5], blue)
+
+        discrete = Color.discrete(['red', 'red', 'red', 'blue'], space='srgb', steps=4, domain=[0, 0.4])
+        self.assertColorEqual(discrete(0.3), blue)
 
     def test_steps_at_implicit_stops(self):
         """Sample evenly spaced stops exactly when hints create hard transitions."""
@@ -1992,7 +2055,9 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
         )
         self.assertColorEqual(i(-20), Color('blue'))
         self.assertColorEqual(i(60), Color('yellow'))
-        self.assertColorEqual(i(87), Color('orange'))
+        self.assertColorEqual(i(86.999), Color('orange'))
+        # A point on a boundary belongs to the range which starts there
+        self.assertColorEqual(i(87), Color('red'))
         self.assertColorEqual(i(100), Color('red'))
 
     def test_discrete_steps(self):

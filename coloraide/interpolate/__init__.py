@@ -31,6 +31,10 @@ if TYPE_CHECKING:  #pragma: no cover
 
 __all__ = ('stop', 'hint', 'interpolator', 'Interpolate', 'Interpolator')
 
+# Positions this close to a stop are treated as on the stop. Points arrive through different arithmetic
+# (domains, padding, etc.) than the stops, and rounding must not move them across a hard transition.
+STOP_TOLERANCE = 1e-12
+
 
 def _iter_weights(weights: Iterable[float] | None) -> Iterator[float]:
     """Fill missing weights with the largest supplied weight, or 1 if none were supplied."""
@@ -649,7 +653,8 @@ class Interpolator(Generic[AnyColor], metaclass=ABCMeta):
         elif point > last:
             adjusted_time = 1 + point - last if self.extrapolate else 1
         else:
-            adjusted_time = (point - first) / r if r else 1
+            # On a hard transition at the very start, pick the side which belongs to the larger input
+            adjusted_time = (point - first) / r if r else int(self.increasing)
 
         # Do we have an easing function between these stops?
         self.current_easing = self.easings[index - 1]
@@ -725,6 +730,12 @@ class Interpolator(Generic[AnyColor], metaclass=ABCMeta):
             if not self.extrapolate:
                 point = min(max(point, self._padding[0]), self._padding[1])
 
+        # Rounding must not move a point off of the first or last stop
+        if abs(point - self.start) <= STOP_TOLERANCE:
+            point = self.start
+        elif abs(point - self.end) <= STOP_TOLERANCE:
+            point = self.end
+
         # See if point extends past either the first or last stop
         if point < self.start:
             first, last = self.start, self.stops[1]
@@ -737,7 +748,12 @@ class Interpolator(Generic[AnyColor], metaclass=ABCMeta):
             first = self.start
             for i in range(1, self.length):
                 last = self.stops[i]
-                if point <= last:
+                if abs(point - last) <= STOP_TOLERANCE:
+                    point = last
+                # A point on a hard transition belongs to the side with the larger input. When inputs increase,
+                # that is the side after the transition, so move past this segment.
+                hard = i < self.length - 1 and self.stops[i + 1] == last
+                if point < last or (point == last and not (hard and self.increasing)):
                     return self.begin(point, first, last, i)
                 first = last
 
