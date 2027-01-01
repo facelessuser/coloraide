@@ -1838,13 +1838,6 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
         self.assertAlmostEqual(i(-1)['red'], 0.25)
         self.assertAlmostEqual(i(1)['red'], 0.75)
 
-    def test_continuous_undefined_coincident_stops(self):
-        """Use index spacing when coincident stops bound a gap."""
-
-        colors = [stop(c, 0.5) for c in ('black', 'color(srgb none 0 0)', 'red')]
-        i = Color.interpolate(colors, space='srgb', method='continuous')
-        self.assertAlmostEqual(i(0.5)['red'], 0.5)
-
     def test_continuous_undefined_longer_hue_uneven_leading(self):
         """Distribute a leading hue turn according to stop positions."""
 

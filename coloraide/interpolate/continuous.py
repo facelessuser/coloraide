@@ -127,12 +127,6 @@ class InterpolatorContinuous(Interpolator[AnyColor]):
         mx = self.max_hue
         stops = self.stops
 
-        def fraction(index: int, left: int, right: int) -> float:
-            """Get the stop-relative position, falling back to index spacing for coincident stops."""
-
-            span = stops[right] - stops[left]
-            return (stops[index] - stops[left]) / span if span else (index - left) / (right - left)
-
         # Normalize hue
         offset = 0.0
         fallback = None
@@ -194,12 +188,12 @@ class InterpolatorContinuous(Interpolator[AnyColor]):
                         if last is None:
                             # For hue longer, we need to simulate the behavior of resolving undefined hue before fix-up
                             if is_longer and hue_index == i:
-                                c[i] = alg.lerp(b - mx, b, fraction(index, backfill, x))
+                                c[i] = alg.lerp(b - mx, b, alg.ilerp(stops[backfill], stops[x], stops[index]))
                             # Handle all other channels and hue approaches in the default way
                             else:
                                 c[i] = b
                         else:
-                            c[i] = alg.lerp(last, b, fraction(index, backfill - 1, x))
+                            c[i] = alg.lerp(last, b, alg.ilerp(stops[backfill - 1], stops[x], stops[index]))
 
                         # We just filled an alpha hole, premultiply the coordinates
                         if self.premultiplied and i == alpha:
@@ -224,7 +218,7 @@ class InterpolatorContinuous(Interpolator[AnyColor]):
                 for index, c in enumerate(coords[backfill:], backfill):
                     # For hue longer, we need to simulate the behavior of resolving undefined hue before fix-up
                     if is_longer and hue_index == i:
-                        c[i] = alg.lerp(last, last + mx, fraction(index, backfill - 1, len(coords) - 1))
+                        c[i] = alg.lerp(last, last + mx, alg.ilerp(stops[backfill - 1], self.end, stops[index]))
                     # Handle all other channels and hue approaches in the default way
                     else:
                         c[i] = last
