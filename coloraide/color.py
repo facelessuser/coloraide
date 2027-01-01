@@ -668,6 +668,11 @@ class Color(metaclass=ColorMeta):
 
         return self.new(self.space(), self[:-1], self[-1])
 
+    def __copy__(self) -> Self:
+        """Copy, which is the same as cloning."""
+
+        return self.clone()
+
     def convert(
         self,
         space: str,

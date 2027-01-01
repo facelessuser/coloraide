@@ -1,5 +1,6 @@
 """Test miscellaneous API features."""
 import unittest
+from copy import copy
 from coloraide import Color, NaN
 from coloraide.channels import ANGLE_DEG, ANGLE_GRAD, ANGLE_RAD, ANGLE_TURN, Channel, FLG_ANGLE
 from coloraide.everything import ColorAll
@@ -448,6 +449,35 @@ class TestMisc(util.ColorAsserts, unittest.TestCase):
         c2['red'] = 1
         c2['alpha'] = 0.5
         self.assertEqual(c1, Color('purple'))
+
+    def test_copy(self):
+        """Test that a shallow copy is a clone."""
+
+        original = Color('blue')
+        copied = copy(original)
+        self.assertEqual(copied, original)
+        copied.convert('hsl', in_place=True)
+        copied['hue'] = 0
+        self.assertEqual(original, Color('blue'))
+
+    def test_copy_subclass(self):
+        """Test that copying a subclass that customizes creation runs its creation logic."""
+
+        class Custom(Color):
+            """Custom color with additional state."""
+
+            def __init__(self, *args, **kwargs):
+                """Initialize."""
+
+                super().__init__(*args, **kwargs)
+                self.metadata = []
+
+        original = Custom('blue')
+        original.metadata.append(1)
+        copied = copy(original)
+        self.assertIs(type(copied), Custom)
+        self.assertEqual(copied, original)
+        self.assertEqual(copied.metadata, [])
 
     def test_clone_undefined(self):
         """Test that undefined values survive cloning."""
