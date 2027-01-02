@@ -661,8 +661,7 @@ class Interpolator(Generic[AnyColor], metaclass=ABCMeta):
         elif point > last:
             adjusted_time = 1 + point - last if self.extrapolate else 1
         else:
-            # On a hard transition at the very start, pick the side which belongs to the larger input
-            adjusted_time = (point - first) / r if r else int(self.increasing)
+            adjusted_time = (point - first) / r if r else 1
 
         # Do we have an easing function between these stops?
         self.current_easing = self.easings[index - 1]
@@ -758,10 +757,9 @@ class Interpolator(Generic[AnyColor], metaclass=ABCMeta):
                 last = self.stops[i]
                 if abs(point - last) <= STOP_TOLERANCE:
                     point = last
-                # A point on a hard transition belongs to the side with the larger input. When inputs increase,
-                # that is the side after the transition, so move past this segment.
+                # A point on a hard transition belongs to the side after it, so move past this segment.
                 hard = i < self.length - 1 and self.stops[i + 1] == last
-                if point < last or (point == last and not (hard and self.increasing)):
+                if point < last or (point == last and not hard):
                     return self.begin(point, first, last, i)
                 first = last
 

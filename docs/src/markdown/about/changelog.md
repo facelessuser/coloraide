@@ -7,6 +7,8 @@ icon: lucide/scroll-text
 
 -   **FIX**: Calling `steps()` or `discretize()` on an interpolation with a custom domain that spans a range now samples
     that range instead of 0 to 1.
+-   **FIX**: On a reversed domain, a position exactly on a hard color stop now returns the color after the transition,
+    as it does on any other domain.
 
 ## 8.21
 
