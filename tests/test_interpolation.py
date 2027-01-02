@@ -271,11 +271,12 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
                         self.assertColorEqual(step, color)
 
     def test_reversed_domain_in_interpolator_steps_at_hard_stop(self):
-        """A step on a hard stop is the color the interpolation returns there."""
+        """Steps follow the order of the colors, so a reversed domain does not change which side of a stop is used."""
 
         i = Color.interpolate([stop('red', 0.5), stop('blue', 0.5)], space='srgb', domain=[20, 10])
-        self.assertColorEqual(i.steps(3)[1], i(15))
-        self.assertColorEqual(i.steps(3)[1], Color('red'))
+        self.assertColorEqual(i.steps(3)[1], Color('blue'))
+        # The interpolation itself is unaffected, and still favors the larger values of its domain
+        self.assertColorEqual(i(15), Color('red'))
 
     def test_domain_of_one_in_steps(self):
         """A domain with no span still gives both end colors."""
