@@ -3,6 +3,11 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
+## 8.21.1
+
+-   **FIX**: Calling `steps()` or `discretize()` on an interpolation with a custom domain that spans a range now samples
+    that range instead of 0 to 1.
+
 ## 8.21
 
 -   **CHANGE**: A position exactly on a hard color stop, including a boundary between `discrete()` ranges, now returns

@@ -544,15 +544,20 @@ class Interpolator(Generic[AnyColor], metaclass=ABCMeta):
         if max_steps is not None:
             actual_steps = min(actual_steps, max_steps)
 
+        # Steps are spaced between 0 and 1, so scale each position to the range of a custom domain
+        start, end = 0.0, 1.0
+        if self._domain and self._domain[0] != self._domain[-1]:
+            start, end = self._domain[0], self._domain[-1]
+
         ret: list[tuple[float, AnyColor]] = []
         if actual_steps == 1:
-            ret = [(0.5, self(0.5))]
+            ret = [(0.5, self(alg.lerp(start, end, 0.5)))]
         elif actual_steps > 1:
             # Multiplying by a rounded step can put a sample on the wrong side of a hard stop.
             intervals = actual_steps - 1
             for i in range(actual_steps):
                 p = i / intervals
-                ret.append((p, self(p)))
+                ret.append((p, self(alg.lerp(start, end, p))))
 
         # Iterate over all the stops inserting stops in between all colors
         # if we have any two colors with a max delta greater than what was requested.
@@ -590,7 +595,7 @@ class Interpolator(Generic[AnyColor], metaclass=ABCMeta):
                     prev = ret[index - 1]
                     cur = ret[index]
                     p = (cur[0] + prev[0]) / 2
-                    color = self(p)
+                    color = self(alg.lerp(start, end, p))
                     sample = color if space is None else color.convert(space, norm=False)
                     m_delta = max(
                         m_delta,
