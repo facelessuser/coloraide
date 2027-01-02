@@ -1219,11 +1219,6 @@ class Color(metaclass=ColorMeta):
     ) -> list[Self]:
         """Discrete steps."""
 
-        # Scale really needs to be between 0 and 1 or steps will break
-        domain = interpolate_args.get('domain')
-        if domain is not None:
-            interpolate_args['domain'] = interpolate.normalize_domain(domain)
-
         return cls.interpolate(colors, **interpolate_args).steps(steps, max_steps, max_delta_e, delta_e, delta_e_args)
 
     @classmethod

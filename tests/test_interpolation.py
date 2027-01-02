@@ -257,6 +257,42 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
         self.assertColorEqual(steps[7], Color('oklab(0.91836 -0.079 0.18851)'))
         self.assertColorEqual(steps[10], Color('oklab(0.62796 0.22486 0.12585)'))
 
+    def test_domain_in_interpolator_steps(self):
+        """An interpolation with a custom domain samples its full range, like `Color.steps()`."""
+
+        colors = ['blue', 'green', 'yellow', 'orange', 'red']
+        for domain in ([10, 20], [-32, 32, 60, 85, 95], [20, 10]):
+            for kwargs in ({'steps': 5}, {'steps': 1}, {'steps': 2, 'max_delta_e': 10}):
+                with self.subTest(domain=domain, kwargs=kwargs):
+                    steps = Color.interpolate(colors, domain=domain).steps(**kwargs)
+                    expected = Color.steps(colors, domain=domain, **kwargs)
+                    self.assertEqual(len(steps), len(expected))
+                    for step, color in zip(steps, expected):
+                        self.assertColorEqual(step, color)
+
+    def test_reversed_domain_in_interpolator_steps_at_hard_stop(self):
+        """Steps follow the order of the colors, so a reversed domain does not change which side of a stop is used."""
+
+        i = Color.interpolate([stop('red', 0.5), stop('blue', 0.5)], space='srgb', domain=[20, 10])
+        self.assertColorEqual(i.steps(3)[1], Color('blue'))
+        # The interpolation itself is unaffected, and still favors the larger values of its domain
+        self.assertColorEqual(i(15), Color('red'))
+
+    def test_domain_of_one_in_steps(self):
+        """A domain with no span still gives both end colors."""
+
+        steps = Color.steps(['red', 'blue'], space='srgb', domain=[10])
+        self.assertColorEqual(steps[0], Color('red'))
+        self.assertColorEqual(steps[1], Color('blue'))
+
+    def test_domain_in_interpolator_discretize(self):
+        """An interpolation with a custom domain is discretized over its full range."""
+
+        i = Color.interpolate(['red', 'blue'], space='srgb', domain=[10, 20]).discretize(3)
+        self.assertColorEqual(i(0), Color('red'))
+        self.assertColorEqual(i(0.5), Color('color(srgb 0.5 0 0.5)'))
+        self.assertColorEqual(i(1), Color('blue'))
+
     def test_domain_mix(self):
         """Test domains in mix."""
 
