@@ -271,12 +271,11 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
                         self.assertColorEqual(step, color)
 
     def test_reversed_domain_in_interpolator_steps_at_hard_stop(self):
-        """Steps follow the order of the colors, so a reversed domain does not change which side of a stop is used."""
+        """Steps and direct sampling agree on a hard stop with a reversed domain."""
 
         i = Color.interpolate([stop('red', 0.5), stop('blue', 0.5)], space='srgb', domain=[20, 10])
         self.assertColorEqual(i.steps(3)[1], Color('blue'))
-        # The interpolation itself is unaffected, and still favors the larger values of its domain
-        self.assertColorEqual(i(15), Color('red'))
+        self.assertColorEqual(i(15), Color('blue'))
 
     def test_domain_of_one_in_steps(self):
         """A domain with no span still gives both end colors."""
@@ -1137,23 +1136,23 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
     def test_hard_stop_at_ends(self):
         """A hard stop with no colors beyond it still has two sides."""
 
-        red, blue = Color('red'), Color('blue')
+        blue = Color('blue')
         start = [stop('red', 0.3), stop('blue', 0.3), 'blue']
         end = ['red', stop('red', 0.3), stop('blue', 0.3)]
         for colors in (start, end):
             with self.subTest(colors=colors):
                 self.assertColorEqual(Color.interpolate(colors, space='srgb')(0.3), blue)
-                self.assertColorEqual(Color.interpolate(colors, space='srgb', domain=[1, 0])(0.7), red)
+                self.assertColorEqual(Color.interpolate(colors, space='srgb', domain=[1, 0])(0.7), blue)
 
     def test_hard_stop_reversed_domain(self):
-        """A boundary belongs to the side with the larger input, even if the domain descends."""
+        """A boundary belongs to the later color, even if the domain descends."""
 
         i = Color.discrete(['blue', 'green', 'red'], space='srgb', domain=[30, 0])
         for point, expected in (
             (20 + 1e-9, 'blue'),
-            (20, 'blue'),
+            (20, 'green'),
             (20 - 1e-9, 'green'),
-            (10, 'green'),
+            (10, 'red'),
             (10 - 1e-9, 'red')
         ):
             with self.subTest(point=point):
@@ -1166,7 +1165,7 @@ class TestInterpolation(util.ColorAsserts, unittest.TestCase):
             (0.07, {'domain': [0, 10]}, 0.7, 'blue'),
             (0.535, {'domain': [0, 1, 3]}, 1.14, 'blue'),
             (0.332, {'padding': 0.1}, 0.29, 'blue'),
-            (0.03, {'domain': [10, 0]}, 9.7, 'red')
+            (0.01, {'domain': [10, 0]}, 9.9, 'blue')
         ):
             with self.subTest(kwargs=kwargs):
                 colors = ['red', stop('red', position), stop('blue', position), 'blue']

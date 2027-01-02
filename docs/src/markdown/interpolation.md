@@ -473,9 +473,9 @@ i(100)
 i
 ```
 
-When an input lands exactly on the boundary between two ranges, it belongs to the range which starts at that value and
-goes up. In the example above, `87` is where orange ends and red begins, so it returns red. This also holds if the
-domain is specified in reverse.
+When an input lands exactly on the boundary between two ranges, it belongs to the later range in the color list. In the
+example above, `87` is where orange ends and red begins, so it returns red. This also holds if the domain is specified
+in reverse, in which case the later range is the one with the lower values.
 
 Additionally, color scales can be limited using the [`padding`](#padding) parameter.
 
@@ -1120,8 +1120,8 @@ Color.interpolate(['orange', stop('purple', 0.25), 'green'])
 Color stops follow the rules as laid out in the [CSS spec](https://drafts.csswg.org/css-images-4/#color-stop-fixup).
 
 Two colors placed at the same stop create a hard transition. A position on that stop returns the color after the
-transition, which is how browsers generally treat CSS timing functions. If a [domain](#domains) runs in reverse, the
-position returns the color on the side of the larger domain values instead.
+transition, which is how browsers generally treat CSS timing functions. This is true for any [domain](#domains), even
+one which runs in reverse.
 
 Floating point math can be slightly inexact, especially when a domain or [padding](#padding) is used, so any position
 within `1e-12` of a stop (relative to stops in the range 0 - 1) is considered on the stop.
